@@ -1,0 +1,223 @@
+import * as THREE from './three.module.js';
+
+export const CH = 500; // chunk size in metres
+const PAL = [0xe8dcc0, 0xd9c7a3, 0xcfd8dc, 0xe9c9c1, 0xc9d6c3, 0xbfc7d9, 0xe0b98f, 0xd7d2cb, 0xf0e6d2, 0xb9a99a, 0xdcae9a, 0xa9bcc9];
+
+// small deterministic PRNG so the city looks the same on every load
+export function rng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const V2 = THREE.Vector2;
+
+// Triangulate a ring (flat [x,y,...] in map metres). Returns {pts, tris} with tris as index triples.
+function triangulate(flat) {
+  const contour = [];
+  for (let i = 0; i < flat.length; i += 2) contour.push(new V2(flat[i], flat[i + 1]));
+  // drop duplicate closing point
+  if (contour.length > 1 && contour[0].equals(contour[contour.length - 1])) contour.pop();
+  let tris;
+  try { tris = THREE.ShapeUtils.triangulateShape(contour, []); } catch (e) { tris = []; }
+  return { contour, tris };
+}
+
+// ---------- BUILDINGS (chunked, indexed, merged) ----------
+export function buildBuildings(list, onProgress) {
+  const chunks = new Map();
+  const rand = rng(1234);
+  for (let bi = 0; bi < list.length; bi++) {
+    const [h, known, flat] = list[bi];
+    const n = flat.length / 2;
+    if (n < 3) continue;
+    let cx = 0, cy = 0;
+    for (let i = 0; i < flat.length; i += 2) { cx += flat[i]; cy += flat[i + 1]; }
+    cx /= n; cy /= n;
+    const key = Math.floor(cx / CH) + ',' + Math.floor(cy / CH);
+    let c = chunks.get(key);
+    if (!c) { c = { pos: [], nor: [], col: [], lit: [], idx: [], cx: (Math.floor(cx / CH) + 0.5) * CH, cy: (Math.floor(cy / CH) + 0.5) * CH }; chunks.set(key, c); }
+    const base = new THREE.Color(PAL[Math.floor(rand() * PAL.length)]);
+    // taller buildings drift toward concrete grey/blue
+    const tall = Math.min(1, Math.max(0, (h - 15) / 40));
+    base.lerp(new THREE.Color(0xaab3bd), tall * 0.6);
+    const shade = 0.88 + rand() * 0.18;
+    const litv = rand() < 0.62 ? 0.5 + rand() * 0.5 : 0;
+    const { contour, tris } = triangulate(flat);
+    const m = contour.length;
+    // walls
+    for (let i = 0; i < m; i++) {
+      const p = contour[i], q = contour[(i + 1) % m];
+      const dx = q.x - p.x, dy = q.y - p.y;
+      const len = Math.hypot(dx, dy);
+      if (len < 0.05) continue;
+      const nx = dy / len, nz = dx / len;
+      const v0 = c.pos.length / 3;
+      c.pos.push(p.x, 0, -p.y, q.x, 0, -q.y, q.x, h, -q.y, p.x, h, -p.y);
+      for (let k = 0; k < 4; k++) { c.nor.push(nx, 0, nz); c.col.push(base.r * shade, base.g * shade, base.b * shade); c.lit.push(litv); }
+      c.idx.push(v0, v0 + 1, v0 + 3, v0 + 1, v0 + 2, v0 + 3);
+    }
+    // roof
+    const r0 = c.pos.length / 3;
+    const roof = base.clone().multiplyScalar(0.8 + rand() * 0.15);
+    for (let i = 0; i < m; i++) { c.pos.push(contour[i].x, h, -contour[i].y); c.nor.push(0, 1, 0); c.col.push(roof.r, roof.g, roof.b); c.lit.push(0); }
+    for (const t of tris) {
+      const a = contour[t[0]], b = contour[t[1]], d = contour[t[2]];
+      // map CCW stays CCW seen from +Y (Z=-y mirror cancels the top view), so it faces up
+      const cr = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x);
+      if (cr > 0) c.idx.push(r0 + t[0], r0 + t[1], r0 + t[2]); else c.idx.push(r0 + t[0], r0 + t[2], r0 + t[1]);
+    }
+  }
+  const out = [];
+  for (const c of chunks.values()) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(c.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(c.nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c.col, 3));
+    g.setAttribute('lit', new THREE.Float32BufferAttribute(c.lit, 1));
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(c.idx), 1));
+    g.computeBoundingSphere();
+    out.push({ geom: g, cx: c.cx, cz: -c.cy });
+  }
+  return out;
+}
+
+export function makeBuildingMaterial(U) {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uNight = U.night;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float lit;\nvarying float vLit;\nvarying vec3 vWp;\nvarying vec3 vNn;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLit = lit; vWp = position; vNn = normal;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vLit;\nvarying vec3 vWp;\nvarying vec3 vNn;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      float wall = step(abs(vNn.y), 0.5);
+      float along = vWp.x * (-vNn.z) + vWp.z * vNn.x;
+      float fx = fract(along / 3.2);
+      float fy = fract(vWp.y / 3.3);
+      float win = wall * step(0.2, fx) * step(fx, 0.75) * step(0.3, fy) * step(fy, 0.8) * step(3.0, vWp.y);
+      diffuseColor.rgb *= mix(1.0, 0.72, win * (1.0 - uNight));`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance += vec3(1.0, 0.76, 0.42) * win * vLit * uNight * 1.15;`);
+  };
+  return mat;
+}
+
+// ---------- FLAT LAYERS (water, landuse, sea) ----------
+export function flatPolys(items, y, colorOf) {
+  const pos = [], col = [], idx = [];
+  for (const it of items) {
+    const flat = it.f;
+    const { contour, tris } = triangulate(flat);
+    if (!tris.length) continue;
+    const c = new THREE.Color(colorOf(it));
+    const b = pos.length / 3;
+    for (const p of contour) { pos.push(p.x, y, -p.y); col.push(c.r, c.g, c.b); }
+    for (const t of tris) {
+      const a = contour[t[0]], bb = contour[t[1]], d = contour[t[2]];
+      const cr = (bb.x - a.x) * (d.y - a.y) - (bb.y - a.y) * (d.x - a.x);
+      if (cr > 0) idx.push(b + t[0], b + t[1], b + t[2]); else idx.push(b + t[0], b + t[2], b + t[1]);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const nrm = new Float32Array(pos.length); for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
+  g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
+  g.computeBoundingSphere();
+  return g;
+}
+
+// ---------- RIBBONS (roads, rails, rivers) ----------
+function ribbonInto(o, flat, w, y, color) {
+  const n = flat.length / 2;
+  if (n < 2) return;
+  const hw = w / 2;
+  const base = o.pos.length / 3;
+  for (let i = 0; i < n; i++) {
+    const x = flat[2 * i], yy = flat[2 * i + 1];
+    let tx = 0, ty = 0;
+    if (i > 0) { const dx = x - flat[2 * i - 2], dy = yy - flat[2 * i - 1]; const l = Math.hypot(dx, dy) || 1; tx += dx / l; ty += dy / l; }
+    if (i < n - 1) { const dx = flat[2 * i + 2] - x, dy = flat[2 * i + 3] - yy; const l = Math.hypot(dx, dy) || 1; tx += dx / l; ty += dy / l; }
+    const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+    const nx = -ty, ny = tx;
+    o.pos.push(x + nx * hw, y, -(yy + ny * hw), x - nx * hw, y, -(yy - ny * hw));
+    o.col.push(color.r, color.g, color.b, color.r, color.g, color.b);
+  }
+  for (let i = 0; i < n - 1; i++) {
+    const a = base + 2 * i;
+    // CCW seen from above in 3D => (a, a+1, a+2) must face +Y; verify by cross product sign assumptions below
+    o.idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+}
+
+function finishRibbon(o) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(o.col, 3));
+  const nrm = new Float32Array(o.pos.length); for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
+  g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  g.setIndex(new THREE.BufferAttribute(new Uint32Array(o.idx), 1));
+  g.computeBoundingSphere();
+  return g;
+}
+
+export const ROAD_W = [18, 15, 12, 9.5, 6.5, 3.8, 1.8];
+export const ROAD_C = [0x4b4f57, 0x50545c, 0x565a62, 0x5e6269, 0x6a6e74, 0x777b80, 0xa89f8c];
+
+export function buildRoads(roads) {
+  const chunks = new Map();
+  for (const [k, br, f] of roads) {
+    const key = Math.floor(f[0] / CH) + ',' + Math.floor(f[1] / CH);
+    let c = chunks.get(key);
+    if (!c) { c = { pos: [], col: [], idx: [], cx: (Math.floor(f[0] / CH) + 0.5) * CH, cy: (Math.floor(f[1] / CH) + 0.5) * CH }; chunks.set(key, c); }
+    const w = ROAD_W[k];
+    const col = new THREE.Color(ROAD_C[k]);
+    const y = 0.3 + (6 - k) * 0.03 + (br ? 0.6 : 0);
+    ribbonInto(c, f, w, y, col);
+    // paler edge on big roads is skipped; centre line for primaries handled in shader-free way: thin lighter strip
+    if (k <= 2) ribbonInto(c, f, 0.35, y + 0.03, new THREE.Color(0xd7d2b8));
+  }
+  const out = [];
+  for (const c of chunks.values()) out.push({ geom: finishRibbon(c), cx: c.cx, cz: -c.cy });
+  return out;
+}
+
+export function buildLines(items, widthOf, colorOf, yOf) {
+  const o = { pos: [], col: [], idx: [] };
+  for (const it of items) ribbonInto(o, it.f, widthOf(it), yOf(it), new THREE.Color(colorOf(it)));
+  return finishRibbon(o);
+}
+
+// ---------- helpers for moving things along polylines ----------
+export function makePath(flat) {
+  const pts = [];
+  for (let i = 0; i < flat.length; i += 2) pts.push([flat[i], flat[i + 1]]);
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, cum, len: cum[cum.length - 1] };
+}
+
+// returns x,y (map) and heading dx,dy for distance s along path; seg is an in/out hint
+export function sampleAt(path, s, out) {
+  const { pts, cum } = path;
+  let i = out.seg || 0;
+  if (i >= pts.length - 1) i = 0;
+  while (i > 0 && cum[i] > s) i--;
+  while (i < pts.length - 2 && cum[i + 1] < s) i++;
+  out.seg = i;
+  const l = cum[i + 1] - cum[i] || 1;
+  const t = (s - cum[i]) / l;
+  out.x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t;
+  out.y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t;
+  out.dx = (pts[i + 1][0] - pts[i][0]) / l;
+  out.dy = (pts[i + 1][1] - pts[i][1]) / l;
+  return out;
+}
