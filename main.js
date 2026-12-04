@@ -425,6 +425,15 @@ for (const [id, v] of [['fwdbtn', 1], ['backbtn', -1]]) {
   b.addEventListener('pointerdown', (e) => { fly.fwd = v; e.preventDefault(); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { fly.fwd = 0; });
 }
+for (const [id, v] of [['upbtn', 1], ['dnbtn', -1]]) {
+  const b = $('#' + id);
+  b.addEventListener('pointerdown', (e) => { fly.vy = v; e.preventDefault(); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { fly.vy = 0; });
+}
+$('#streetbtn').onclick = () => {
+  const p = camera.position.clone(); setMode('fly'); camera.position.set(p.x, 2, p.z); fly.speed = 14; fly.pitch = 0;
+  toast('Street level. Drag to look, arrows to walk, speed buttons change pace.');
+};
 function updateCamera(dt) {
   if (tween) {
     tween.t += dt / tween.dur; const k = Math.min(1, tween.t), e = k * k * (3 - 2 * k);
@@ -445,7 +454,7 @@ function updateCamera(dt) {
     const r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
     const fw = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0) + fly.fwd;
     camera.position.addScaledVector(f, fw * sp).addScaledVector(r, ((k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0)) * sp);
-    camera.position.y += ((k.e ? 1 : 0) - (k.q ? 1 : 0)) * sp; if (camera.position.y < 3) camera.position.y = 3;
+    camera.position.y += ((k.e ? 1 : 0) - (k.q ? 1 : 0) + (fly.vy || 0)) * sp; if (camera.position.y < 3) camera.position.y = 3;
   }
 }
 
