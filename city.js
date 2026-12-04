@@ -1,6 +1,7 @@
 import * as THREE from './three.module.js';
 
 export const CH = 500; // chunk size in metres
+const TCOL = { 2: [0xb7c4d4, 0xc3cdd8, 0xa9b9cc], 3: [0x9aa0a6, 0xa8a49a, 0x8e9aa3], 4: [0xf4efe6, 0xf2d9b6, 0xe9e3d3], 5: [0xf0e3a8, 0xe6d9a0, 0xd9e6b8] };
 const PAL = [0xe8dcc0, 0xd9c7a3, 0xcfd8dc, 0xe9c9c1, 0xc9d6c3, 0xbfc7d9, 0xe0b98f, 0xd7d2cb, 0xf0e6d2, 0xb9a99a, 0xdcae9a, 0xa9bcc9];
 
 // small deterministic PRNG so the city looks the same on every load
@@ -33,7 +34,7 @@ export function buildBuildings(list, onProgress) {
   const chunks = new Map();
   const rand = rng(1234);
   for (let bi = 0; bi < list.length; bi++) {
-    const [h, known, flat] = list[bi];
+    const [h, known, flat, ty] = list[bi];
     const n = flat.length / 2;
     if (n < 3) continue;
     let cx = 0, cy = 0;
@@ -46,6 +47,10 @@ export function buildBuildings(list, onProgress) {
     // taller buildings drift toward concrete grey/blue
     const tall = Math.min(1, Math.max(0, (h - 15) / 40));
     base.lerp(new THREE.Color(0xaab3bd), tall * 0.6);
+    if (ty === 2) base.set(TCOL[2][Math.floor(rand() * TCOL[2].length)]);
+    else if (ty === 3) base.set(TCOL[3][Math.floor(rand() * TCOL[3].length)]);
+    else if (ty === 4) base.set(TCOL[4][Math.floor(rand() * TCOL[4].length)]);
+    else if (ty === 5) base.set(TCOL[5][Math.floor(rand() * TCOL[5].length)]);
     const shade = 0.88 + rand() * 0.18;
     const litv = rand() < 0.62 ? 0.5 + rand() * 0.5 : 0;
     const { contour, tris } = triangulate(flat);
