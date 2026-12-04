@@ -11,7 +11,7 @@ window.addEventListener('unhandledrejection', (e) => errors.push('rej:' + String
 const hash = new URLSearchParams(location.hash.slice(1));
 const isTouch = matchMedia('(pointer:coarse)').matches || innerWidth < 720;
 const QUAL = {
-  low: { pr: 1, cull: 3600, cars: 250, lights: 3500, trees: 3500, shadows: false, label: 'Low' },
+  low: { pr: Math.min(devicePixelRatio, 1.25), cull: 3600, cars: 250, lights: 3500, trees: 3500, shadows: false, label: 'Low' },
   med: { pr: Math.min(devicePixelRatio, 1.5), cull: 7500, cars: 650, lights: 9000, trees: 9000, shadows: false, label: 'Medium' },
   high: { pr: Math.min(devicePixelRatio, 2), cull: 1e9, cars: 1100, lights: 16000, trees: 16000, shadows: true, label: 'High' },
 };
@@ -62,8 +62,8 @@ async function load() {
   const WT = { 0: 0x8fb08f, 1: 0x4f8fb5, 2: 0xbccbd0 };
   addFlat(flatPolys(DATA.w.map(([k, f]) => ({ f, k })), 0, (i) => WT[i.k]), 2, 0.1);
   addFlat(flatPolys(DATA.sea.map((f) => ({ f, k: 0 })), 0, () => 0x3f82ad), 2, 0.12);
-  const RVW = [70, 25, 9];
-  addFlat(buildLines(DATA.rv.map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15);
+  const RVW = [70, 25, 9, 600];
+  addFlat(buildLines(DATA.rv.map(([k, f]) => ({ f, k: f.length > 200 ? 3 : k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15);
 
   setProgress(35, 'Laying railway and roads');
   await tick();
@@ -509,7 +509,7 @@ function loop() {
   }
 }
 
-window.__cp = { toast, setMode, flyTo, env, camera, controls, errors, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length }), tagMode: (v) => { tagMode = v; } };
+window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length }), tagMode: (v) => { tagMode = v; } };
 
 load().then(() => {
   $('#loading').classList.add('done');

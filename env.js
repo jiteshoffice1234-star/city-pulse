@@ -52,6 +52,18 @@ export function createEnv(scene, camera, U) {
   const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
   stars.frustumCulled = false; stars.renderOrder = -9; scene.add(stars);
 
+  // clouds
+  const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 128; const cx = cvs.getContext('2d');
+  const cr = rng(31);
+  for (let i = 0; i < 26; i++) { const x = 40 + cr() * 176, y = 34 + cr() * 60, rr = 22 + cr() * 30; const g = cx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = g; cx.fillRect(0, 0, 256, 128); }
+  const cloudTex = new THREE.CanvasTexture(cvs);
+  const clouds = [];
+  for (let i = 0; i < 22; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true, depthWrite: false, fog: false, opacity: 0.9 }));
+    const s = 2200 + cr() * 2600; sp.scale.set(s, s * 0.42, 1); sp.renderOrder = -5;
+    sp.userData = { ox: (cr() - 0.5) * 24000, oz: (cr() - 0.5) * 24000, y: 1700 + cr() * 1300, sp: 6 + cr() * 8 };
+    scene.add(sp); clouds.push(sp);
+  }
   const hemi = new THREE.HemisphereLight(0xbfd8ff, 0x8a7f6a, 0.9);
   const sun = new THREE.DirectionalLight(0xffffff, 2.0);
   const moon = new THREE.DirectionalLight(0x7f95ff, 0.0);
@@ -137,6 +149,14 @@ export function createEnv(scene, camera, U) {
     rain.visible = W.rain > 0;
     rainU.uTime.value = clock; rainU.uCam.value.copy(camera.position); rainU.uAmt.value = W.rain;
     rainU.uCol.value.copy(U.night.value > 0.6 ? C(0x7f93b0) : C(0xaec3d6));
+    const cloudTint = tmpB.copy(C(0xffffff)).lerp(hor, 0.25).multiplyScalar(0.25 + 0.75 * Math.max(0.12, a * 0.3 + b * 0.7)).lerp(MONSOON_GREY, W.grey * 0.8);
+    for (const c of clouds) {
+      const u = c.userData; u.ox += u.sp * dt * (1 + W.grey);
+      const wx = ((u.ox - camera.position.x + 12000) % 24000 + 24000) % 24000 - 12000;
+      const wz = ((u.oz - camera.position.z + 12000) % 24000 + 24000) % 24000 - 12000;
+      c.position.set(camera.position.x + wx, u.y * (1 - W.grey * 0.35), camera.position.z + wz);
+      c.material.color.copy(cloudTint); c.material.opacity = (0.55 + 0.4 * W.grey) * (1 - 0.35 * U.night.value);
+    }
     return { el, sunDir, wet: st.wet };
   }
   return { st, update, sunDir };

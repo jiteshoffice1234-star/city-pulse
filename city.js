@@ -272,7 +272,7 @@ export function treePositions(DATA, max) {
 
 export function makeTreeGeometry() {
   const trunk = new THREE.CylinderGeometry(0.22, 0.32, 3, 5); trunk.translate(0, 1.5, 0);
-  const crown = new THREE.IcosahedronGeometry(2.4, 0); crown.translate(0, 4.6, 0); crown.scale(1, 1.15, 1);
+  const crown = new THREE.IcosahedronGeometry(2.4, 1); crown.translate(0, 4.6, 0); crown.scale(1, 1.15, 1);
   const paint = (g, col) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); const c = new THREE.Color(col); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); };
   paint(trunk, 0x6b4a2f); paint(crown, 0x4f8a3c);
   const merge = (gs) => { const pos = [], col = [], nor = [], idx = []; let off = 0; for (const g0 of gs) { const g = g0.index ? g0 : g0; const p = g.attributes.position, n = g.attributes.normal, cc = g.attributes.color; for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(cc.getX(i), cc.getY(i), cc.getZ(i)); } if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + off); else for (let i = 0; i < p.count; i++) idx.push(i + off); off += p.count; } const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); m.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); m.setIndex(idx); return m; };
