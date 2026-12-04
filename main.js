@@ -1,6 +1,6 @@
 import * as THREE from './three.module.js';
 import { OrbitControls } from './OrbitControls.js';
-import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH } from './city.js';
+import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, treePositions, makeTreeGeometry } from './city.js';
 import { createEnv, WEATHER } from './env.js';
 
 const $ = (s) => document.querySelector(s);
@@ -11,15 +11,16 @@ window.addEventListener('unhandledrejection', (e) => errors.push('rej:' + String
 const hash = new URLSearchParams(location.hash.slice(1));
 const isTouch = matchMedia('(pointer:coarse)').matches || innerWidth < 720;
 const QUAL = {
-  low: { pr: 1, cull: 3600, cars: 250, lights: 3500, label: 'Low' },
-  med: { pr: Math.min(devicePixelRatio, 1.5), cull: 7500, cars: 650, lights: 9000, label: 'Medium' },
-  high: { pr: Math.min(devicePixelRatio, 2), cull: 1e9, cars: 1100, lights: 16000, label: 'High' },
+  low: { pr: 1, cull: 3600, cars: 250, lights: 3500, trees: 3500, shadows: false, label: 'Low' },
+  med: { pr: Math.min(devicePixelRatio, 1.5), cull: 7500, cars: 650, lights: 9000, trees: 9000, shadows: false, label: 'Medium' },
+  high: { pr: Math.min(devicePixelRatio, 2), cull: 1e9, cars: 1100, lights: 16000, trees: 16000, shadows: true, label: 'High' },
 };
 let quality = hash.get('q') || (isTouch ? 'low' : 'med');
 
 // ---------- renderer / scene ----------
 const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, powerPreference: 'high-performance' });
 renderer.setPixelRatio(QUAL[quality].pr);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.setSize(innerWidth, innerHeight);
 $('#app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
@@ -51,7 +52,8 @@ async function load() {
   setProgress(20, 'Building ground and water');
   await tick();
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xc9c2a6, depthWrite: false }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2), makeGroundMaterial());
+  ground.receiveShadow = true;
   ground.renderOrder = -1; ground.position.y = 0; scene.add(ground);
   const flatMat = () => new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
   const addFlat = (geom, order, y = 0) => { const m = new THREE.Mesh(geom, flatMat()); m.renderOrder = order; m.position.y = y; m.frustumCulled = false; scene.add(m); return m; };
@@ -75,11 +77,12 @@ async function load() {
   await tick();
   const bm = makeBuildingMaterial(U);
   const bc = buildBuildings(DATA.b);
-  for (const c of bc) { const m = new THREE.Mesh(c.geom, bm); m.renderOrder = 6; scene.add(m); layers.buildings.push({ m, cx: c.cx, cz: c.cz }); buildingMeshes.push(m); }
+  for (const c of bc) { const m = new THREE.Mesh(c.geom, bm); m.renderOrder = 6; m.castShadow = true; m.receiveShadow = true; scene.add(m); layers.buildings.push({ m, cx: c.cx, cz: c.cz }); buildingMeshes.push(m); }
 
   setProgress(72, 'Street lights and traffic');
   await tick();
   makeStreetLights();
+  makeTrees();
   makeTraffic();
   makeTrains();
   setProgress(88, 'Labels');
@@ -114,6 +117,21 @@ function makeStreetLights() {
   const mat = new THREE.PointsMaterial({ size: 22, sizeAttenuation: true, map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false });
   lightPts = new THREE.Points(g, mat); lightPts.renderOrder = 8; lightPts.frustumCulled = false; scene.add(lightPts);
   lightPts.userData.total = pos.length / 3;
+}
+
+// ---------- trees ----------
+let treeMesh = null;
+function makeTrees() {
+  const list = treePositions(DATA, QUAL.high.trees);
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  treeMesh = new THREE.InstancedMesh(makeTreeGeometry(), mat, list.length);
+  const d = new THREE.Object3D(), col = new THREE.Color(), r = rng(8);
+  list.forEach(([x, y, s, wood], i) => {
+    d.position.set(x, 0.2, -y); d.scale.set(s, s * (0.9 + r() * 0.5), s); d.rotation.y = r() * 6.28; d.updateMatrix(); treeMesh.setMatrixAt(i, d.matrix);
+    col.setHSL(0.24 + r() * 0.07, 0.35 + r() * 0.2, (wood ? 0.78 : 0.95) + r() * 0.25); treeMesh.setColorAt(i, col);
+  });
+  treeMesh.renderOrder = 7; treeMesh.castShadow = true; treeMesh.frustumCulled = false; treeMesh.count = Math.min(QUAL[quality].trees, list.length);
+  treeMesh.userData.total = list.length; scene.add(treeMesh);
 }
 
 // ---------- traffic ----------
@@ -304,7 +322,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (!p) return;
   openTagBox(e.clientX, e.clientY, p);
 });
-let tagMode = true;
+let tagMode = false;
 function openTagBox(cx, cy, p) {
   const box = $('#tagbox'); box.hidden = false;
   box.style.left = Math.min(innerWidth - 250, Math.max(8, cx - 120)) + 'px'; box.style.top = Math.min(innerHeight - 120, cy + 12) + 'px';
@@ -363,7 +381,7 @@ function flyTo(x, y, dist) {
   if (mode !== 'explore') setMode('explore');
   const to = new THREE.Vector3(x, 0, -y);
   const dir = camera.position.clone().sub(controls.target); dir.y = 0; if (dir.lengthSq() < 1) dir.set(0.4, 0, 1); dir.normalize();
-  const toPos = to.clone().addScaledVector(dir, dist * 0.8); toPos.y = dist * 0.75;
+  const toPos = to.clone().addScaledVector(dir, dist * 0.8); toPos.y = dist * 0.5;
   tween = { t: 0, dur: 1.8, fromT: controls.target.clone(), toT: to, fromP: camera.position.clone(), toP: toPos };
 }
 function groundPointAhead() {
@@ -390,7 +408,8 @@ function setMode(m) {
   if (m === 'drone') { if (!droneCurve) buildDrone(); let best = 0, bd = 1e12; for (let u = 0; u < 1; u += 0.01) { const d = droneCurve.getPointAt(u).distanceTo(camera.position); if (d < bd) { bd = d; best = u; } } droneU = best; droneLook.copy(droneCurve.getPointAt((best + 0.01) % 1)); }
   if (m === 'fly') { const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); fly.yaw = e.y; fly.pitch = e.x; }
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
-  $('#hint').textContent = { explore: 'Drag to rotate, right-drag or two fingers to pan, scroll or pinch to zoom. Tap a spot to tag it.', drone: 'Drone tour. Touch the screen to take control.', fly: 'Fly: drag to look, W A S D to move, Q E up or down, Shift is fast. On touch use the arrows.' }[m];
+  if (m !== 'explore' && tagMode) { tagMode = false; tagBtn.classList.remove('on'); }
+  $('#hint').textContent = { explore: 'Drag to rotate, two fingers to pan and zoom. Press the pin button, then tap the map to tag a place.', drone: 'Drone tour. Touch the screen to take control.', fly: 'Fly: drag to look, W A S D to move, Q E up or down, Shift is fast. On touch use the arrows.' }[m];
 }
 const fly = { yaw: 0, pitch: 0, keys: {}, speed: 120, drag: false, lx: 0, ly: 0, fwd: 0 };
 addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; fly.keys[e.key.toLowerCase()] = true; if (e.key === 'h') document.body.classList.toggle('nohud'); });
@@ -430,6 +449,22 @@ function updateCamera(dt) {
 
 // ---------- UI ----------
 document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+const tagBtn = $('#tagbtn');
+tagBtn.onclick = () => { tagMode = !tagMode; tagBtn.classList.toggle('on', tagMode); toast(tagMode ? 'Tag mode on. Tap the map to drop a pin.' : 'Tag mode off'); };
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 3200); }
+let meMarker = null;
+$('#locbtn').onclick = () => {
+  if (!navigator.geolocation) { toast('Location is not available on this device'); return; }
+  toast('Finding you');
+  navigator.geolocation.getCurrentPosition((p) => {
+    const [la0, lo0] = DATA.origin; const KX = 111320 * Math.cos((la0 * Math.PI) / 180);
+    const x = (p.coords.longitude - lo0) * KX, y = (p.coords.latitude - la0) * 110574;
+    const [x0, y0, x1, y1] = DATA.win;
+    if (x < x0 || x > x1 || y < y0 || y > y1) { toast('You are outside the Bhayander map'); return; }
+    if (!meMarker) { meMarker = new THREE.Mesh(new THREE.SphereGeometry(6, 16, 12), new THREE.MeshBasicMaterial({ color: 0x2f8cff, fog: false })); meMarker.renderOrder = 9; scene.add(meMarker); }
+    meMarker.position.set(x, 8, -y); flyTo(x, y, 380); toast('You are here');
+  }, () => toast('Could not get your location. Check permission.'), { enableHighAccuracy: true, timeout: 10000 });
+};
 document.querySelectorAll('[data-weather]').forEach((b) => (b.onclick = () => { env.st.weather = b.dataset.weather; document.querySelectorAll('[data-weather]').forEach((x) => x.classList.toggle('on', x === b)); }));
 const tSlider = $('#time'), tLabel = $('#timelabel'), auto = $('#auto');
 tSlider.oninput = () => { env.st.t = parseFloat(tSlider.value); };
@@ -438,10 +473,12 @@ const qSel = $('#quality');
 function applyQuality(q) {
   quality = q; const Q = QUAL[q]; renderer.setPixelRatio(Q.pr); renderer.setSize(innerWidth, innerHeight);
   if (cars) cars.count = Q.cars; qSel.value = q;
+  if (treeMesh) treeMesh.count = Math.min(Q.trees, treeMesh.userData.total);
+  env.st.shadows = Q.shadows;
 }
 qSel.onchange = () => { autoQ = false; applyQuality(qSel.value); };
 let autoQ = true;
-$('#panelbtn').onclick = () => $('#panel').classList.toggle('open');
+$('#dockmenu').onclick = () => { $('#panel').classList.toggle('open'); document.body.classList.toggle('nopanel'); };
 $('#nohud').onclick = () => document.body.classList.toggle('nohud');
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 document.querySelectorAll('[data-weather]').forEach((x) => x.classList.toggle('on', x.dataset.weather === env.st.weather));
@@ -453,6 +490,7 @@ function loop() {
   const dt = Math.min(0.1, clock.getDelta()); T += dt; frame++;
   if (auto.checked) { env.st.t = (env.st.t + dt * 0.12) % 24; tSlider.value = env.st.t; }
   updateCamera(dt);
+  env.st.focus = mode === 'explore' ? controls.target : camera.position;
   const e = env.update(dt, T);
   tLabel.textContent = fmt(env.st.t);
   const Q = QUAL[quality], cp = camera.position;
@@ -471,7 +509,7 @@ function loop() {
   }
 }
 
-window.__cp = { setMode, flyTo, env, camera, controls, errors, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length }), tagMode: (v) => { tagMode = v; } };
+window.__cp = { toast, setMode, flyTo, env, camera, controls, errors, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length }), tagMode: (v) => { tagMode = v; } };
 
 load().then(() => {
   $('#loading').classList.add('done');

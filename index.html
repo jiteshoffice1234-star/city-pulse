@@ -16,18 +16,10 @@
 <header id="top">
   <div class="brand">City Pulse <span>Bhayander 3D</span></div>
   <div class="searchwrap"><input id="search" type="search" placeholder="Search station, area, hospital or your tags" autocomplete="off" aria-label="Search places"><ul id="results" hidden></ul></div>
-  <button id="panelbtn" class="btn" aria-label="Open controls">Controls</button>
+  
 </header>
 
 <aside id="panel">
-  <section>
-    <h2>View</h2>
-    <div class="row">
-      <button class="btn" data-mode="explore">Explore</button>
-      <button class="btn" data-mode="drone">Drone tour</button>
-      <button class="btn" data-mode="fly">Fly</button>
-    </div>
-  </section>
   <section>
     <h2>Time <b id="timelabel">17:36</b></h2>
     <input id="time" type="range" min="0" max="24" step="0.05" value="15.5" aria-label="Time of day">
@@ -55,6 +47,15 @@
 </aside>
 
 <div id="hint"></div>
+<div id="toast"></div>
+<nav id="dock" aria-label="Map controls">
+  <button class="btn" data-mode="explore">Explore</button>
+  <button class="btn" data-mode="drone">Drone</button>
+  <button class="btn" data-mode="fly">Fly</button>
+  <button class="btn" id="tagbtn" aria-label="Tag mode">📍 Tag</button>
+  <button class="btn" id="locbtn" aria-label="Show my location">◎ Me</button>
+  <button class="btn" id="dockmenu" aria-label="Open settings">⚙</button>
+</nav>
 <div id="flybtns"><button id="fwdbtn" class="btn" aria-label="Forward">▲</button><button id="backbtn" class="btn" aria-label="Back">▼</button></div>
 <div id="tagbox" hidden><input id="tagname" maxlength="40" placeholder="Name this place" aria-label="Tag name"><div class="row"><button id="tagsave" class="btn">Save</button><button id="tagcancel" class="btn">Cancel</button></div></div>
 <footer id="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). <a href="https://github.com/jiteshoffice1234-star/city-pulse" id="repolink" target="_blank" rel="noopener">Source on GitHub</a></footer>

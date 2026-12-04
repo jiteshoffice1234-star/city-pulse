@@ -13,8 +13,8 @@ const SKY = {
 const RAIN_GREY = C(0x8b95a0), MONSOON_GREY = C(0x4d5661);
 
 export const WEATHER = {
-  clear: { grey: 0, fog: 0.00009, rain: 0, sun: 1, wet: 0 },
-  rain: { grey: 0.6, fog: 0.00022, rain: 0.55, sun: 0.45, wet: 0.5 },
+  clear: { grey: 0, fog: 0.00015, rain: 0, sun: 1, wet: 0 },
+  rain: { grey: 0.6, fog: 0.00029, rain: 0.55, sun: 0.45, wet: 0.5 },
   monsoon: { grey: 0.88, fog: 0.00042, rain: 1, sun: 0.22, wet: 1 },
 };
 
@@ -55,6 +55,9 @@ export function createEnv(scene, camera, U) {
   const hemi = new THREE.HemisphereLight(0xbfd8ff, 0x8a7f6a, 0.9);
   const sun = new THREE.DirectionalLight(0xffffff, 2.0);
   const moon = new THREE.DirectionalLight(0x7f95ff, 0.0);
+  sun.shadow.mapSize.set(2048, 2048);
+  const sc = sun.shadow.camera; sc.left = -520; sc.right = 520; sc.top = 520; sc.bottom = -520; sc.near = 50; sc.far = 6000;
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 1.2;
   scene.add(hemi, sun, moon, sun.target);
   scene.fog = new THREE.FogExp2(0xb9d6e8, 0.0001);
 
@@ -120,8 +123,9 @@ export function createEnv(scene, camera, U) {
     scene.background = null;
 
     U.night.value = 1 - smooth(-0.12, 0.12, el);
-    sun.position.copy(camera.position).addScaledVector(sunDir, 3000); sun.target.position.copy(camera.position);
+    const fp = st.focus || camera.position; sun.position.copy(fp).addScaledVector(sunDir, 2500); sun.target.position.copy(fp); sun.target.updateMatrixWorld();
     sun.intensity = (0.15 + 2.3 * b) * W.sun * (el > -0.05 ? 1 : 0);
+    sun.castShadow = !!st.shadows && sun.intensity > 0.4;
     sun.color.setRGB(1, 0.62 + 0.38 * b, 0.4 + 0.6 * b);
     moon.position.copy(camera.position).addScaledVector(sunDir, -3000); moon.target = sun.target;
     moon.intensity = 0.35 * U.night.value * (1 - W.grey * 0.5);

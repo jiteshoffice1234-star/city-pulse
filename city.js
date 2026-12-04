@@ -102,7 +102,8 @@ export function makeBuildingMaterial(U) {
       float fx = fract(along / 3.2);
       float fy = fract(vWp.y / 3.3);
       float win = wall * step(0.2, fx) * step(fx, 0.75) * step(0.3, fy) * step(fy, 0.8) * step(3.0, vWp.y);
-      diffuseColor.rgb *= mix(1.0, 0.72, win * (1.0 - uNight));`)
+      diffuseColor.rgb *= mix(1.0, 0.72, win * (1.0 - uNight));
+      diffuseColor.rgb *= mix(1.0, mix(0.62, 1.0, smoothstep(0.0, 9.0, vWp.y)), wall);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance += vec3(1.0, 0.76, 0.42) * win * vLit * uNight * 1.15;`);
   };
@@ -220,4 +221,60 @@ export function sampleAt(path, s, out) {
   out.dx = (pts[i + 1][0] - pts[i][0]) / l;
   out.dy = (pts[i + 1][1] - pts[i][1]) / l;
   return out;
+}
+
+// ground with large-scale tint variation so the plain land does not look like a flat sheet
+export function makeGroundMaterial() {
+  const mat = new THREE.MeshLambertMaterial({ color: 0xc9c2a6, depthWrite: false });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGp = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vGp;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+        return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      float n = vn(vGp.xz * 0.0012) * 0.5 + vn(vGp.xz * 0.006) * 0.3 + vn(vGp.xz * 0.04) * 0.2;
+      diffuseColor.rgb *= 0.86 + 0.26 * n;
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.9, 1.0, 0.82), smoothstep(0.55, 0.8, n));`);
+  };
+  return mat;
+}
+
+// ---------- trees ----------
+function polyArea(f) { let a = 0; const n = f.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; a += f[2 * i] * f[2 * j + 1] - f[2 * j] * f[2 * i + 1]; } return Math.abs(a) / 2; }
+function inPoly(f, x, y) { let ins = false; const n = f.length / 2; for (let i = 0, j = n - 1; i < n; j = i++) { const xi = f[2 * i], yi = f[2 * i + 1], xj = f[2 * j], yj = f[2 * j + 1]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) ins = !ins; } return ins; }
+
+export function treePositions(DATA, max) {
+  const r = rng(555), out = [];
+  const dens = { 1: 1 / 90, 2: 1 / 220, 3: 1 / 700 };
+  for (const [k, f] of DATA.lu) {
+    const d = dens[k]; if (!d) continue;
+    const a = polyArea(f); let n = Math.min(Math.floor(a * d), 900);
+    let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+    for (let i = 0; i < f.length; i += 2) { minx = Math.min(minx, f[i]); maxx = Math.max(maxx, f[i]); miny = Math.min(miny, f[i + 1]); maxy = Math.max(maxy, f[i + 1]); }
+    let tries = 0;
+    while (n > 0 && tries < n * 8) { tries++; const x = minx + r() * (maxx - minx), y = miny + r() * (maxy - miny); if (inPoly(f, x, y)) { out.push([x, y, 0.8 + r() * 0.9, k === 1 ? 1 : 0]); n--; } }
+  }
+  // roadside trees on bigger roads
+  for (const [k, , f] of DATA.r) {
+    if (k > 3) continue;
+    const p = makePath(f); const o = {};
+    for (let s = 12; s < p.len; s += 24) {
+      if (r() < 0.45) continue;
+      sampleAt(p, s, o); const side = r() < 0.5 ? 1 : -1; const off = ROAD_W[k] / 2 + 3.2;
+      out.push([o.x - o.dy * off * side, o.y + o.dx * off * side, 0.7 + r() * 0.6, 0]);
+    }
+  }
+  for (let i = out.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [out[i], out[j]] = [out[j], out[i]]; }
+  return out.slice(0, max);
+}
+
+export function makeTreeGeometry() {
+  const trunk = new THREE.CylinderGeometry(0.22, 0.32, 3, 5); trunk.translate(0, 1.5, 0);
+  const crown = new THREE.IcosahedronGeometry(2.4, 0); crown.translate(0, 4.6, 0); crown.scale(1, 1.15, 1);
+  const paint = (g, col) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); const c = new THREE.Color(col); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); };
+  paint(trunk, 0x6b4a2f); paint(crown, 0x4f8a3c);
+  const merge = (gs) => { const pos = [], col = [], nor = [], idx = []; let off = 0; for (const g0 of gs) { const g = g0.index ? g0 : g0; const p = g.attributes.position, n = g.attributes.normal, cc = g.attributes.color; for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(cc.getX(i), cc.getY(i), cc.getZ(i)); } if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + off); else for (let i = 0; i < p.count; i++) idx.push(i + off); off += p.count; } const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); m.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); m.setIndex(idx); return m; };
+  return merge([trunk, crown]);
 }
