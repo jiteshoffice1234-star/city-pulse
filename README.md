@@ -4,6 +4,10 @@ A live 3D map of **Bhayander East and West** (Mira-Bhayander, Maharashtra) that 
 
 **Live site:** https://jiteshoffice1234-star.github.io/city-pulse/
 
+![Day](shot-day.jpg)
+![Night](shot-night.jpg)
+![Monsoon](shot-monsoon.jpg)
+
 ## What you can do
 
 - **Explore** with drag, pan and zoom, or take the **drone tour** over both sides of the tracks, or **fly** with W A S D.
@@ -29,3 +33,7 @@ A live 3D map of **Bhayander East and West** (Mira-Bhayander, Maharashtra) that 
 - Map data: © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright). Please keep this credit if you reuse `city.json`.
 - three.js and OrbitControls: MIT.
 - Code in this repo: MIT, see `LICENSE`.
+
+## Data completeness
+
+Measured against Overture Maps (OpenStreetMap plus Google Open Buildings and Microsoft ML footprints) inside the map window: about 98% of reference building footprints are drawn (31,215 of 31,885) and about 94% of road length. About half of the buildings have a real height or floor count; the rest are estimated from nearby buildings. Building footprints from Google and Microsoft are machine-learning derived. Google Open Buildings and Microsoft footprints are licensed ODbL / CC BY 4.0 via Overture Maps.
