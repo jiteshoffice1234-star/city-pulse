@@ -239,6 +239,7 @@ function makeLabels() {
     if (k === 'station' || k === 'halt') add(n, 'stn', x, y, 5200);
     else add(n, 'poi', x, y, k === 'hospital' ? 800 : 1100);
   }
+  for (const [n, k, x, y] of (DATA.pois2 || [])) add(n, 'poi2', x, y, k === 'hospital' || k === 'mall' ? 700 : 420);
 }
 const _v = new THREE.Vector3();
 function updateLabels() {
@@ -355,6 +356,7 @@ function buildSearchIndex() {
   if (DATA) {
     for (const [n, k, x, y] of DATA.places) index.push({ n, k: k === 'suburb' || k === 'village' ? 'Area' : 'Neighbourhood', x, y, d: 700 });
     for (const [n, k, x, y] of DATA.pois) index.push({ n, k: k === 'station' || k === 'halt' ? 'Station' : k.replace('_', ' '), x, y, d: 260 });
+    for (const [n, k, x, y] of (DATA.pois2 || [])) index.push({ n, k, x, y, d: 200 });
   }
   for (const t of tags) index.push({ n: t.name, k: 'Your tag', x: t.x, y: t.y, d: 260 });
 }
