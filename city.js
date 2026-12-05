@@ -190,12 +190,25 @@ export function makeBuildingMaterial(U) {
       diffuseColor.rgb *= 1.0 - 0.13 * slab;
       float gr = fract(sin(dot(floor(vWp.xz * 0.21 + vWp.y * 0.13), vec2(12.9898, 78.78))) * 43758.5453);
       diffuseColor.rgb *= mix(1.0, 0.92 + 0.14 * gr, wall);
+      // ground-floor shopfronts with coloured signboards, one per ~6.4 m of facade
+      float gf = wall * step(0.15, vWp.y) * step(vWp.y, 3.38);
+      vec2 sh2 = vec2(floor(along / 6.4), dot(floor(vWp.xz / 34.0), vec2(1.0, 37.0)));
+      float sh3 = fract(sin(dot(sh2, vec2(12.9898, 78.78))) * 43758.5453);
+      float shop = gf * step(sh3, 0.5);
+      float signB = shop * step(0.66, fy) * step(fy, 0.9);
+      float csel = fract(sh3 * 91.7);
+      vec3 scol = csel < 0.2 ? vec3(0.82, 0.16, 0.12) : csel < 0.4 ? vec3(0.12, 0.32, 0.78) : csel < 0.55 ? vec3(0.93, 0.72, 0.14) : csel < 0.7 ? vec3(0.16, 0.55, 0.28) : csel < 0.85 ? vec3(0.9, 0.88, 0.84) : vec3(0.75, 0.3, 0.08);
+      diffuseColor.rgb = mix(diffuseColor.rgb, scol, signB * 0.9);
+      float gfr = shop * step(0.1, fy) * step(fy, 0.6) * step(0.12, fx) * step(fx, 0.88);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.15, 0.18), gfr * 0.85);
       float roofM = step(0.5, vNn.y);
       float rn = fract(sin(dot(floor(vWp.xz * 1.7), vec2(12.9898, 78.78))) * 43758.5453);
       float rn2 = fract(sin(dot(floor(vWp.xz * 0.31), vec2(26.651, 14.113))) * 24634.6345);
       diffuseColor.rgb *= mix(1.0, 0.84 + 0.1 * rn + 0.12 * rn2, roofM);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      totalEmissiveRadiance += vec3(1.0, 0.76, 0.42) * win * step(0.42, fract(wh * 5.17)) * vLit * uNight * (0.9 + 0.5 * fract(wh * 9.7));`);
+      totalEmissiveRadiance += vec3(1.0, 0.76, 0.42) * win * step(0.42, fract(wh * 5.17)) * vLit * uNight * (0.9 + 0.5 * fract(wh * 9.7));
+      totalEmissiveRadiance += scol * signB * uNight * 0.45;
+      totalEmissiveRadiance += vec3(1.0, 0.8, 0.5) * gfr * uNight * 0.3 * step(0.5, fract(sh3 * 7.7));`);
   };
   return mat;
 }

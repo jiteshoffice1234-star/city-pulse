@@ -107,6 +107,7 @@ async function load() {
   makeStations();
   makeBoats();
   makePeople();
+  makeAutoStands();
   makeTraffic();
   makeTrains();
   setProgress(88, 'Labels');
@@ -376,6 +377,43 @@ function updateTraffic(dt, night) {
   cars.head.visible = cars.tail.visible = night > 0.15 || WEATHER[env.st.weather].grey > 0.5;
 }
 
+// ---------- auto-rickshaw stands at stations ----------
+function makeAutoStands() {
+  const names = ['Bhayandar', 'Mira Road', 'Mira Road Station East'];
+  const spots = DATA.pois.filter((p) => names.includes(p[0]) && p[1] === 'station');
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 4) continue; const p = makePath(f); if (p.len >= 60) paths.push(p); }
+  const r = rng(77), o = {}, places = [];
+  for (const [, , x, y] of spots) {
+    let best = null;
+    for (const p of paths) {
+      for (let s = 0; s < p.len; s += 12) {
+        sampleAt(p, s, o);
+        const d = (o.x - x) * (o.x - x) + (o.y - y) * (o.y - y);
+        if (!best || d < best.d) best = { d, p, s };
+      }
+    }
+    if (!best) continue;
+    const n = 6 + ((r() * 5) | 0);
+    for (let i = 0; i < n; i++) {
+      const s = Math.max(4, Math.min(best.p.len - 4, best.s - 20 + i * 3.6));
+      sampleAt(best.p, s, o);
+      places.push([o.x - o.dy * 4.4, o.y + o.dx * 4.4, Math.atan2(o.dx, -o.dy) + (r() - 0.5) * 0.25]);
+    }
+  }
+  if (!places.length) return;
+  const geo = new THREE.BoxGeometry(1.55, 1.05, 2.6); geo.translate(0, 0.8, 0);
+  const cg = new THREE.BoxGeometry(1.45, 0.75, 1.7); cg.translate(0, 1.6, -0.2);
+  const body = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0x14181f }), places.length);
+  const cab = new THREE.InstancedMesh(cg, new THREE.MeshLambertMaterial({ color: 0xe8c34a }), places.length);
+  const d = new THREE.Object3D();
+  places.forEach(([x, y, a], i) => {
+    d.position.set(x, 0.25, -y); d.rotation.set(0, a, 0); d.updateMatrix();
+    body.setMatrixAt(i, d.matrix); cab.setMatrixAt(i, d.matrix);
+  });
+  for (const m of [body, cab]) { m.renderOrder = 7; scene.add(m); }
+}
+
 // ---------- trains ----------
 const trains = [];
 function makeTrains() {
@@ -391,8 +429,9 @@ function makeTrains() {
   trains.meshes = { body, stripe, glow };
 }
 const tr = new THREE.Object3D();
-function updateTrains(dt) {
+function updateTrains(dt, night) {
   if (!trains.meshes) return;
+  trains.meshes.glow.visible = night > 0.15 || WEATHER[env.st.weather].grey > 0.5;
   for (const t of trains) {
     t.s += t.v * dt * t.dir;
     if (t.s > t.p.len + t.CO * t.L) t.s = 0; else if (t.s < -t.CO * t.L) t.s = t.p.len;
@@ -722,7 +761,7 @@ function loop() {
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   if (lightPts) { lightPts.material.opacity = Math.min(1, U.night.value * 1.1); lightPts.visible = U.night.value > 0.02; lightPts.geometry.setDrawRange(0, Math.min(Q.lights, lightPts.userData.total)); lightPts.material.size = 22; }
-  updateTraffic(dt, U.night.value); updateTrains(dt); updateBoats(T);
+  updateTraffic(dt, U.night.value); updateTrains(dt, U.night.value); updateBoats(T);
   if (frame % 2 === 0) updateLabels();
   renderer.render(scene, camera);
   // adaptive quality (first 20 s and then occasionally)
