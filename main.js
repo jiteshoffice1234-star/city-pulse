@@ -1043,11 +1043,17 @@ function updateCamera(dt) {
     camera.lookAt(droneLook);
   } else if (mode === 'fly') {
     const k = fly.keys, sp = fly.speed * (k.shift ? 3 : 1) * dt;
-    camera.quaternion.setFromEuler(new THREE.Euler(fly.pitch, fly.yaw, 0, 'YXZ'));
+    const yawRate = dt > 0 ? (fly.yaw - (fly.prevYaw == null ? fly.yaw : fly.prevYaw)) / dt : 0;
+    fly.prevYaw = fly.yaw;
+    const targetRoll = Math.max(-0.4, Math.min(0.4, -yawRate * 0.3));
+    fly.roll = (fly.roll || 0) + (targetRoll - (fly.roll || 0)) * Math.min(1, dt * 4);
     const f = new THREE.Vector3(); camera.getWorldDirection(f);
     const r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
+    const strafe = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0);
+    fly.rollStrafe = (fly.rollStrafe || 0) + (-strafe * 0.06 - (fly.rollStrafe || 0)) * Math.min(1, dt * 5);
+    camera.quaternion.setFromEuler(new THREE.Euler(fly.pitch, fly.yaw, fly.roll + fly.rollStrafe, 'YXZ'));
     const fw = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0) + fly.fwd;
-    camera.position.addScaledVector(f, fw * sp).addScaledVector(r, ((k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0)) * sp);
+    camera.position.addScaledVector(f, fw * sp).addScaledVector(r, strafe * sp);
     camera.position.y += ((k.e ? 1 : 0) - (k.q ? 1 : 0) + (fly.vy || 0)) * sp; if (camera.position.y < 3) camera.position.y = 3;
   }
 }
