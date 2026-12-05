@@ -436,6 +436,27 @@ export function treePositions(DATA, max) {
       out.push([o.x - o.dy * off * side, o.y + o.dx * off * side, 0.7 + r() * 0.6, 0]);
     }
   }
+  // mangrove fringe along the coast, on the land side of the shoreline
+  const sea = DATA.sea && DATA.sea[0];
+  if (sea) {
+    const nv = sea.length / 2;
+    for (let i = 0; i < nv; i++) {
+      const x = sea[2 * i], y = sea[2 * i + 1];
+      const x2 = sea[2 * ((i + 1) % nv)], y2 = sea[2 * ((i + 1) % nv)];
+      const dx = x2 - x, dy = y2 - y, l = Math.hypot(dx, dy) || 1;
+      const nx = -dy / l, ny = dx / l;
+      for (const s of [1, -1]) {
+        const px = x + nx * s * 16, py = y + ny * s * 16;
+        if (!inPoly(sea, px, py)) {
+          if (r() < 0.62) {
+            const cnt = 2 + ((r() * 5) | 0);
+            for (let j = 0; j < cnt; j++) out.push([px + (r() - 0.5) * 38, py + (r() - 0.5) * 38, 0.5 + r() * 0.7, 2]);
+          }
+          break;
+        }
+      }
+    }
+  }
   for (let i = out.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [out[i], out[j]] = [out[j], out[i]]; }
   return out.slice(0, max);
 }

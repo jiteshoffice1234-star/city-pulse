@@ -252,7 +252,7 @@ function makeTrees() {
   const d = new THREE.Object3D(), col = new THREE.Color(), r = rng(8);
   list.forEach(([x, y, s, wood], i) => {
     d.position.set(x, 0.2, -y); d.scale.set(s, s * (0.9 + r() * 0.5), s); d.rotation.y = r() * 6.28; d.updateMatrix(); treeMesh.setMatrixAt(i, d.matrix);
-    col.setHSL(0.24 + r() * 0.07, 0.35 + r() * 0.2, (wood ? 0.78 : 0.95) + r() * 0.25); treeMesh.setColorAt(i, col);
+    col.setHSL(0.24 + r() * 0.07, 0.35 + r() * 0.2, (wood === 2 ? 0.48 : wood ? 0.78 : 0.95) + r() * (wood === 2 ? 0.14 : 0.25)); treeMesh.setColorAt(i, col);
   });
   treeMesh.renderOrder = 7; treeMesh.castShadow = true; treeMesh.frustumCulled = false; treeMesh.count = Math.min(QUAL[quality].trees, list.length);
   treeMesh.userData.total = list.length; scene.add(treeMesh);
