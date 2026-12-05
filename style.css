@@ -64,3 +64,13 @@ body{overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 input{-webkit-user-select:text;user-select:text}
 @media (max-width:720px){#credit{font-size:9px;line-height:1.25;padding:3px 8px calc(3px + env(safe-area-inset-bottom))}#dock{bottom:calc(64px + env(safe-area-inset-bottom))}#dock .btn{padding:9px 8px;font-size:13px}#flybtns{bottom:190px}#panel{bottom:0;z-index:13}}
 @media (min-width:721px){.nopanel #panel{display:none}}
+#compass{position:fixed;z-index:12;right:16px;bottom:calc(150px + env(safe-area-inset-bottom));width:46px;height:46px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;transition:transform .1s linear;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+#compass:focus-visible{outline:2px solid #6ea8ff}
+body[data-mode=fly] #compass{bottom:230px}
+.nohud #compass{display:none}
+#help{position:fixed;z-index:40;inset:0;background:rgba(6,10,18,.6);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+#help[hidden]{display:none}
+#help .card{background:rgba(14,20,34,.97);border:1px solid var(--bd);border-radius:16px;padding:18px 22px;max-width:min(92vw,420px)}
+#help h2{margin:0 0 10px;font-size:16px}
+#help .keys{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.9;color:#dfe6f0}
+#help .keys b{color:#fff}

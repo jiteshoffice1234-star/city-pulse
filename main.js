@@ -35,6 +35,10 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 25; controls.maxDistance = 12000;
 controls.screenSpacePanning = false;
+// Google Earth-style controls: left-drag moves the map, right-drag tilts/rotates, scroll zooms toward the cursor
+controls.zoomToCursor = true;
+controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
 let mode = 'init';
 const layers = { buildings: [], roads: [] };
@@ -685,6 +689,47 @@ function flyTo(x, y, dist) {
   const toPos = to.clone().addScaledVector(dir, dist * 0.8); toPos.y = dist * 0.5;
   tween = { t: 0, dur: 1.8, fromT: controls.target.clone(), toT: to, fromP: camera.position.clone(), toP: toPos };
 }
+// smooth camera re-poses (north reset, top-down, home) like Google Earth's view controls
+function tweenTo(toT, toP, dur) {
+  tween = { t: 0, dur: dur || 1.0, fromT: controls.target.clone(), toT: toT.clone(), fromP: camera.position.clone(), toP: toP.clone() };
+}
+function resetNorth() {
+  const off = camera.position.clone().sub(controls.target);
+  const sph = new THREE.Spherical().setFromVector3(off);
+  sph.theta = Math.round(sph.theta / (Math.PI * 2)) * Math.PI * 2;
+  tweenTo(controls.target, controls.target.clone().add(new THREE.Vector3().setFromSpherical(sph)), 0.9);
+}
+function topDown() {
+  const off = camera.position.clone().sub(controls.target);
+  const sph = new THREE.Spherical().setFromVector3(off);
+  sph.phi = 0.05;
+  tweenTo(controls.target, controls.target.clone().add(new THREE.Vector3().setFromSpherical(sph)), 0.9);
+}
+function resetView() {
+  tweenTo(new THREE.Vector3(-200, 0, -1100), new THREE.Vector3(-1600, 1100, -3400), 1.6);
+}
+$('#compass').onclick = () => resetNorth();
+const _cv = new THREE.Vector3(), _cn = new THREE.Vector3(), _cEl = $('#compass');
+function updateCompass() {
+  _cv.copy(controls.target).project(camera);
+  _cn.set(controls.target.x, controls.target.y, controls.target.z - 100).project(camera);
+  const deg = Math.atan2(_cn.x - _cv.x, _cn.y - _cv.y) * 180 / Math.PI;
+  _cEl.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+}
+// double-click zooms toward the clicked spot, like Google Earth
+renderer.domElement.addEventListener('dblclick', (e) => {
+  if (mode !== 'explore') return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1), camera);
+  if (ray.ray.direction.y >= -0.02) return;
+  const t = -ray.ray.origin.y / ray.ray.direction.y;
+  const pt = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t);
+  const toT = controls.target.clone().lerp(pt, 0.7);
+  const toP = pt.clone().add(camera.position.clone().sub(pt).multiplyScalar(0.45));
+  toP.y = Math.max(toP.y, 20);
+  tweenTo(toT, toP, 1.1);
+});
 function groundPointAhead() {
   const d = new THREE.Vector3(); camera.getWorldDirection(d);
   if (d.y < -0.05) { const t = -camera.position.y / d.y; return camera.position.clone().addScaledVector(d, Math.min(t, 6000)).setY(0); }
@@ -710,10 +755,51 @@ function setMode(m) {
   if (m === 'fly') { const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); fly.yaw = e.y; fly.pitch = e.x; }
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
   if (m !== 'explore' && tagMode) { tagMode = false; tagBtn.classList.remove('on'); }
-  $('#hint').textContent = { explore: 'Drag to rotate, two fingers to pan and zoom. Press the pin button, then tap the map to tag a place.', drone: 'Drone tour. Touch the screen to take control.', fly: 'Fly: drag to look, W A S D to move, Q E up or down, Shift is fast. On touch use the arrows.' }[m];
+  $('#hint').textContent = { explore: 'Drag to move the map. Scroll or pinch to zoom, right-drag or twist to tilt and rotate. Double-click zooms in. Press ? for shortcuts.', drone: 'Drone tour. Touch the screen to take control.', fly: 'Fly: drag to look, W A S D to move, Q E up or down, Shift is fast. On touch use the arrows.' }[m];
 }
 const fly = { yaw: 0, pitch: 0, keys: {}, speed: 120, drag: false, lx: 0, ly: 0, fwd: 0 };
-addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; fly.keys[e.key.toLowerCase()] = true; if (e.key === 'h') document.body.classList.toggle('nohud'); });
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+  fly.keys[e.key.toLowerCase()] = true;
+  if (e.key === 'h' || e.key === 'H') { document.body.classList.toggle('nohud'); return; }
+  if (e.key === '/') { e.preventDefault(); sIn.focus(); return; }
+  if (e.key === '?') { const hp = $('#help'); hp.hidden = !hp.hidden; return; }
+  if (e.key === 'Escape') { $('#help').hidden = true; return; }
+  if (mode === 'drone' && e.key === ' ') { setMode('explore'); return; }
+  if (mode !== 'explore') return;
+  const off = camera.position.clone().sub(controls.target);
+  const dir = controls.target.clone().sub(camera.position); dir.y = 0;
+  if (dir.lengthSq() < 1) dir.set(0, 0, -1); dir.normalize();
+  const right = new THREE.Vector3(-dir.z, 0, dir.x);
+  const panStep = Math.max(8, off.length() * 0.14);
+  const pan = (fx, rx) => {
+    const m = dir.clone().multiplyScalar(fx).addScaledVector(right, rx);
+    controls.target.add(m); camera.position.add(m);
+  };
+  const rot = (a) => { off.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); camera.position.copy(controls.target).add(off); };
+  const tilt = (dp) => {
+    const sph = new THREE.Spherical().setFromVector3(off);
+    sph.phi = Math.max(0.05, Math.min(controls.maxPolarAngle, sph.phi + dp));
+    camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
+  };
+  const dolly = (f) => {
+    off.multiplyScalar(f);
+    off.setLength(Math.max(controls.minDistance, Math.min(controls.maxDistance, off.length())));
+    camera.position.copy(controls.target).add(off);
+  };
+  tween = null;
+  switch (e.key) {
+    case 'ArrowUp': if (e.shiftKey) tilt(-0.12); else pan(panStep, 0); e.preventDefault(); break;
+    case 'ArrowDown': if (e.shiftKey) tilt(0.12); else pan(-panStep, 0); e.preventDefault(); break;
+    case 'ArrowLeft': if (e.shiftKey) rot(0.15); else pan(0, -panStep); e.preventDefault(); break;
+    case 'ArrowRight': if (e.shiftKey) rot(-0.15); else pan(0, panStep); e.preventDefault(); break;
+    case 'PageUp': dolly(0.85); e.preventDefault(); break;
+    case 'PageDown': dolly(1.18); e.preventDefault(); break;
+    case 'n': case 'N': resetNorth(); break;
+    case 'u': case 'U': topDown(); break;
+    case 'r': case 'R': resetView(); break;
+  }
+});
 addEventListener('keyup', (e) => { fly.keys[e.key.toLowerCase()] = false; });
 renderer.domElement.addEventListener('pointerdown', (e) => { if (mode === 'fly') { fly.drag = true; fly.lx = e.clientX; fly.ly = e.clientY; renderer.domElement.setPointerCapture(e.pointerId); } });
 renderer.domElement.addEventListener('pointermove', (e) => { if (mode === 'fly' && fly.drag) { fly.yaw -= (e.clientX - fly.lx) * 0.004; fly.pitch = Math.max(-1.4, Math.min(1.4, fly.pitch - (e.clientY - fly.ly) * 0.004)); fly.lx = e.clientX; fly.ly = e.clientY; } });
@@ -739,6 +825,7 @@ function updateCamera(dt) {
     controls.target.lerpVectors(tween.fromT, tween.toT, e); camera.position.lerpVectors(tween.fromP, tween.toP, e);
     if (k >= 1) tween = null;
   }
+  updateCompass();
   if (mode === 'explore') { controls.update(); if (camera.position.y < 4) camera.position.y = 4; }
   else if (mode === 'drone') {
     droneU = (droneU + (62 * dt) / droneLen) % 1;
@@ -820,7 +907,7 @@ function loop() {
   }
 }
 
-window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length }), tagMode: (v) => { tagMode = v; } };
+window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length }), tagMode: (v) => { tagMode = v; } };
 
 load().then(() => {
   $('#loading').classList.add('done');

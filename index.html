@@ -48,6 +48,7 @@
 
 <div id="hint"></div>
 <div id="toast"></div>
+<button id="compass" aria-label="Reset view to north" title="Face north (N)"><svg viewBox="0 0 40 40" width="46" height="46"><circle cx="20" cy="20" r="18.4" fill="rgba(16,20,27,0.78)" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/><path d="M20 6.5 L24.6 20 L15.4 20 Z" fill="#e8564a"/><path d="M20 33.5 L24.6 20 L15.4 20 Z" fill="#e8e8e8"/><circle cx="20" cy="20" r="2.1" fill="#fff"/></svg></button>
 <nav id="dock" aria-label="Map controls">
   <button class="btn" data-mode="explore">Explore</button>
   <button class="btn" data-mode="drone">Drone</button>
@@ -58,6 +59,16 @@
 </nav>
 <div id="flybtns"><button id="upbtn" class="btn" aria-label="Up">⇧</button><button id="fwdbtn" class="btn" aria-label="Forward">▲</button><button id="backbtn" class="btn" aria-label="Back">▼</button><button id="dnbtn" class="btn" aria-label="Down">⇩</button><button id="streetbtn" class="btn" aria-label="Street level">🚶</button></div>
 <div id="tagbox" hidden><input id="tagname" maxlength="40" placeholder="Name this place" aria-label="Tag name"><div class="row"><button id="tagsave" class="btn">Save</button><button id="tagcancel" class="btn">Cancel</button></div></div>
+<div id="help" hidden><div class="card"><h2>Navigate like Google Earth</h2><ul class="keys">
+<li><b>Drag</b> move the map · <b>right-drag</b> tilt and rotate</li>
+<li><b>Scroll / pinch</b> zoom toward the cursor</li>
+<li><b>Twist</b> (two fingers) rotate</li>
+<li><b>Double-click</b> zoom into a spot</li>
+<li><b>Arrow keys</b> move · <b>Shift + arrows</b> rotate and tilt</li>
+<li><b>Page up / down</b> zoom in and out</li>
+<li><b>N</b> face north · <b>U</b> top-down · <b>R</b> reset view</li>
+<li><b>/</b> search · <b>H</b> hide controls · <b>?</b> this list</li>
+</ul><p class="muted small">Click anywhere to close</p></div></div>
 <footer id="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), Google Open Buildings and Microsoft ML Buildings via Overture Maps. Ground: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> (contains modified Copernicus Sentinel data 2016, CC BY 4.0). <a href="https://github.com/jiteshoffice1234-star/city-pulse" id="repolink" target="_blank" rel="noopener">Source on GitHub</a></footer>
 
 <script type="module" src="main.js"></script>
