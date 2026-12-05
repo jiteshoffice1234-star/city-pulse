@@ -1,8 +1,8 @@
 import * as THREE from './three.module.js';
 import { OrbitControls } from './OrbitControls.js';
-import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.6';
-import { createEnv, WEATHER } from './env.js?v=4.6';
-import { openGlobe, globeOpen } from './globe.js?v=4.6';
+import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.7';
+import { createEnv, WEATHER } from './env.js?v=4.7';
+import { openGlobe, globeOpen } from './globe.js?v=4.7';
 
 const $ = (s) => document.querySelector(s);
 const errors = [];
@@ -135,7 +135,7 @@ async function load() {
   const RVW = [70, 25, 9, 600];
   addFlat(buildLines(DATA.rv.filter(([k]) => k !== 0).map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15, waterMat);
   // main creek in Map/Terrain modes: water mask classified from the Sentinel-2 imagery (smooth, grey-brown, large connected area)
-  new THREE.TextureLoader().load('./creek.png?v=4.6', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
+  new THREE.TextureLoader().load('./creek.png?v=4.7', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
 
   setProgress(35, 'Laying railway and roads');
   await tick();
@@ -175,7 +175,7 @@ async function load() {
   realChk.onchange = () => { applyReal(); applyDetail(); }; applyReal();
   // Detail look: opt-in, stylized. Facade tiles and roof kit were modelled and rendered in Blender (see /blender), not measured.
   const detChk = $('#detail');
-  const BUILD = '4.6'; let dStat = 'off';
+  const BUILD = '4.7'; let dStat = 'off';
   const showBuild = () => { const e = document.getElementById('build'); if (e) e.textContent = 'Build ' + BUILD + ' \u00b7 Detail ' + dStat; const s = document.getElementById('detailstat'); if (s) s.textContent = 'Build ' + BUILD + '. Detail status: ' + dStat + '.'; };
   showBuild();
   let kitMeshes = null, kitLoading = false;
@@ -190,9 +190,9 @@ async function load() {
   async function loadDetail() {
     if (kitLoading || kitMeshes) return; kitLoading = true; dStat = 'loading'; showBuild();
     const u = layerRefs.groundMat.userData.sat;
-    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png?v=4.6', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
+    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png?v=4.7', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
     try {
-      const kit = await (await fetch('./roofkit.json?v=4.6')).json();
+      const kit = await (await fetch('./roofkit.json?v=4.7')).json();
       const geo = {};
       for (const [n, d] of Object.entries(kit)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(d.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(d.c, 3)); g.setIndex(d.i); g.computeBoundingSphere(); geo[n] = g; }
       const vc = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -245,23 +245,46 @@ function makeStreetLights() {
 
 // ---------- trees ----------
 let treeMesh = null;
+function polyClear(f, x, y) { // distance to the nearest edge if (x,y) is inside the footprint, else -1
+  const n = f.length / 2; let inside = false, dmin = 1e9;
+  for (let i = 0, j2 = n - 1; i < n; j2 = i++) {
+    const xi = f[i * 2], yi = f[i * 2 + 1], xj = f[j2 * 2], yj = f[j2 * 2 + 1];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    const dx = xj - xi, dy = yj - yi, L = dx * dx + dy * dy || 1; let t = ((x - xi) * dx + (y - yi) * dy) / L; t = Math.max(0, Math.min(1, t));
+    dmin = Math.min(dmin, Math.hypot(x - (xi + t * dx), y - (yi + t * dy)));
+  }
+  return inside ? dmin : -1;
+}
+function interiorPt(f) { // grid search for the point deepest inside the footprint, so props never float over a courtyard or outside an L-shape
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let i = 0; i < f.length; i += 2) { x0 = Math.min(x0, f[i]); x1 = Math.max(x1, f[i]); y0 = Math.min(y0, f[i + 1]); y1 = Math.max(y1, f[i + 1]); }
+  let best = null, bd = -1;
+  for (let a = 1; a < 12; a++) for (let b2 = 1; b2 < 12; b2++) { const x = x0 + ((x1 - x0) * a) / 12, y = y0 + ((y1 - y0) * b2) / 12, d = polyClear(f, x, y); if (d > bd) { bd = d; best = [x, y]; } }
+  return best ? { x: best[0], y: best[1], d: bd } : null;
+}
 function makeRoofProps() {
-  const r = rng(77), tanks = [], stairs = [], spires = [];
+  const r = rng(77), tanks = [], stairs = [], spires = [], A = [], So = [], Di = [];
   for (const b of DATA.b) {
     const [h, , f] = b; const n = f.length / 2; if (n < 3) continue;
-    let cx = 0, cy = 0, a = 0;
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; cx += f[i * 2]; cy += f[i * 2 + 1]; a += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
-    cx /= n; cy /= n; a = Math.abs(a) / 2;
-    if (b[3] === 4) { if (a >= 45) spires.push([cx, h, -cy, Math.min(2.2, 0.85 + a / 500)]); continue; }
+    let a = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    a = Math.abs(a) / 2;
     if (a < 45) continue;
+    const ip = interiorPt(f); if (!ip || ip.d < 1.6) continue;
+    if (b[3] === 4) { if (a <= 700) spires.push([ip.x, h, -ip.y, Math.min(1.25, 0.6 + Math.min(ip.d, 5) / 8)]); continue; }
     const big = a > 200;
-    if (r() < (h > 7 ? 0.7 : 0.35)) tanks.push([cx + (r() - 0.5) * 3, h, -(cy + (r() - 0.5) * 3), big ? 1.3 : 1]);
-    if (h > 9 && r() < 0.8) stairs.push([cx + 2 + r() * 2, h, -(cy - 2 - r() * 2), 1 + (a > 300 ? 0.6 : 0)]);
+    const ok = (x, y, c) => polyClear(f, x, y) >= c;
+    const tx = ip.x + (r() - 0.5) * 3, ty = ip.y + (r() - 0.5) * 3;
+    if (r() < (h > 7 ? 0.7 : 0.35)) { const px = ok(tx, ty, 1.4) ? tx : ip.x, py = ok(tx, ty, 1.4) ? ty : ip.y; if (ip.d >= 1.4) tanks.push([px, h, -py, big ? 1.3 : 1]); }
+    const sx = ip.x + 2 + r() * 2, sy = ip.y - 2 - r() * 2;
+    if (h > 9 && r() < 0.8 && ok(sx, sy, 2.2)) stairs.push([sx, h, -sy, 1 + (a > 300 ? 0.6 : 0)]);
+    const q = r();
+    if (a > 120 && h > 6) { if (q < 0.45 && ok(ip.x - 4.5, ip.y + 1, 1.9)) A.push([ip.x - 4.5, h, -(ip.y + 1), 1]); else if (q < 0.65 && a > 200 && ok(ip.x - 5, ip.y - 3, 3.2)) So.push([ip.x - 5, h, -(ip.y - 3), 1]); else if (q < 0.75 && ok(ip.x + 3, ip.y + 3, 1)) Di.push([ip.x + 3, h, -(ip.y + 3), 1]); }
   }
+  roofLists = { A: A.slice(0, isTouch ? 2500 : 6000), So: So.slice(0, isTouch ? 1200 : 3000), Di: Di.slice(0, isTouch ? 800 : 2000) };
   const cap = isTouch ? 3500 : 9000;
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, cap); };
   const T = shuffle(tanks), S = shuffle(stairs);
-  { const A = [], So = [], Di = []; for (const [x, y, z] of S) { const q = r(); if (q < 0.5) A.push([x - 4.5, y, z + 1, 1]); else if (q < 0.7) So.push([x - 5, y, z - 3, 1]); else if (q < 0.8) Di.push([x + 3, y, z + 3, 1]); } for (const [x, y, z] of T) if (r() < 0.25) A.push([x + 3, y, z + 2, 1]); roofLists = { A, So, Di, T: tm_ph, S: null }; }
   const d = new THREE.Object3D(), col = new THREE.Color();
   const tm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.9, 0.9, 1.5, 10).translate(0, 0.75, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), T.length);
   T.forEach(([x, y, z, s], i) => { d.position.set(x, y, z); d.scale.set(s, s, s); d.rotation.set(0, 0, 0); d.updateMatrix(); tm.setMatrixAt(i, d.matrix); col.set([0x1d1d20, 0x1c3d6e, 0x2a2a2a, 0xd9d9d4][Math.floor(r() * 4)]); tm.setColorAt(i, col); });
