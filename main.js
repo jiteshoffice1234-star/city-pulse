@@ -110,6 +110,7 @@ async function load() {
   makeAutoStands();
   makeTraffic();
   makeTrains();
+  makeCatenary();
   setProgress(88, 'Labels');
   makeLabels();
   loadTags();
@@ -449,6 +450,53 @@ function updateTrains(dt, night) {
     }
   }
   for (const m of Object.values(trains.meshes)) m.instanceMatrix.needsUpdate = true;
+}
+
+// ---------- overhead catenary (portal masts + contact wires along the tracks) ----------
+function makeCatenary() {
+  const lines = DATA.tl.slice(0, 3).map(makePath);
+  const SPAN = 46, LAT = 4.1, o = {};
+  let nSpans = 0;
+  for (const p of lines) nSpans += Math.max(0, Math.floor(p.len / SPAN) - 1);
+  if (!nSpans) return;
+  const colG = new THREE.BoxGeometry(0.32, 7.0, 0.32); colG.translate(0, 3.5, 0);
+  const beamG = new THREE.BoxGeometry(LAT * 2 + 0.9, 0.3, 0.3); beamG.translate(0, 6.5, 0);
+  const mMat = new THREE.MeshLambertMaterial({ color: 0x4a4d52 });
+  const cols = new THREE.InstancedMesh(colG, mMat, nSpans * 2);
+  const beams = new THREE.InstancedMesh(beamG, mMat, nSpans);
+  const d = new THREE.Object3D();
+  const wirePts = [];
+  let ci = 0;
+  for (const p of lines) {
+    const n = Math.max(0, Math.floor(p.len / SPAN) - 1);
+    let prev = null;
+    for (let s = 0; s <= p.len; s += 8) {
+      sampleAt(p, Math.min(s, p.len), o);
+      const sag = 0.22 * Math.abs(Math.sin((Math.PI * s) / SPAN));
+      const y = 5.6 - sag;
+      if (prev) wirePts.push(prev[0], prev[1], prev[2], o.x, y, -o.y);
+      prev = [o.x, y, -o.y];
+    }
+    for (let i = 1; i <= n; i++) {
+      const s = i * SPAN;
+      if (s > p.len - 4) break;
+      sampleAt(p, s, o);
+      const rot = Math.atan2(o.dx, -o.dy);
+      d.position.set(o.x - o.dy * LAT, 0.1, -(o.y + o.dx * LAT)); d.rotation.set(0, rot, 0); d.updateMatrix();
+      cols.setMatrixAt(ci * 2, d.matrix);
+      d.position.set(o.x + o.dy * LAT, 0.1, -(o.y - o.dx * LAT)); d.updateMatrix();
+      cols.setMatrixAt(ci * 2 + 1, d.matrix);
+      d.position.set(o.x, 0.1, -o.y); d.updateMatrix();
+      beams.setMatrixAt(ci, d.matrix);
+      ci++;
+    }
+  }
+  cols.count = ci * 2; beams.count = ci;
+  for (const m of [cols, beams]) { m.renderOrder = 7; m.frustumCulled = false; scene.add(m); }
+  const wg = new THREE.BufferGeometry();
+  wg.setAttribute('position', new THREE.Float32BufferAttribute(wirePts, 3));
+  const wires = new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x2a2c2e }));
+  wires.renderOrder = 7; wires.frustumCulled = false; scene.add(wires);
 }
 
 // ---------- labels ----------
