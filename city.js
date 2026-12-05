@@ -168,11 +168,12 @@ export function makeBuildingMaterial(U) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uNight = U.night;
+    if (mat.userData.sat) Object.assign(sh.uniforms, mat.userData.sat);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float lit;\nvarying float vLit;\nvarying vec3 vWp;\nvarying vec3 vNn;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLit = lit; vWp = position; vNn = normal;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vLit;\nvarying vec3 vWp;\nvarying vec3 vNn;')
+      .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vLit;\nvarying vec3 vWp;\nvarying vec3 vNn;\nuniform sampler2D uSat; uniform vec4 uTile; uniform vec2 uOrg; uniform vec2 uK; uniform float uOn; uniform float uTer;')
       .replace('#include <color_fragment>', `#include <color_fragment>
       float wall = step(abs(vNn.y), 0.5);
       float along = vWp.x * (-vNn.z) + vWp.z * vNn.x;
@@ -204,7 +205,23 @@ export function makeBuildingMaterial(U) {
       float roofM = step(0.5, vNn.y);
       float rn = fract(sin(dot(floor(vWp.xz * 1.7), vec2(12.9898, 78.78))) * 43758.5453);
       float rn2 = fract(sin(dot(floor(vWp.xz * 0.31), vec2(26.651, 14.113))) * 24634.6345);
-      diffuseColor.rgb *= mix(1.0, 0.84 + 0.1 * rn + 0.12 * rn2, roofM);`)
+      diffuseColor.rgb *= mix(1.0, 0.84 + 0.1 * rn + 0.12 * rn2, roofM);
+      // real colour from the Sentinel-2 imagery under each building: roofs take it strongly, walls only a hint
+      if (uOn > 0.5 && uTer < 0.5) {
+        float slon = uOrg.x + vWp.x / uK.x; float slat = uOrg.y - vWp.z / uK.y;
+        float stx = (slon + 180.0) / 360.0 * 16384.0;
+        float sty = (1.0 - log(tan(radians(slat)) + 1.0 / cos(radians(slat))) / 3.14159265) * 0.5 * 16384.0;
+        vec2 suv = vec2((stx - uTile.x) / uTile.z, 1.0 - (sty - uTile.y) / uTile.w);
+        if (suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0) {
+          vec3 sc = texture2D(uSat, suv).rgb;
+          sc = pow(sc, vec3(0.9)); sc = (sc - 0.5) * 1.15 + 0.62;
+          float sl = dot(sc, vec3(0.3, 0.59, 0.11));
+          vec3 chroma = sc / max(sl, 0.05);
+          diffuseColor.rgb = mix(diffuseColor.rgb, clamp(sc, 0.0, 1.0) * (0.92 + 0.16 * rn), 0.62 * roofM);
+          float wl = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+          diffuseColor.rgb = mix(diffuseColor.rgb, wl * mix(vec3(1.0), clamp(chroma, 0.6, 1.5), 0.55), 0.35 * wall * (1.0 - win));
+        }
+      }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance += vec3(1.0, 0.76, 0.42) * win * step(0.42, fract(wh * 5.17)) * vLit * uNight * (0.9 + 0.5 * fract(wh * 9.7));
       totalEmissiveRadiance += scol * signB * uNight * 0.45;

@@ -106,7 +106,7 @@ async function load() {
   const groundMat = makeGroundMaterial();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2), groundMat);
   const satFade = []; layerRefs = { groundMat, satFade };
-  loadSatellite(groundMat, DATA.origin, DATA.win, [111320 * Math.cos((DATA.origin[0] * Math.PI) / 180), 110574], () => { satFade.forEach((mm, ix) => { mm.material.transparent = true; mm.material.opacity = ix === 1 ? 0 : 0.32; mm.visible = ix !== 1; mm.material.needsUpdate = true; }); });
+  loadSatellite(groundMat, DATA.origin, DATA.win, [111320 * Math.cos((DATA.origin[0] * Math.PI) / 180), 110574], () => { satFade.forEach((mm, ix) => { mm.material.transparent = true; mm.material.opacity = ix >= 1 ? 0 : 0.32; mm.visible = ix < 1; mm.material.needsUpdate = true; }); });
   ground.receiveShadow = true;
   ground.renderOrder = -1; ground.position.y = 0; scene.add(ground);
   makeTerrain(groundMat);
@@ -133,7 +133,9 @@ async function load() {
   addFlat(flatPolys(DATA.w.filter((w) => w[0] === 1).map(([k, f]) => ({ f, k })), 0, (i) => WT[i.k]), 2, 0.1, waterMat);
   addFlat(flatPolys(DATA.sea.map((f) => ({ f, k: 0 })), 0, () => 0x3f82ad), 2, 0.12, waterMat);
   const RVW = [70, 25, 9, 600];
-  addFlat(buildLines(DATA.rv.map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15, waterMat);
+  addFlat(buildLines(DATA.rv.filter(([k]) => k !== 0).map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15, waterMat);
+  // wide-river centre lines: the satellite already shows the real creek, so these only appear in Map/Terrain modes
+  satFade.push(addFlat(buildLines(DATA.rv.filter(([k]) => k === 0).map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15, waterMat));
 
   setProgress(35, 'Laying railway and roads');
   await tick();
@@ -145,7 +147,7 @@ async function load() {
 
   setProgress(50, 'Raising buildings');
   await tick();
-  const bm = makeBuildingMaterial(U);
+  const bm = makeBuildingMaterial(U); bm.userData.sat = groundMat.userData.sat;
   const bc = buildBuildings(DATA.b);
   for (const c of bc) { const m = new THREE.Mesh(c.geom, bm); m.renderOrder = 6; m.castShadow = true; m.receiveShadow = true; scene.add(m); layers.buildings.push({ m, cx: c.cx, cz: c.cz }); buildingMeshes.push(m); }
 
@@ -886,7 +888,7 @@ $('#layerbtn').onclick = () => {
   const u = layerRefs.groundMat.userData.sat;
   u.uOn.value = satOn && u.uSat.value ? 1 : 0;
   u.uTer.value = terOn ? 1 : 0;
-  layerRefs.satFade.forEach((mm, ix) => { mm.material.transparent = true; mm.material.opacity = satOn ? (ix === 1 ? 0 : 0.32) : 1; mm.visible = !(satOn && ix === 1); mm.material.needsUpdate = true; });
+  layerRefs.satFade.forEach((mm, ix) => { mm.material.transparent = true; mm.material.opacity = satOn ? (ix >= 1 ? 0 : 0.32) : 1; mm.visible = !(satOn && ix >= 1); mm.material.needsUpdate = true; });
   $('#layerbtn').textContent = ['Map', 'Terrain', 'Satellite'][layerMode];
   toast(['Satellite ground', 'Clean map style', 'Terrain elevation tint'][layerMode]);
 };
