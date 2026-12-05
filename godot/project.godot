@@ -1,0 +1,5 @@
+config_version=5
+
+[application]
+config/name="city-pulse-audit"
+run/main_scene="res://audit.tscn"
