@@ -71,10 +71,48 @@ export function buildBuildings(list, onProgress) {
     const r0 = c.pos.length / 3;
     let roof = base.clone().multiplyScalar(0.8 + rand() * 0.15);
     let ar = 0; for (let i = 0; i < m; i++) { const q = contour[(i + 1) % m]; ar += contour[i].x * q.y - q.x * contour[i].y; } ar = Math.abs(ar) / 2;
+    const gable = h < 7 && ar < 110 && ar >= 25 && ty !== 4 && rand() < 0.45;
     if (h < 7 && ar < 110 && ty !== 4) {
       const rr = rand();
       roof = new THREE.Color(rr < 0.34 ? 0x9b4f38 : rr < 0.5 ? 0x3f6ea8 : rr < 0.7 ? 0x8d9296 : rr < 0.85 ? 0xb29a84 : 0x6f7a6a).multiplyScalar(0.85 + rand() * 0.25);
     } else if (h >= 7) roof = new THREE.Color(0x8f9497).lerp(base, 0.25).multiplyScalar(0.85 + rand() * 0.2);
+    if (gable) {
+      // sloped tile roof: triangular prism over the footprint's oriented bounding box
+      let bx = 1, by = 0, bl = 0;
+      for (let i = 0; i < m; i++) {
+        const p = contour[i], q = contour[(i + 1) % m];
+        const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy);
+        if (len > bl) { bl = len; bx = dx / len; by = dy / len; }
+      }
+      let amin = 1e9, amax = -1e9, pmin = 1e9, pmax = -1e9;
+      for (const pt of contour) {
+        const da = pt.x * bx + pt.y * by, dp = pt.x * -by + pt.y * bx;
+        if (da < amin) amin = da; if (da > amax) amax = da;
+        if (dp < pmin) pmin = dp; if (dp > pmax) pmax = dp;
+      }
+      const pmid = (pmin + pmax) / 2, rise = Math.min(2.0, (pmax - pmin) * 0.35 + 0.3);
+      const pt2 = (a, pp) => [bx * a - by * pp, by * a + bx * pp];
+      const E = [pt2(amin, pmin), pt2(amax, pmin), pt2(amax, pmax), pt2(amin, pmax)];
+      const R1 = pt2(amin, pmid), R2 = pt2(amax, pmid);
+      const w = (p2, hh) => [p2[0], hh, -p2[1]];
+      const rcol = new THREE.Color([0xa14a2e, 0x8f3f28, 0x7a6a58, 0x9b5f3c][Math.floor(rand() * 4)]).multiplyScalar(0.85 + rand() * 0.25);
+      const rcx = (R1[0] + R2[0]) / 2, rcz = -(R1[1] + R2[1]) / 2;
+      const face = (verts, flat) => {
+        const A = verts[0], B = verts[1], D = verts[2];
+        let nx = (B[1] - A[1]) * (D[2] - A[2]) - (B[2] - A[2]) * (D[1] - A[1]), ny = (B[2] - A[2]) * (D[0] - A[0]) - (B[0] - A[0]) * (D[2] - A[2]), nz = (B[0] - A[0]) * (D[1] - A[1]) - (B[1] - A[1]) * (D[0] - A[0]);
+        const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+        let vs = verts;
+        const outw = flat ? ny < 0 : (nx * (verts[0][0] - rcx) + nz * (verts[0][2] - rcz)) < 0;
+        if (outw) { vs = verts.length === 4 ? [verts[0], verts[3], verts[2], verts[1]] : [verts[0], verts[2], verts[1]]; nx = -nx; ny = -ny; nz = -nz; }
+        const b0 = c.pos.length / 3;
+        for (const v of vs) { c.pos.push(v[0], v[1], v[2]); c.nor.push(nx, ny, nz); c.col.push(rcol.r, rcol.g, rcol.b); c.lit.push(0); }
+        if (vs.length === 4) c.idx.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3); else c.idx.push(b0, b0 + 1, b0 + 2);
+      };
+      face([w(E[0], h), w(E[1], h), w(R2, h + rise), w(R1, h + rise)], true);
+      face([w(E[3], h), w(R1, h + rise), w(R2, h + rise), w(E[2], h)], true);
+      face([w(E[0], h), w(R1, h + rise), w(E[3], h)], false);
+      face([w(E[1], h), w(E[2], h), w(R2, h + rise)], false);
+    } else {
     for (let i = 0; i < m; i++) { c.pos.push(contour[i].x, h, -contour[i].y); c.nor.push(0, 1, 0); c.col.push(roof.r, roof.g, roof.b); c.lit.push(0); }
     for (const t of tris) {
       const a = contour[t[0]], b = contour[t[1]], d = contour[t[2]];
@@ -82,8 +120,9 @@ export function buildBuildings(list, onProgress) {
       const cr = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x);
       if (cr > 0) c.idx.push(r0 + t[0], r0 + t[1], r0 + t[2]); else c.idx.push(r0 + t[0], r0 + t[2], r0 + t[1]);
     }
+    }
     // cheap parapet: flat rim strip at h+0.7 around the footprint, plus an outer face on bigger roofs
-    if (h <= 14 && ar >= 55 && ty !== 4) {
+    if (!gable && h <= 14 && ar >= 55 && ty !== 4) {
       const ph = h + 0.7, pout = 0.18, inn = 0.4;
       const pcol = base.clone().multiplyScalar(shade * 0.8);
       for (let i = 0; i < m; i++) {
@@ -269,6 +308,8 @@ export function buildRoads(roads) {
     // dashed centre line on major roads, pale edge lines on the widest
     if (k <= 3) dashInto(c, f, 0.28, y + 0.03, new THREE.Color(0xe6e0c2), 4.5, 5.5);
     if (k <= 1) for (const s of [-1, 1]) ribbonInto(c, offsetFlat(f, s * (w / 2 - 0.5)), 0.26, y + 0.02, new THREE.Color(0xcac4ac));
+    // sidewalks on the biggest roads
+    if (k <= 2) for (const s of [-1, 1]) ribbonInto(c, offsetFlat(f, s * (w / 2 + 1.3)), 2.4, y - 0.06, new THREE.Color(0xb5ae9e));
   }
   const out = [];
   for (const c of chunks.values()) out.push({ geom: finishRibbon(c), cx: c.cx, cz: -c.cy });
