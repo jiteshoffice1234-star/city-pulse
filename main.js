@@ -696,10 +696,33 @@ function runSearch() {
   for (const r of res) {
     const li = document.createElement('li'); li.innerHTML = '';
     const b = document.createElement('button'); b.textContent = r.n; const s = document.createElement('span'); s.textContent = r.k;
-    b.appendChild(s); b.onclick = () => { flyTo(r.x, r.y, r.d + 250); sOut.hidden = true; sIn.value = r.n; sIn.blur(); };
+    b.appendChild(s); b.onclick = () => { flyTo(r.x, r.y, r.d + 250); sOut.hidden = true; sIn.value = r.n; sIn.blur(); showCard(r); };
     li.appendChild(b); sOut.appendChild(li);
   }
 }
+// category chips (like Google Maps): list the nearest places of a kind
+const CHIPS = { stations: ['Station'], hospitals: ['hospital'], pharmacies: ['pharmacy'], banks: ['bank'], schools: ['school', 'college'], hotels: ['hotel', 'guest_house', 'guest house', 'hostel'], food: ['cafe'], temples: ['temple', 'place of worship', 'worship', 'church', 'mosque'], parks: ['park'] };
+function runChip(key) {
+  const kinds = CHIPS[key]; sOut.innerHTML = ''; sOut.hidden = false;
+  const c = controls.target;
+  const res = index.filter((i) => kinds.includes(i.k)).map((i) => ({ ...i, dist: Math.hypot(i.x - c.x, i.y + c.z) })).sort((a, b) => a.dist - b.dist).slice(0, 8);
+  if (!res.length) { sOut.innerHTML = '<li class="muted">Nothing nearby</li>'; return; }
+  for (const r of res) {
+    const li = document.createElement('li'); const b = document.createElement('button'); b.textContent = r.n;
+    const sp = document.createElement('span'); sp.textContent = (r.dist >= 1000 ? (r.dist / 1000).toFixed(1) + ' km' : Math.round(r.dist) + ' m'); b.appendChild(sp);
+    b.onclick = () => { flyTo(r.x, r.y, r.d + 250); sOut.hidden = true; sIn.value = r.n; sIn.blur(); showCard(r); };
+    li.appendChild(b); sOut.appendChild(li);
+  }
+}
+document.querySelectorAll('#chips [data-chip]').forEach((b) => (b.onclick = () => runChip(b.dataset.chip)));
+// place info card
+function showCard(r) {
+  const cd = $('#card'); const c = controls.target;
+  const d = Math.hypot(r.x - c.x, r.y + c.z);
+  $('#cardname').textContent = r.n; $('#cardkind').textContent = r.k + ' \u00b7 Bhayander';
+  cd.hidden = false;
+}
+$('#cardclose').onclick = () => { $('#card').hidden = true; };
 sIn.addEventListener('input', runSearch);
 sIn.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { const b = sOut.querySelector('button'); if (b) b.click(); } });
 
