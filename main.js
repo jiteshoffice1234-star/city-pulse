@@ -42,7 +42,7 @@ controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
 let mode = 'init';
 const layers = { buildings: [], roads: [] };
-let DATA = null, RNAMES = [], XINGS = [], labels = [], tagMeshes = new THREE.Group(), tags = [], waterMat = null;
+let DATA = null, RNAMES = [], XINGS = [], BUSSTOPS = [], labels = [], tagMeshes = new THREE.Group(), tags = [], waterMat = null;
 scene.add(tagMeshes);
 const buildingMeshes = [];
 
@@ -56,6 +56,7 @@ async function load() {
   DATA = await res.json();
   try { RNAMES = await (await fetch('./roadnames.json')).json(); } catch (e) { RNAMES = []; }
   try { XINGS = await (await fetch('./crossings.json')).json(); } catch (e) { XINGS = []; }
+  try { BUSSTOPS = await (await fetch('./busstops.json')).json(); } catch (e) { BUSSTOPS = []; }
   setProgress(20, 'Building ground and water');
   await tick();
 
@@ -114,6 +115,8 @@ async function load() {
   makePeople();
   makeAutoStands();
   makeLevelCrossings();
+  makeBusStops();
+  makeHawkers();
   makeTraffic();
   makeTrains();
   makeCatenary();
@@ -466,6 +469,90 @@ function makeLevelCrossings() {
       vbox(pos, col, nrm, cx2, 2.62, -cy2, 2.8, 0.24, 2.8, dx, dy, ROOF);
     }
   }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+}
+
+// ---------- bus stops (OSM highway=bus_stop, 59 real stops) ----------
+function makeBusStops() {
+  if (!BUSSTOPS.length) return;
+  const pos = [], col = [], nrm = [];
+  const POSTC = [0.16, 0.17, 0.19], ROOF = [0.72, 0.12, 0.12], BENCH = [0.55, 0.56, 0.58], POLE = [0.5, 0.52, 0.55], SIGN = [0.1, 0.25, 0.6];
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 4) continue; const p = makePath(f); if (p.len >= 20) paths.push(p); }
+  const o = {};
+  for (const [x, y] of BUSSTOPS) {
+    let best = null;
+    for (const p of paths) {
+      for (let s = 0; s < p.len; s += 8) {
+        sampleAt(p, s, o);
+        const d = (o.x - x) * (o.x - x) + (o.y - y) * (o.y - y);
+        if (!best || d < best.d) best = { d, p, s };
+      }
+    }
+    if (!best) continue;
+    sampleAt(best.p, best.s, o);
+    const dx = o.dx, dy = o.dy;
+    vbox(pos, col, nrm, x + dx * 1.6, 1.05, -(y + dy * 1.6), 0.14, 2.1, 0.14, dx, dy, POSTC);
+    vbox(pos, col, nrm, x - dx * 1.6, 1.05, -(y - dy * 1.6), 0.14, 2.1, 0.14, dx, dy, POSTC);
+    vbox(pos, col, nrm, x, 2.2, -y, 1.8, 0.12, 3.8, dx, dy, ROOF);
+    vbox(pos, col, nrm, x, 0.55, -y, 0.6, 0.1, 3.0, dx, dy, BENCH);
+    vbox(pos, col, nrm, x, 0.28, -y, 0.5, 0.45, 2.8, dx, dy, BENCH);
+    const sx = x + dx * 2.5, sy = y + dy * 2.5;
+    vbox(pos, col, nrm, sx, 1.4, -sy, 0.1, 2.8, 0.1, dx, dy, POLE);
+    vbox(pos, col, nrm, sx, 2.62, -sy, 0.07, 0.5, 0.7, dx, dy, SIGN);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+}
+
+// ---------- hawker stalls near the railway stations ----------
+function makeHawkers() {
+  const names = ['Bhayandar', 'Mira Road', 'Mira Road Station East'];
+  const spots = DATA.pois.filter((p) => names.includes(p[0]) && p[1] === 'station');
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 3) continue; const p = makePath(f); if (p.len >= 60) paths.push(p); }
+  const r = rng(1234), o = {}, pos = [], col = [], nrm = [];
+  const AWN = [[0.85, 0.2, 0.15], [0.15, 0.45, 0.75], [0.9, 0.7, 0.1], [0.2, 0.6, 0.3], [0.75, 0.3, 0.6]];
+  const COUNT = [0.85, 0.8, 0.7], GOODS = [0.9, 0.5, 0.15], CRATE = [0.6, 0.45, 0.3], POSTC2 = [0.2, 0.2, 0.22];
+  let ni = 0;
+  for (const [, , sx, sy] of spots) {
+    const cands = [];
+    for (const p of paths) {
+      for (let s = 0; s < p.len; s += 10) {
+        sampleAt(p, s, o);
+        const d = Math.hypot(o.x - sx, o.y - sy);
+        if (d < 220) cands.push([o.x, o.y, o.dx, o.dy, d]);
+      }
+    }
+    cands.sort((a, b) => a[4] - b[4]);
+    const n = Math.min(10, 6 + ((r() * 5) | 0), cands.length);
+    for (let i = 0; i < n; i++) {
+      const c = cands[Math.min(cands.length - 1, (i * 2.7) | 0)];
+      const nx = -c[3], ny = c[2];
+      const side = i % 2 ? 1 : -1;
+      const x = c[0] + nx * side * 4.8, y = c[1] + ny * side * 4.8;
+      const hx = -nx * side, hy = -ny * side; // face the road
+      const awn = AWN[(ni++) % AWN.length];
+      vbox(pos, col, nrm, x, 0.5, -y, 1.1, 1.0, 1.7, hx, hy, COUNT);
+      vbox(pos, col, nrm, x, 1.06, -y, 0.9, 0.14, 1.4, hx, hy, GOODS);
+      vbox(pos, col, nrm, x - hx * 0.6 + hy * 0.75, 1.0, -(y - hy * 0.6 - hx * 0.75), 0.08, 2.0, 0.08, hx, hy, POSTC2);
+      vbox(pos, col, nrm, x - hx * 0.6 - hy * 0.75, 1.0, -(y - hy * 0.6 + hx * 0.75), 0.08, 2.0, 0.08, hx, hy, POSTC2);
+      vbox(pos, col, nrm, x - hx * 0.35, 2.05, -(y - hy * 0.35), 1.9, 0.08, 2.1, hx, hy, awn);
+      vbox(pos, col, nrm, x + hx * 1.1, 0.3, -(y + hy * 1.1), 0.6, 0.6, 0.6, hx, hy, CRATE);
+    }
+  }
+  if (!pos.length) return;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
