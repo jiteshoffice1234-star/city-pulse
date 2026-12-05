@@ -396,10 +396,12 @@ export function treePositions(DATA, max) {
 }
 
 export function makeTreeGeometry() {
-  const trunk = new THREE.CylinderGeometry(0.22, 0.32, 3, 5); trunk.translate(0, 1.5, 0);
-  const crown = new THREE.IcosahedronGeometry(2.4, 1); crown.translate(0, 4.6, 0); crown.scale(1, 1.15, 1);
-  const paint = (g, col) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); const c = new THREE.Color(col); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); };
-  paint(trunk, 0x6b4a2f); paint(crown, 0x4f8a3c);
+  const trunk = new THREE.CylinderGeometry(0.22, 0.34, 3.2, 5); trunk.translate(0, 1.6, 0);
+  const c1 = new THREE.IcosahedronGeometry(2.6, 0); c1.translate(0, 4.7, 0);
+  const c2 = new THREE.IcosahedronGeometry(1.7, 0); c2.translate(1.2, 3.7, 0.5);
+  const c3 = new THREE.IcosahedronGeometry(1.4, 0); c3.translate(-1.0, 4.0, -0.5);
+  const paint = (g, col, jit) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); const c = new THREE.Color(col); const p = g.attributes.position; for (let i = 0; i < n; i++) { const j = jit ? 0.72 + 0.5 * Math.abs(Math.sin(p.getX(i) * 12.3 + p.getY(i) * 7.7 + p.getZ(i) * 5.1)) : 1; a[i * 3] = c.r * j; a[i * 3 + 1] = c.g * j; a[i * 3 + 2] = c.b * j; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); };
+  paint(trunk, 0x6b4a2f); paint(c1, 0x4f8a3c, 1); paint(c2, 0x579440, 1); paint(c3, 0x477f36, 1);
   const merge = (gs) => { const pos = [], col = [], nor = [], idx = []; let off = 0; for (const g0 of gs) { const g = g0.index ? g0 : g0; const p = g.attributes.position, n = g.attributes.normal, cc = g.attributes.color; for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(cc.getX(i), cc.getY(i), cc.getZ(i)); } if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + off); else for (let i = 0; i < p.count; i++) idx.push(i + off); off += p.count; } const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); m.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); m.setIndex(idx); return m; };
-  return merge([trunk, crown]);
+  return merge([trunk, c1, c2, c3]);
 }

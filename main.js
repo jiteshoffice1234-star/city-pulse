@@ -241,7 +241,7 @@ function makeTraffic() {
   for (let i = 0; i < N; i++) {
     let x = r() * tot, j = 0; while (j < weights.length - 1 && x > weights[j]) { x -= weights[j]; j++; }
     const p = paths[j];
-    list.push({ p, s: r() * p.len, dir: r() < 0.5 ? 1 : -1, v: 5 + r() * 7 + (p.k <= 1 ? 3 : 0), seg: 0, o: {} });
+    list.push({ p, s: r() * p.len, dir: r() < 0.5 ? 1 : -1, v: 5 + r() * 7 + (p.k <= 1 ? 3 : 0), seg: 0, o: {}, auto: r() < 0.3 });
   }
   const geo = new THREE.BoxGeometry(1.9, 1.5, 4.4); geo.translate(0, 0.95, 0);
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -249,11 +249,14 @@ function makeTraffic() {
   const cc = [0xf2f2f2, 0xd9d9d9, 0x2d3a52, 0xb22d2d, 0xe8c34a, 0x222222, 0x8a9aa8, 0x2f7d4f, 0xf5f0e0, 0x0b0b0b];
   const col = new THREE.Color();
   for (let i = 0; i < N; i++) body.setColorAt(i, col.set(cc[(r() * cc.length) | 0]));
+  const cg = new THREE.BoxGeometry(1.7, 0.85, 2.3); cg.translate(0, 1.75, -0.25);
+  const cab = new THREE.InstancedMesh(cg, new THREE.MeshLambertMaterial({ color: 0xffffff }), N);
+  list.forEach((c, i) => cab.setColorAt(i, col.set(c.auto ? 0xe8c34a : 0x151d28)));
   const hg = new THREE.BoxGeometry(1.6, 0.35, 0.3);
   const head = new THREE.InstancedMesh(hg, new THREE.MeshBasicMaterial({ color: 0xfff1c0, fog: false }), N);
   const tail = new THREE.InstancedMesh(hg, new THREE.MeshBasicMaterial({ color: 0xff2a1a, fog: false }), N);
-  for (const m of [body, head, tail]) { m.frustumCulled = false; m.renderOrder = 7; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); }
-  cars = { list, body, head, tail, count: QUAL[quality].cars };
+  for (const m of [body, cab, head, tail]) { m.frustumCulled = false; m.renderOrder = 7; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); }
+  cars = { list, body, cab, head, tail, count: QUAL[quality].cars };
 }
 const dummy = new THREE.Object3D(), dummy2 = new THREE.Object3D();
 function updateTraffic(dt, night) {
@@ -270,14 +273,18 @@ function updateTraffic(dt, night) {
     const x = o.x - hy * lane, y = o.y + hx * lane;
     dummy.position.set(x, 0.35, -y);
     dummy.rotation.set(0, Math.atan2(hx, -hy), 0);
+    dummy.scale.set(c.auto ? 0.82 : 1, c.auto ? 0.9 : 1, c.auto ? 0.58 : 1);
     dummy.updateMatrix();
     cars.body.setMatrixAt(i, dummy.matrix);
-    dummy2.position.set(x + hx * 2.15, 0.85, -(y + hy * 2.15)); dummy2.rotation.copy(dummy.rotation); dummy2.updateMatrix();
+    cars.cab.setMatrixAt(i, dummy.matrix);
+    dummy.scale.set(1, 1, 1);
+    const nose = c.auto ? 1.35 : 2.15;
+    dummy2.position.set(x + hx * nose, 0.85, -(y + hy * nose)); dummy2.rotation.copy(dummy.rotation); dummy2.updateMatrix();
     cars.head.setMatrixAt(i, dummy2.matrix);
-    dummy2.position.set(x - hx * 2.15, 0.85, -(y - hy * 2.15)); dummy2.updateMatrix();
+    dummy2.position.set(x - hx * nose, 0.85, -(y - hy * nose)); dummy2.updateMatrix();
     cars.tail.setMatrixAt(i, dummy2.matrix);
   }
-  for (const m of [cars.body, cars.head, cars.tail]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+  for (const m of [cars.body, cars.cab, cars.head, cars.tail]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
   cars.head.visible = cars.tail.visible = night > 0.15 || WEATHER[env.st.weather].grey > 0.5;
 }
 
