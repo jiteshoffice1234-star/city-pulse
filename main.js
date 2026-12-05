@@ -862,14 +862,17 @@ $('#tagimport').onchange = async (e) => {
 };
 
 // layer switcher: satellite ground vs clean map style (like Google Maps layers)
-let layerRefs = null, satOn = true;
+let layerRefs = null, satOn = true, terOn = false, layerMode = 0;
 $('#layerbtn').onclick = () => {
   if (!layerRefs) return;
-  satOn = !satOn;
-  layerRefs.groundMat.userData.sat.uOn.value = satOn && layerRefs.groundMat.userData.sat.uSat.value ? 1 : 0;
+  layerMode = (layerMode + 1) % 3; // 0 satellite, 1 map, 2 terrain
+  satOn = layerMode === 0; terOn = layerMode === 2;
+  const u = layerRefs.groundMat.userData.sat;
+  u.uOn.value = satOn && u.uSat.value ? 1 : 0;
+  u.uTer.value = terOn ? 1 : 0;
   for (const mm of layerRefs.satFade) { mm.material.transparent = true; mm.material.opacity = satOn ? 0.32 : 1; mm.material.needsUpdate = true; }
-  $('#layerbtn').textContent = satOn ? 'Map' : 'Satellite';
-  toast(satOn ? 'Satellite ground' : 'Clean map style');
+  $('#layerbtn').textContent = ['Map', 'Terrain', 'Satellite'][layerMode];
+  toast(['Satellite ground', 'Clean map style', 'Terrain elevation tint'][layerMode]);
 };
 window.__layer = () => $('#layerbtn').click();
 // ---------- search ----------

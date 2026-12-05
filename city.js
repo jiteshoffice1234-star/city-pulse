@@ -373,13 +373,13 @@ export function sampleAt(path, s, out) {
 // ground with large-scale tint variation so the plain land does not look like a flat sheet
 export function makeGroundMaterial() {
   const mat = new THREE.MeshLambertMaterial({ color: 0xc9c2a6, depthWrite: false });
-  mat.userData.sat = { uSat: { value: null }, uTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uOrg: { value: new THREE.Vector2(72.855, 19.295) }, uK: { value: new THREE.Vector2(105000, 110574) }, uOn: { value: 0 } };
+  mat.userData.sat = { uSat: { value: null }, uTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uOrg: { value: new THREE.Vector2(72.855, 19.295) }, uK: { value: new THREE.Vector2(105000, 110574) }, uOn: { value: 0 }, uTer: { value: 0 } };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, mat.userData.sat);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGp = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vGp;
-      uniform sampler2D uSat; uniform vec4 uTile; uniform vec2 uOrg; uniform vec2 uK; uniform float uOn;
+      uniform sampler2D uSat; uniform vec4 uTile; uniform vec2 uOrg; uniform vec2 uK; uniform float uOn; uniform float uTer;
       float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
         return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }`)
@@ -387,7 +387,12 @@ export function makeGroundMaterial() {
       float n = vn(vGp.xz * 0.0012) * 0.5 + vn(vGp.xz * 0.006) * 0.3 + vn(vGp.xz * 0.04) * 0.2;
       diffuseColor.rgb *= 0.86 + 0.26 * n;
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.9, 1.0, 0.82), smoothstep(0.55, 0.8, n));
-      if (uOn > 0.5) {
+      if (uTer > 0.5) {
+        float hh = clamp(vGp.y / 140.0, 0.0, 1.0);
+        vec3 lo = vec3(0.55, 0.68, 0.42), mid = vec3(0.72, 0.62, 0.40), hi = vec3(0.93, 0.92, 0.90);
+        vec3 tc = hh < 0.5 ? mix(lo, mid, hh * 2.0) : mix(mid, hi, (hh - 0.5) * 2.0);
+        diffuseColor.rgb = tc * (0.92 + 0.16 * n);
+      } else if (uOn > 0.5) {
         float lon = uOrg.x + vGp.x / uK.x; float lat = uOrg.y - vGp.z / uK.y;
         float tx = (lon + 180.0) / 360.0 * 16384.0;
         float ty = (1.0 - log(tan(radians(lat)) + 1.0 / cos(radians(lat))) / 3.14159265) * 0.5 * 16384.0;
