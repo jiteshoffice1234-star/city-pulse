@@ -3,6 +3,9 @@ import * as THREE from './three.module.js';
 export const CH = 500; // chunk size in metres
 const TCOL = { 2: [0xb7c4d4, 0xc3cdd8, 0xa9b9cc], 3: [0x9aa0a6, 0xa8a49a, 0x8e9aa3], 4: [0xf4efe6, 0xf2d9b6, 0xe9e3d3], 5: [0xf0e3a8, 0xe6d9a0, 0xd9e6b8] };
 const PAL = [0xe8dcc0, 0xd9c7a3, 0xcfd8dc, 0xe9c9c1, 0xc9d6c3, 0xbfc7d9, 0xe0b98f, 0xd7d2cb, 0xf0e6d2, 0xb9a99a, 0xdcae9a, 0xa9bcc9];
+// west (older) streets lean warm cream/ochre/pink; east (newer) leans cool pastel
+const PAL_W = [0xe8dcc0, 0xd9c7a3, 0xe9c9c1, 0xe0b98f, 0xf0e6d2, 0xb9a99a, 0xdcae9a, 0xd9b8a0, 0xead0b0];
+const PAL_E = [0xcfd8dc, 0xc9d6c3, 0xbfc7d9, 0xd7d2cb, 0xf0e6d2, 0xa9bcc9, 0xdfe4d8, 0xc4d2c0];
 
 // small deterministic PRNG so the city looks the same on every load
 export function rng(seed) {
@@ -43,7 +46,8 @@ export function buildBuildings(list, onProgress) {
     const key = Math.floor(cx / CH) + ',' + Math.floor(cy / CH);
     let c = chunks.get(key);
     if (!c) { c = { pos: [], nor: [], col: [], lit: [], idx: [], cx: (Math.floor(cx / CH) + 0.5) * CH, cy: (Math.floor(cy / CH) + 0.5) * CH }; chunks.set(key, c); }
-    const base = new THREE.Color(PAL[Math.floor(rand() * PAL.length)]);
+    const pal = cx < -60 ? PAL_W : cx > 100 ? PAL_E : PAL;
+    const base = new THREE.Color(pal[Math.floor(rand() * pal.length)]);
     // taller buildings drift toward concrete grey/blue
     const tall = Math.min(1, Math.max(0, (h - 15) / 40));
     base.lerp(new THREE.Color(0xaab3bd), tall * 0.6);
@@ -434,6 +438,73 @@ export function treePositions(DATA, max) {
   }
   for (let i = out.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [out[i], out[j]] = [out[j], out[i]]; }
   return out.slice(0, max);
+}
+
+// ---------- BOATS ----------
+export function boatPositions(DATA, max) {
+  const r = rng(99), out = [];
+  const polys = DATA.sea.filter((f) => polyArea(f) > 40000);
+  if (!polys.length) return out;
+  const tot = polys.reduce((a, f) => a + polyArea(f), 0);
+  for (const f of polys) {
+    let n = Math.max(1, Math.round((polyArea(f) / tot) * max * 1.8));
+    let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+    for (let i = 0; i < f.length; i += 2) { minx = Math.min(minx, f[i]); maxx = Math.max(maxx, f[i]); miny = Math.min(miny, f[i + 1]); maxy = Math.max(maxy, f[i + 1]); }
+    let tries = 0;
+    while (n > 0 && tries < n * 10) {
+      tries++;
+      const x = minx + r() * (maxx - minx), y = miny + r() * (maxy - miny);
+      if (!inPoly(f, x, y)) continue;
+      const a = r() * 6.283;
+      if (!inPoly(f, x + Math.cos(a) * 18, y + Math.sin(a) * 18)) continue; // keep off the waterline
+      if (x < -3300 && r() < 0.85) continue; // cluster near the coast, few out at sea
+      out.push([x, y, 1.2 + r() * 1.5, r() * 6.283]);
+      n--;
+    }
+  }
+  return out.slice(0, max);
+}
+
+function mergeGeoms(gs) {
+  const pos = [], col = [], nor = [], idx = []; let off = 0;
+  for (const g of gs) {
+    const p = g.attributes.position, n = g.attributes.normal, cc = g.attributes.color;
+    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(cc.getX(i), cc.getY(i), cc.getZ(i)); }
+    if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + off); else for (let i = 0; i < p.count; i++) idx.push(i + off);
+    off += p.count;
+  }
+  const m = new THREE.BufferGeometry();
+  m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  m.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  m.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  m.setIndex(idx);
+  return m;
+}
+
+function paintGeom(g, col, jit) {
+  const n = g.attributes.position.count, a = new Float32Array(n * 3);
+  const c = new THREE.Color(col), p = g.attributes.position;
+  for (let i = 0; i < n; i++) {
+    const j = jit ? 0.72 + 0.5 * Math.abs(Math.sin(p.getX(i) * 12.3 + p.getY(i) * 7.7 + p.getZ(i) * 5.1)) : 1;
+    a[i * 3] = c.r * j; a[i * 3 + 1] = c.g * j; a[i * 3 + 2] = c.b * j;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+}
+
+export function makeBoatGeometry() {
+  // fishing boat: tapered hull + small wheelhouse
+  const hull = new THREE.BoxGeometry(1.15, 0.55, 3.8, 1, 1, 4);
+  const hp = hull.attributes.position;
+  for (let i = 0; i < hp.count; i++) {
+    const z = hp.getZ(i), t = Math.abs(z) / 1.9;
+    hp.setX(i, hp.getX(i) * (1 - 0.62 * t * t) * (hp.getY(i) > 0 ? 1.12 : 1));
+  }
+  hull.translate(0, 0.24, 0);
+  hull.computeVertexNormals();
+  const cab = new THREE.BoxGeometry(0.8, 0.5, 1.0); cab.translate(0, 0.76, -0.55);
+  const mast = new THREE.CylinderGeometry(0.05, 0.06, 1.6, 4); mast.translate(0, 1.5, 0.35);
+  paintGeom(hull, 0xf0ede6); paintGeom(cab, 0xdcd6c6); paintGeom(mast, 0x8a7a5c);
+  return mergeGeoms([hull, cab, mast]);
 }
 
 export function makeTreeGeometry() {

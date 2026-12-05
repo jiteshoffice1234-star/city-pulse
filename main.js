@@ -1,6 +1,6 @@
 import * as THREE from './three.module.js';
 import { OrbitControls } from './OrbitControls.js';
-import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, treePositions, makeTreeGeometry } from './city.js';
+import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry } from './city.js';
 import { createEnv, WEATHER } from './env.js';
 
 const $ = (s) => document.querySelector(s);
@@ -104,6 +104,7 @@ async function load() {
   makeTrees();
   makeRoofProps();
   makeStations();
+  makeBoats();
   makeTraffic();
   makeTrains();
   setProgress(88, 'Labels');
@@ -209,6 +210,24 @@ function makeStations() {
     }
   }
   scene.add(g);
+}
+
+let boatMesh = null;
+function makeBoats() {
+  const list = boatPositions(DATA, 220);
+  if (!list.length) return;
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  boatMesh = new THREE.InstancedMesh(makeBoatGeometry(), mat, list.length);
+  const d = new THREE.Object3D(), col = new THREE.Color(), r = rng(31);
+  const cols = [0xd84f3a, 0x2e6fb0, 0x3f9e4d, 0xe8c34a, 0xf0ede6, 0x27a3a8, 0xc75b93];
+  list.forEach(([x, y, s, rot], i) => {
+    d.position.set(x, 0.05, -y); d.scale.set(s, s, s); d.rotation.y = rot; d.updateMatrix();
+    boatMesh.setMatrixAt(i, d.matrix);
+    col.set(cols[(r() * cols.length) | 0]).multiplyScalar(0.85 + r() * 0.3);
+    boatMesh.setColorAt(i, col);
+  });
+  boatMesh.renderOrder = 7; boatMesh.frustumCulled = false;
+  scene.add(boatMesh);
 }
 
 function makeTrees() {
