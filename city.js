@@ -390,13 +390,14 @@ export function sampleAt(path, s, out) {
 // ground with large-scale tint variation so the plain land does not look like a flat sheet
 export function makeGroundMaterial() {
   const mat = new THREE.MeshLambertMaterial({ color: 0xc9c2a6, depthWrite: false });
-  mat.userData.sat = { uSat: { value: null }, uTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uOrg: { value: new THREE.Vector2(72.855, 19.295) }, uK: { value: new THREE.Vector2(105000, 110574) }, uOn: { value: 0 }, uTer: { value: 0 } };
+  mat.userData.sat = { uSat: { value: null }, uTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uOrg: { value: new THREE.Vector2(72.855, 19.295) }, uK: { value: new THREE.Vector2(105000, 110574) }, uOn: { value: 0 }, uTer: { value: 0 }, uAO: { value: null }, uAOBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uAOOn: { value: 0 } };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, mat.userData.sat);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGp = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vGp;
       uniform sampler2D uSat; uniform vec4 uTile; uniform vec2 uOrg; uniform vec2 uK; uniform float uOn; uniform float uTer;
+      uniform sampler2D uAO; uniform vec4 uAOBox; uniform float uAOOn;
       float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
         return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }`)
@@ -404,6 +405,11 @@ export function makeGroundMaterial() {
       float n = vn(vGp.xz * 0.0012) * 0.5 + vn(vGp.xz * 0.006) * 0.3 + vn(vGp.xz * 0.04) * 0.2;
       diffuseColor.rgb *= 0.86 + 0.26 * n;
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.9, 1.0, 0.82), smoothstep(0.55, 0.8, n));
+      float aoShade = 1.0;
+      if (uAOOn > 0.5) {
+        vec2 auv = vec2((vGp.x - uAOBox.x) / uAOBox.z, 1.0 - ((-vGp.z) - uAOBox.y) / uAOBox.w);
+        if (auv.x > 0.0 && auv.x < 1.0 && auv.y > 0.0 && auv.y < 1.0) aoShade = 1.0 - 0.42 * texture2D(uAO, auv).r;
+      }
       if (uTer > 0.5) {
         float hh = clamp(vGp.y / 140.0, 0.0, 1.0);
         vec3 lo = vec3(0.55, 0.68, 0.42), mid = vec3(0.72, 0.62, 0.40), hi = vec3(0.93, 0.92, 0.90);
@@ -421,7 +427,8 @@ export function makeGroundMaterial() {
           float edge = smoothstep(0.0, 0.03, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
           diffuseColor.rgb = mix(diffuseColor.rgb, clamp(s, 0.0, 1.0) * (0.9 + 0.2 * n), 0.85 * edge);
         }
-      }`);
+      }
+      diffuseColor.rgb *= aoShade;`);
   };
   return mat;
 }
@@ -577,4 +584,21 @@ export function makeTreeGeometry() {
   paint(trunk, 0x6b4a2f); paint(c1, 0x4f8a3c, 1); paint(c2, 0x579440, 1); paint(c3, 0x477f36, 1);
   const merge = (gs) => { const pos = [], col = [], nor = [], idx = []; let off = 0; for (const g0 of gs) { const g = g0.index ? g0 : g0; const p = g.attributes.position, n = g.attributes.normal, cc = g.attributes.color; for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(cc.getX(i), cc.getY(i), cc.getZ(i)); } if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + off); else for (let i = 0; i < p.count; i++) idx.push(i + off); off += p.count; } const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); m.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); m.setIndex(idx); return m; };
   return merge([trunk, c1, c2, c3]);
+}
+
+// Baked contact shadow: building footprints rasterised once, blurred, and used to darken the ground beside walls.
+export function bakeAO(mat, B, win) {
+  const S = 0.25, w = Math.ceil((win[2] - win[0]) * S), h = Math.ceil((win[3] - win[1]) * S);
+  const a = document.createElement('canvas'); a.width = w; a.height = h;
+  const c = a.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff';
+  for (const b of B) {
+    const f = b[2], n = f.length / 2; if (n < 3) continue;
+    c.beginPath();
+    for (let i = 0; i < n; i++) { const X = (f[2 * i] - win[0]) * S, Y = (win[3] - f[2 * i + 1]) * S; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }
+    c.closePath(); c.fill();
+  }
+  const o = document.createElement('canvas'); o.width = w; o.height = h;
+  const oc = o.getContext('2d'); oc.filter = 'blur(2.2px)'; oc.drawImage(a, 0, 0);
+  const tex = new THREE.CanvasTexture(o); tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+  const u = mat.userData.sat; u.uAO.value = tex; u.uAOBox.value.set(win[0], win[1], win[2] - win[0], win[3] - win[1]); u.uAOOn.value = 1;
 }
