@@ -212,10 +212,12 @@ function makeStations() {
   scene.add(g);
 }
 
-let boatMesh = null;
+let boatMesh = null, boatList = [];
+const _boatD = new THREE.Object3D();
 function makeBoats() {
   const list = boatPositions(DATA, 220);
   if (!list.length) return;
+  boatList = list;
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   boatMesh = new THREE.InstancedMesh(makeBoatGeometry(), mat, list.length);
   const d = new THREE.Object3D(), col = new THREE.Color(), r = rng(31);
@@ -228,6 +230,18 @@ function makeBoats() {
   });
   boatMesh.renderOrder = 7; boatMesh.frustumCulled = false;
   scene.add(boatMesh);
+}
+function updateBoats(t) {
+  if (!boatMesh) return;
+  for (let i = 0; i < boatList.length; i++) {
+    const [x, y, s, rot] = boatList[i];
+    const ph = x * 0.37 + y * 0.53;
+    _boatD.position.set(x, 0.05 + Math.sin(t * 0.9 + ph) * 0.055, -y);
+    _boatD.rotation.set(Math.sin(t * 0.7 + ph) * 0.035, rot, Math.cos(t * 0.8 + ph * 1.3) * 0.045);
+    _boatD.scale.set(s, s, s); _boatD.updateMatrix();
+    boatMesh.setMatrixAt(i, _boatD.matrix);
+  }
+  boatMesh.instanceMatrix.needsUpdate = true;
 }
 
 function makeTrees() {
@@ -626,7 +640,7 @@ function loop() {
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   if (lightPts) { lightPts.material.opacity = Math.min(1, U.night.value * 1.1); lightPts.visible = U.night.value > 0.02; lightPts.geometry.setDrawRange(0, Math.min(Q.lights, lightPts.userData.total)); lightPts.material.size = 22; }
-  updateTraffic(dt, U.night.value); updateTrains(dt);
+  updateTraffic(dt, U.night.value); updateTrains(dt); updateBoats(T);
   if (frame % 2 === 0) updateLabels();
   renderer.render(scene, camera);
   // adaptive quality (first 20 s and then occasionally)

@@ -56,7 +56,7 @@ export function buildBuildings(list, onProgress) {
     else if (ty === 4) base.set(TCOL[4][Math.floor(rand() * TCOL[4].length)]);
     else if (ty === 5) base.set(TCOL[5][Math.floor(rand() * TCOL[5].length)]);
     const shade = 0.88 + rand() * 0.18;
-    const litv = rand() < 0.62 ? 0.5 + rand() * 0.5 : 0;
+    const litv = rand() < 0.68 ? 0.5 + rand() * 0.5 : 0;
     const { contour, tris } = triangulate(flat);
     const m = contour.length;
     // walls
@@ -190,7 +190,7 @@ export function makeBuildingMaterial(U) {
       float rn2 = fract(sin(dot(floor(vWp.xz * 0.31), vec2(26.651, 14.113))) * 24634.6345);
       diffuseColor.rgb *= mix(1.0, 0.84 + 0.1 * rn + 0.12 * rn2, roofM);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      totalEmissiveRadiance += vec3(1.0, 0.76, 0.42) * win * vLit * uNight * 1.15;`);
+      totalEmissiveRadiance += vec3(1.0, 0.76, 0.42) * win * step(0.42, fract(wh * 5.17)) * vLit * uNight * (0.9 + 0.5 * fract(wh * 9.7));`);
   };
   return mat;
 }
