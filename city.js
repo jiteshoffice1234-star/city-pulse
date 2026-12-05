@@ -185,6 +185,11 @@ export function makeBuildingMaterial(U) {
       glass *= 0.85 + 0.3 * fract(wh * 7.31);
       diffuseColor.rgb = mix(diffuseColor.rgb, glass, win * (1.0 - uNight));
       diffuseColor.rgb *= mix(1.0, mix(0.58, 1.0, smoothstep(0.0, 7.0, vWp.y)), wall);
+      // floor-slab shadow lines and low-frequency grime so walls stop reading flat
+      float slab = wall * step(0.82, fy) * step(fy, 0.97) * step(3.0, vWp.y);
+      diffuseColor.rgb *= 1.0 - 0.13 * slab;
+      float gr = fract(sin(dot(floor(vWp.xz * 0.21 + vWp.y * 0.13), vec2(12.9898, 78.78))) * 43758.5453);
+      diffuseColor.rgb *= mix(1.0, 0.92 + 0.14 * gr, wall);
       float roofM = step(0.5, vNn.y);
       float rn = fract(sin(dot(floor(vWp.xz * 1.7), vec2(12.9898, 78.78))) * 43758.5453);
       float rn2 = fract(sin(dot(floor(vWp.xz * 0.31), vec2(26.651, 14.113))) * 24634.6345);
@@ -486,7 +491,7 @@ export function boatPositions(DATA, max) {
   return out.slice(0, max);
 }
 
-function mergeGeoms(gs) {
+export function mergeGeoms(gs) {
   const pos = [], col = [], nor = [], idx = []; let off = 0;
   for (const g of gs) {
     const p = g.attributes.position, n = g.attributes.normal, cc = g.attributes.color;
@@ -502,7 +507,7 @@ function mergeGeoms(gs) {
   return m;
 }
 
-function paintGeom(g, col, jit) {
+export function paintGeom(g, col, jit) {
   const n = g.attributes.position.count, a = new Float32Array(n * 3);
   const c = new THREE.Color(col), p = g.attributes.position;
   for (let i = 0; i < n; i++) {

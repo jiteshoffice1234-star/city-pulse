@@ -1,6 +1,6 @@
 import * as THREE from './three.module.js';
 import { OrbitControls } from './OrbitControls.js';
-import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry } from './city.js';
+import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js';
 import { createEnv, WEATHER } from './env.js';
 
 const $ = (s) => document.querySelector(s);
@@ -106,6 +106,7 @@ async function load() {
   makeRoofProps();
   makeStations();
   makeBoats();
+  makePeople();
   makeTraffic();
   makeTrains();
   setProgress(88, 'Labels');
@@ -265,6 +266,37 @@ function updateBoats(t) {
     boatMesh.setMatrixAt(i, _boatD.matrix);
   }
   boatMesh.instanceMatrix.needsUpdate = true;
+}
+
+function makePersonGeometry() {
+  const body = new THREE.CylinderGeometry(0.17, 0.2, 1.05, 5); body.translate(0, 0.72, 0);
+  const head = new THREE.SphereGeometry(0.14, 6, 5); head.translate(0, 1.42, 0);
+  paintGeom(body, 0xf2f0ec); paintGeom(head, 0xc89a78);
+  return mergeGeoms([body, head]);
+}
+function makePeople() {
+  const r = rng(913);
+  const pts = [];
+  for (const [n, k, sx, sy] of DATA.pois) {
+    if (k === 'station' && ['Bhayandar', 'Mira Road', 'Mira Road Station East'].includes(n)) {
+      for (let i = 0; i < 55; i++) pts.push([sx + (r() - 0.5) * 170, sy + (r() - 0.5) * 70]);
+    } else if (k === 'marketplace' || k === 'mall' || k === 'cinema' || k === 'hospital') {
+      for (let i = 0; i < 4; i++) pts.push([sx + (r() - 0.5) * 34, sy + (r() - 0.5) * 34]);
+    }
+  }
+  if (!pts.length) return;
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const mesh = new THREE.InstancedMesh(makePersonGeometry(), mat, pts.length);
+  const d = new THREE.Object3D(), col = new THREE.Color();
+  const cols = [0xd84f3a, 0x2e6fb0, 0x3f9e4d, 0xe8c34a, 0xf0ede6, 0xc75b93, 0x7a4fc7, 0x35424e, 0xd9973b];
+  pts.forEach(([x, y], i) => {
+    const s = 0.88 + r() * 0.22;
+    d.position.set(x, 0, -y); d.scale.set(s, s, s); d.rotation.y = r() * 6.28; d.updateMatrix();
+    mesh.setMatrixAt(i, d.matrix);
+    col.set(cols[(r() * cols.length) | 0]).multiplyScalar(0.8 + r() * 0.35); mesh.setColorAt(i, col);
+  });
+  mesh.renderOrder = 7; mesh.frustumCulled = false;
+  scene.add(mesh);
 }
 
 function makeTrees() {
