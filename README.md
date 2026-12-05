@@ -1,41 +1,75 @@
 # City Pulse
 
-A live 3D map of **Bhayander East and West** (Mira-Bhayander, Maharashtra) that runs in any modern browser. No build step, no API keys, no server.
+A live, Google Earth-style 3D digital twin of **Bhayander East and West** (Mira-Bhayander, Maharashtra, India) that runs in any modern browser. No build step, no API keys, no server.
 
 **Live site:** https://jiteshoffice1234-star.github.io/city-pulse/
-
-![Day](shot-day.jpg)
-![Night](shot-night.jpg)
-![Monsoon](shot-monsoon.jpg)
+**Accuracy report:** [ACCURACY.md](ACCURACY.md)
 
 ## What you can do
 
-- **Explore** with drag, pan and zoom, or take the **drone tour** over both sides of the tracks, or **fly** with W A S D.
-- **Time of day** slider and a clock that can run on its own: sunrise, dusk, night with lit windows and street lights.
+- **Explore** with drag, pan, zoom-to-cursor, right-drag tilt/rotate, double-click zoom, touch pan/pinch/twist, compass north reset and keyboard shortcuts (press `?` in the app).
+- **Modes**: Explore, Drone tour, Fly (W A S D, Q E up/down, Shift fast, camera banks into turns), Tag (drop your own pins, saved in your browser only).
+- **Layers**: Satellite (Sentinel-2 photo ground) or clean Map style.
+- **Time of day** slider and a clock that can run on its own: sunrise, dusk, night with lit windows, street lights and train headlights.
 - **Weather**: clear, rain, monsoon (with lightning).
-- Cars on the main roads, driving on the left, and Western Railway trains on the real line.
-- **Search** stations, areas, hospitals and your own tags. **Tap the map** to tag a place; tags are saved in your browser only (export and import as JSON).
-- Works on phones (Low quality preset) and desktop. Quality adapts if the frame rate drops.
+- **Real geography**: 31,215 building footprints, 597 km of roads, 59 km of railway with moving Western Railway trains and overhead catenary, creek, wetlands, salt pans, 1,016 named places, 59 real bus stops, 57 railway level crossings, and real terrain elevation (hills up to ~215 m at the national-park edge).
+- **Search** stations, areas, hospitals, schools, banks and more, with category chips (Stations, Hospitals, Pharmacies, Banks, Schools, Hotels, Worship, Parks) that list the nearest matches with distance.
+- Works on phones (adaptive quality) and desktop.
 
-## How it works
+## Architecture
 
-- Map data comes from OpenStreetMap, taken from the Geofabrik India western-zone extract and baked once into `city.json` (about 18,600 buildings, 4,400 road segments, railway, creek, wetland, salt pans, landmarks). The site never calls a live map API.
-- Building heights use `height` or `building:levels` where mapped (about 85 percent of buildings here) and a type based guess otherwise.
-- Buildings, roads and lights are merged into 500 m chunks with distance culling, so a phone only draws what it needs.
-- Rendering is [three.js](https://threejs.org) (MIT), vendored in this repo.
+- Static site: `index.html` + `style.css` + ES modules in `js/`, vendored [three.js](https://threejs.org) (MIT) in `vendor/`. No build step; GitHub Pages serves the repo root.
+- All geographic data is baked at build time into flat files in `data/` and loaded once; the site calls no live map or tile API except the imagery and elevation tile CDNs listed below.
+- `city.json`: buildings, roads, railway, water, landuse, places, POIs (window of 9,560 x 8,940 m around 19.295 N, 72.855 E; equirectangular metre offsets).
+- `roadnames.json`, `crossings.json` (derived road/rail intersections), `busstops.json` (real OSM bus stops), `terrain.bin` (24 m elevation grid, Int16, 0.25 m units, relief above a 20 m urban base).
+- Rendering: buildings, roads and lights merged into 500 m chunks with distance culling; instanced meshes for trees, people, vehicles, masts; a single merged mesh for gates, bus shelters and stalls. Adaptive quality (High/Low) with automatic fallback if the frame rate drops.
+
+## Data sources and licences
+
+| Data | Source | Licence |
+| --- | --- | --- |
+| Roads, railway, water, landuse, places, POIs, bus stops | OpenStreetMap (Geofabrik India extract + Overpass) | [ODbL](https://www.openstreetmap.org/copyright) |
+| Building footprints and most heights | Google Open Buildings and Microsoft ML Buildings via Overture Maps, merged with OSM | ODbL / CDLA-Permissive |
+| Satellite ground imagery | EOX Sentinel-2 cloudless 2016, zoom 14 (~10 m/px) | [CC BY 4.0](https://cloudless.eox.at), contains modified Copernicus Sentinel data 2016 |
+| Terrain elevation | Mapzen Terrarium tiles (AWS Open Data, includes Copernicus GLO-30) | free open-data usage, see AWS registry |
+| three.js, OrbitControls | three.js project | MIT |
+
+No paid service, API key or billing is used anywhere. Nothing is scraped from Google Maps or Google Earth.
+
+## Accuracy methodology
+
+See [ACCURACY.md](ACCURACY.md). In short: coverage metrics are labeled
+source-coverage checks (they compare against the same OSM/Overture data the
+map is built from, so they are not independent validation). Building
+positions, heights, road/rail alignment, landmark positions, imagery
+alignment and terrain accuracy are marked **unmeasured** unless an
+independent reference exists, and unmeasured metrics never count toward an
+accuracy percentage. Estimated building heights are never presented as
+measured.
+
+## Deployment
+
+1. Edit files under `site/`.
+2. `./pack.sh` flattens `site/` into `dist/` (rewrites the `data/` paths).
+3. Upload the changed files in `dist/` to the repo root on `main` (GitHub web upload works).
+4. GitHub Pages serves the repo root. Verify the live URL after each change.
+
+Branches: `main` is live. `dev` is for development. `backup-v3.3` is a rollback baseline pinned at the v3.3 build.
+
+## Known limitations
+
+- Imagery is a 2016 Sentinel-2 mosaic at ~10 m/px: new construction since 2016 is not visible and fine detail is soft.
+- ~49% of building heights are estimates; many dataset heights are level-count defaults, not measurements.
+- Level-crossing positions are derived from road/track intersections; a crossing that is really a bridge may show a gate.
+- Hawker stalls, auto-rickshaw queues, people and vehicles are illustrative, not surveyed.
+- No Street View or photoreal 3D mesh: Google's Photorealistic 3D Tiles require an API key and billing, which this project deliberately avoids.
+- Mobile is tested in a desktop test browser at a phone profile, not yet on a physical phone.
 
 ## Rebuilding the data
 
-`bake.py` and `extract.py` (kept in `tools/` of the full source tree when present) read a Geofabrik `.pbf`, clip to the Bhayander window and write `city.json`.
+`bake.py` and `extract.py` (in `tools/` of the full source tree when present) read a Geofabrik `.pbf`, clip to the Bhayander window and write `city.json`. `terrain.bin` is generated from Terrarium z=13 tiles (elevation = R*256 + G + B/256 - 32768, relief clamped above 20 m). `busstops.json` comes from an Overpass `highway=bus_stop` query.
 
-## Credits and licences
+## Credits
 
 - Map data: © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright). Please keep this credit if you reuse `city.json`.
-- three.js and OrbitControls: MIT.
 - Code in this repo: MIT, see `LICENSE`.
-
-## Data completeness
-
-Measured against Overture Maps (OpenStreetMap plus Google Open Buildings and Microsoft ML footprints) inside the map window: about 98% of reference building footprints are drawn (31,215 of 31,885) and about 94% of road length. Footprints from Google and Microsoft are machine-learning derived (ODbL / CC BY 4.0, via Overture Maps).
-
-Heights are the weak part. OpenStreetMap has height tags on about 15,000 buildings here, but most are 1 to 3.5 m values that look like placeholders. Only about 2,505 buildings (8%) carry a plausible height (6 m or more, or a storey count). All other heights are estimated from the median of nearby tagged buildings, so treat building heights as indicative, not surveyed. I tested the Google Open Buildings 2.5D Temporal height raster (Sentinel-2, 4 m) against the tagged heights and it did not beat the neighbour estimate, so it is not used.
