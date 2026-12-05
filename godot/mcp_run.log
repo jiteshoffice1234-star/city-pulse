@@ -1,0 +1,62 @@
+[mcp-stderr] [SERVER] Using Godot at: /downloads/gh/godot_headless.sh
+Godot MCP server running on stdio
+MCP tools: launch_editor, run_project, get_debug_output, stop_project, get_godot_version, list_projects, get_project_info, create_scene, add_node, load_sprite, export_mesh_library, save_scene, get_uid, update_project_uids
+>> get_godot_version {}
+4.3.stable.official.77dcf97d8
+>> get_project_info {"projectPath":"/downloads/city-pulse/godot"}
+{
+  "name": "godot",
+  "path": "/downloads/city-pulse/godot",
+  "godotVersion": "4.3.stable.official.77dcf97d8",
+  "structure": {
+    "scenes": 1,
+    "scripts": 1,
+    "assets": 0,
+    "other": 2
+  }
+}
+>> run_project {"projectPath":"/downloads/city-pulse/godot","scene":"audit.tscn"}
+Godot project started in debug mode. Use get_debug_output to see output.
+>> get_debug_output {}
+{
+  "output": [
+    "Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org",
+    "",
+    "",
+    "",
+    "ERROR: 'The local variable \"small\" is declared but never used in the block. If this is intended, prefix it with an underscore: \"_small\".'",
+    "",
+    "CITY-PULSE GODOT AUDIT (Godot 4.3-stable (official))",
+    "",
+    "buildings: 31215",
+    "total footprint m2: 6371641",
+    "mean footprint m2: 204.1",
+    "largest footprint m2: 33796",
+    "size bins m2: { \"<50\": 9963, \"50-100\": 6643, \"100-300\": 8190, \"300-1000\": 5731, \">1000\": 688 }",
+    "roads: 4416 rail: 64 pois: 127",
+    ""
+  ],
+  "errors": []
+}
+>> stop_project {}
+{
+  "message": "Godot project stopped",
+  "finalOutput": [
+    "Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org",
+    "",
+    "",
+    "",
+    "ERROR: 'The local variable \"small\" is declared but never used in the block. If this is intended, prefix it with an underscore: \"_small\".'",
+    "",
+    "CITY-PULSE GODOT AUDIT (Godot 4.3-stable (official))",
+    "",
+    "buildings: 31215",
+    "total footprint m2: 6371641",
+    "mean footprint m2: 204.1",
+    "largest footprint m2: 33796",
+    "size bins m2: { \"<50\": 9963, \"50-100\": 6643, \"100-300\": 8190, \"300-1000\": 5731, \">1000\": 688 }",
+    "roads: 4416 rail: 64 pois: 127",
+    ""
+  ],
+  "finalErrors": []
+}
