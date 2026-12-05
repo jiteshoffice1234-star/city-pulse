@@ -42,7 +42,7 @@ controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
 let mode = 'init';
 const layers = { buildings: [], roads: [] };
-let DATA = null, RNAMES = [], labels = [], tagMeshes = new THREE.Group(), tags = [], waterMat = null;
+let DATA = null, RNAMES = [], XINGS = [], labels = [], tagMeshes = new THREE.Group(), tags = [], waterMat = null;
 scene.add(tagMeshes);
 const buildingMeshes = [];
 
@@ -55,6 +55,7 @@ async function load() {
   const res = await fetch('./city.json');
   DATA = await res.json();
   try { RNAMES = await (await fetch('./roadnames.json')).json(); } catch (e) { RNAMES = []; }
+  try { XINGS = await (await fetch('./crossings.json')).json(); } catch (e) { XINGS = []; }
   setProgress(20, 'Building ground and water');
   await tick();
 
@@ -112,6 +113,7 @@ async function load() {
   makeBoats();
   makePeople();
   makeAutoStands();
+  makeLevelCrossings();
   makeTraffic();
   makeTrains();
   makeCatenary();
@@ -417,6 +419,60 @@ function makeAutoStands() {
     body.setMatrixAt(i, d.matrix); cab.setMatrixAt(i, d.matrix);
   });
   for (const m of [body, cab]) { m.renderOrder = 7; scene.add(m); }
+}
+
+// ---------- level-crossing gates where roads cross the tracks ----------
+function vbox(pos, col, nrm, cx, cy, cz, sx, sy, sz, vx, vy, color) {
+  const yaw = Math.atan2(vx, -vy), c = Math.cos(yaw), s = Math.sin(yaw);
+  const hx = sx / 2, hy = sy / 2, hz = sz / 2;
+  const cs = [[-hx, -hy, -hz], [hx, -hy, -hz], [hx, hy, -hz], [-hx, hy, -hz], [-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]];
+  const P = cs.map(([x, y, z]) => [cx + x * c + z * s, cy + y, cz - x * s + z * c]);
+  const quads = [[4, 5, 6, 7], [1, 0, 3, 2], [5, 1, 2, 6], [0, 4, 7, 3], [7, 6, 2, 3], [4, 0, 1, 5]];
+  for (const [a, b, cc, d] of quads) {
+    const ux = P[b][0] - P[a][0], uy = P[b][1] - P[a][1], uz = P[b][2] - P[a][2];
+    const wx = P[cc][0] - P[a][0], wy = P[cc][1] - P[a][1], wz = P[cc][2] - P[a][2];
+    let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    for (const i of [a, b, cc, a, cc, d]) { pos.push(P[i][0], P[i][1], P[i][2]); col.push(color[0], color[1], color[2]); nrm.push(nx, ny, nz); }
+  }
+}
+function makeLevelCrossings() {
+  if (!XINGS.length) return;
+  const pos = [], col = [], nrm = [];
+  const POST = [0.93, 0.78, 0.12], POSTD = [0.12, 0.12, 0.13], RED = [0.82, 0.1, 0.1], WHITE = [0.93, 0.93, 0.9];
+  const CABIN = [0.9, 0.86, 0.76], ROOF = [0.14, 0.28, 0.52], LIGHT = [0.95, 0.08, 0.08];
+  for (const [x, y, ra, oa, cls, roadW] of XINGS) {
+    const dx = Math.cos(oa), dy = Math.sin(oa);       // road direction (map)
+    const nx = -dy, ny = dx;                            // road normal (map)
+    const gateD = 6.5, side = roadW / 2 + 1.3;
+    for (const s of [1, -1]) {
+      const bx = x + dx * s * gateD, by = y + dy * s * gateD;
+      for (const q of [1, -1]) {
+        const px = bx + nx * q * side, py = by + ny * q * side;
+        vbox(pos, col, nrm, px, 0.85, -py, 0.38, 1.7, 0.38, dx, dy, POST);
+        vbox(pos, col, nrm, px, 1.78, -py, 0.46, 0.16, 0.46, dx, dy, POSTD);
+        vbox(pos, col, nrm, px, 1.55, -py, 0.34, 0.34, 0.34, dx, dy, LIGHT);
+      }
+      // raised striped barrier arm from the post on the +n side, toward road centre
+      const ax = bx + nx * side, ay = by + ny * side;
+      for (let i = 0; i < 5; i++) {
+        const hx = ax - nx * (0.55 + i * 0.48), hy = ay - ny * (0.55 + i * 0.48);
+        vbox(pos, col, nrm, hx, 1.75 + (i + 0.5) * 1.18, -hy, 0.22, 1.15, 0.22, -nx, -ny, i % 2 ? WHITE : RED);
+      }
+    }
+    if (cls <= 2) {
+      const cx2 = x + dx * gateD * 1.5 + nx * (side + 2.6), cy2 = y + dy * gateD * 1.5 + ny * (side + 2.6);
+      vbox(pos, col, nrm, cx2, 1.25, -cy2, 2.4, 2.5, 2.4, dx, dy, CABIN);
+      vbox(pos, col, nrm, cx2, 2.62, -cy2, 2.8, 0.24, 2.8, dx, dy, ROOF);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
 }
 
 // ---------- trains ----------
