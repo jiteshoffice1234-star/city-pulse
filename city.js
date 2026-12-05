@@ -173,7 +173,7 @@ export function makeBuildingMaterial(U) {
       .replace('#include <common>', '#include <common>\nattribute float lit;\nvarying float vLit;\nvarying vec3 vWp;\nvarying vec3 vNn;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLit = lit; vWp = position; vNn = normal;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vLit;\nvarying vec3 vWp;\nvarying vec3 vNn;\nuniform sampler2D uSat; uniform vec4 uTile; uniform vec2 uOrg; uniform vec2 uK; uniform float uOn; uniform float uTer;')
+      .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vLit;\nvarying vec3 vWp;\nvarying vec3 vNn;\nuniform sampler2D uSat; uniform vec4 uTile; uniform vec2 uOrg; uniform vec2 uK; uniform float uOn; uniform float uTer; uniform sampler2D uAtlas; uniform float uDetail;')
       .replace('#include <color_fragment>', `#include <color_fragment>
       float wall = step(abs(vNn.y), 0.5);
       float along = vWp.x * (-vNn.z) + vWp.z * vNn.x;
@@ -184,7 +184,20 @@ export function makeBuildingMaterial(U) {
       float wh = fract(sin(dot(wid + floor(vWp.xz / 40.0), vec2(12.9898, 78.78))) * 43758.5453);
       vec3 glass = mix(vec3(0.16, 0.17, 0.19), vec3(0.35, 0.45, 0.58), step(0.55, wh));
       glass *= 0.85 + 0.3 * fract(wh * 7.31);
-      diffuseColor.rgb = mix(diffuseColor.rgb, glass, win * (1.0 - uNight));
+      diffuseColor.rgb = mix(diffuseColor.rgb, glass, win * (1.0 - uNight) * (1.0 - uDetail));
+      if (uDetail > 0.5 && wall > 0.5 && vWp.y > 3.3) {
+        // Detail look: facade tiles rendered in Blender (stylized, not measured), 4 variants picked by hash
+        vec2 g = vec2(along / 3.2, vWp.y / 3.3);
+        vec2 f = fract(g);
+        float fvar = floor(wh * 4.0);
+        vec2 auv = vec2((fvar + 0.03 + 0.94 * f.x) * 0.25, 0.03 + 0.94 * f.y);
+        vec3 at = textureGrad(uAtlas, auv, dFdx(g) * vec2(0.235, 0.94), dFdy(g) * vec2(0.235, 0.94)).rgb;
+        float gm = smoothstep(0.06, 0.16, at.b - at.r);
+        vec3 wallc = diffuseColor.rgb * clamp(at / 0.74, 0.0, 1.25);
+        vec3 gl2 = at * mix(vec3(0.75, 0.85, 1.0), vec3(1.0), step(0.55, wh));
+        diffuseColor.rgb = mix(wallc, mix(gl2, gl2 * 0.35, uNight), gm);
+        win = gm;
+      }
       diffuseColor.rgb *= mix(1.0, mix(0.58, 1.0, smoothstep(0.0, 7.0, vWp.y)), wall);
       // floor-slab shadow lines and low-frequency grime so walls stop reading flat
       float slab = wall * step(0.82, fy) * step(fy, 0.97) * step(3.0, vWp.y);
@@ -390,7 +403,7 @@ export function sampleAt(path, s, out) {
 // ground with large-scale tint variation so the plain land does not look like a flat sheet
 export function makeGroundMaterial() {
   const mat = new THREE.MeshLambertMaterial({ color: 0xc9c2a6, depthWrite: false });
-  mat.userData.sat = { uSat: { value: null }, uTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uOrg: { value: new THREE.Vector2(72.855, 19.295) }, uK: { value: new THREE.Vector2(105000, 110574) }, uOn: { value: 0 }, uTer: { value: 0 }, uAO: { value: null }, uAOBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uAOOn: { value: 0 }, uCreek: { value: null }, uCreekTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uCreekOn: { value: 0 } };
+  mat.userData.sat = { uSat: { value: null }, uTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uOrg: { value: new THREE.Vector2(72.855, 19.295) }, uK: { value: new THREE.Vector2(105000, 110574) }, uOn: { value: 0 }, uTer: { value: 0 }, uAO: { value: null }, uAOBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uAOOn: { value: 0 }, uCreek: { value: null }, uCreekTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uCreekOn: { value: 0 }, uAtlas: { value: null }, uDetail: { value: 0 } };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, mat.userData.sat);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGp = position;');

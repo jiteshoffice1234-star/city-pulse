@@ -172,7 +172,35 @@ async function load() {
   const realChk = $('#realonly');
   const applyReal = () => { const on = realChk.checked; for (const o of synth) o.visible = !on; try { localStorage.setItem('cp_real', on ? '1' : '0'); } catch (e) {} };
   realChk.checked = (() => { try { return localStorage.getItem('cp_real') !== '0'; } catch (e) { return true; } })();
-  realChk.onchange = applyReal; applyReal();
+  realChk.onchange = () => { applyReal(); applyDetail(); }; applyReal();
+  // Detail look: opt-in, stylized. Facade tiles and roof kit were modelled and rendered in Blender (see /blender), not measured.
+  const detChk = $('#detail');
+  let kitMeshes = null, kitLoading = false;
+  const origGeo = {};
+  function applyDetail() {
+    const on = detChk.checked && !realChk.checked;
+    if (kitMeshes) { for (const k of ['A', 'So', 'Di']) kitMeshes[k].visible = on; const [tm, sm] = roofProps; tm.geometry = on ? kitMeshes.geo.tank : origGeo.tm; sm.geometry = on ? kitMeshes.geo.stair : origGeo.sm; tm.material = on ? kitMeshes.vc : origGeo.tmm; sm.material = on ? kitMeshes.vc : origGeo.smm; }
+    const u = layerRefs.groundMat.userData.sat; if (u.uAtlas.value) u.uDetail.value = detChk.checked ? 1 : 0;
+    try { localStorage.setItem('cp_detail', detChk.checked ? '1' : '0'); } catch (e) {}
+  }
+  async function loadDetail() {
+    if (kitLoading || kitMeshes) return; kitLoading = true;
+    const u = layerRefs.groundMat.userData.sat;
+    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
+    try {
+      const kit = await (await fetch('./roofkit.json')).json();
+      const geo = {};
+      for (const [n, d] of Object.entries(kit)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(d.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(d.c, 3)); g.setIndex(d.i); g.computeBoundingSphere(); geo[n] = g; }
+      const vc = new THREE.MeshLambertMaterial({ vertexColors: true });
+      const [tm, sm] = roofProps; Object.assign(origGeo, { tm: tm.geometry, sm: sm.geometry, tmm: tm.material, smm: sm.material });
+      const d = new THREE.Object3D(); const rr = rng(5);
+      const mk = (name, list) => { const im = new THREE.InstancedMesh(geo[name], vc, Math.max(1, list.length)); im.count = list.length; list.forEach(([x, y, z], i) => { d.position.set(x, y, z); d.scale.set(1, 1, 1); d.rotation.set(0, Math.floor(rr() * 4) * Math.PI / 2, 0); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }); im.frustumCulled = false; im.renderOrder = 8; im.visible = false; scene.add(im); synth.push(im); return im; };
+      kitMeshes = { geo, vc, A: mk('ac', roofLists.A), So: mk('solar', roofLists.So), Di: mk('dish', roofLists.Di) };
+    } catch (e) { console.warn('detail kit failed', e); }
+    applyDetail();
+  }
+  detChk.onchange = () => { if (detChk.checked) { realChk.checked = false; applyReal(); loadDetail(); } applyDetail(); };
+  window.__detail = { toggle: (on) => { detChk.checked = on; detChk.onchange(); } };
   window.__synth = synth;
   setProgress(88, 'Labels');
   makeLabels();
@@ -227,6 +255,7 @@ function makeRoofProps() {
   const cap = isTouch ? 3500 : 9000;
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, cap); };
   const T = shuffle(tanks), S = shuffle(stairs);
+  { const A = [], So = [], Di = []; for (const [x, y, z] of S) { const q = r(); if (q < 0.5) A.push([x - 4.5, y, z + 1, 1]); else if (q < 0.7) So.push([x - 5, y, z - 3, 1]); else if (q < 0.8) Di.push([x + 3, y, z + 3, 1]); } for (const [x, y, z] of T) if (r() < 0.25) A.push([x + 3, y, z + 2, 1]); roofLists = { A, So, Di, T: tm_ph, S: null }; }
   const d = new THREE.Object3D(), col = new THREE.Color();
   const tm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.9, 0.9, 1.5, 10).translate(0, 0.75, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), T.length);
   T.forEach(([x, y, z, s], i) => { d.position.set(x, y, z); d.scale.set(s, s, s); d.rotation.set(0, 0, 0); d.updateMatrix(); tm.setMatrixAt(i, d.matrix); col.set([0x1d1d20, 0x1c3d6e, 0x2a2a2a, 0xd9d9d4][Math.floor(r() * 4)]); tm.setColorAt(i, col); });
@@ -238,6 +267,7 @@ function makeRoofProps() {
   roofProps = [tm, sm, rm];
 }
 let roofProps = [];
+let roofLists = null; const tm_ph = null;
 
 // ---------- station landmarks (railway stations as platform + blue canopy) ----------
 function makeStations() {
