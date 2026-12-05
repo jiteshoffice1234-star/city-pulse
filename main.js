@@ -43,6 +43,47 @@ controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 let mode = 'init';
 const layers = { buildings: [], roads: [] };
 let DATA = null, RNAMES = [], XINGS = [], BUSSTOPS = [], labels = [], tagMeshes = new THREE.Group(), tags = [], waterMat = null;
+// real elevation (Mapzen Terrarium / Copernicus GLO-30, AWS Open Data), relief above a 20 m urban base
+let TERR = null;
+function terrainHAt(mx, my) {
+  if (!TERR) return 0;
+  const gx = (mx - TERR.x0) / TERR.step, gy = (my - TERR.y0) / TERR.step;
+  if (gx < 0 || gy < 0 || gx > TERR.nx - 1 || gy > TERR.nz - 1) return 0;
+  const i = Math.min(TERR.nx - 2, Math.floor(gx)), j = Math.min(TERR.nz - 2, Math.floor(gy));
+  const fx = gx - i, fy = gy - j, d = TERR.data, n = TERR.nx;
+  return (d[j * n + i] * (1 - fx) + d[j * n + i + 1] * fx) * (1 - fy) / 4 + (d[(j + 1) * n + i] * (1 - fx) + d[(j + 1) * n + i + 1] * fx) * fy / 4;
+}
+function makeTerrain(groundMat) {
+  if (!TERR) return;
+  const { nx, nz, step, x0, y0, data } = TERR;
+  const pos = [], idx = [];
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) pos.push(x0 + i * step, data[j * nx + i] / 4 + 0.02, -(y0 + j * step));
+  for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  // skirt so hill edges do not show a gap from outside the window
+  const edge = [];
+  for (let i = 0; i < nx; i++) edge.push(i);
+  for (let j = 1; j < nz; j++) edge.push(j * nx + nx - 1);
+  for (let i = nx - 2; i >= 0; i--) edge.push((nz - 1) * nx + i);
+  for (let j = nz - 2; j >= 1; j--) edge.push(j * nx);
+  const b0 = pos.length / 3;
+  for (const v of edge) pos.push(pos[3 * v], -2, pos[3 * v + 2]);
+  for (let k = 0; k < edge.length; k++) {
+    const v0 = edge[k], v1 = edge[(k + 1) % edge.length];
+    idx.push(v0, b0 + k, v1, v1, b0 + k, b0 + ((k + 1) % edge.length));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const mat = makeGroundMaterial();
+  mat.depthWrite = true;
+  mat.userData.sat = groundMat.userData.sat; // share satellite uniforms with the flat ground
+  const m = new THREE.Mesh(g, mat);
+  m.receiveShadow = true; m.renderOrder = 0; scene.add(m);
+}
 scene.add(tagMeshes);
 const buildingMeshes = [];
 
@@ -54,6 +95,7 @@ async function load() {
   setProgress(3, 'Downloading map data');
   const res = await fetch('./city.json');
   DATA = await res.json();
+  try { TERR = { nx: 399, nz: 373, step: 24, x0: DATA.win[0], y0: DATA.win[1], data: new Int16Array(await (await fetch('./terrain.bin')).arrayBuffer()) }; } catch (e) { TERR = null; }
   try { RNAMES = await (await fetch('./roadnames.json')).json(); } catch (e) { RNAMES = []; }
   try { XINGS = await (await fetch('./crossings.json')).json(); } catch (e) { XINGS = []; }
   try { BUSSTOPS = await (await fetch('./busstops.json')).json(); } catch (e) { BUSSTOPS = []; }
@@ -66,6 +108,7 @@ async function load() {
   loadSatellite(groundMat, DATA.origin, DATA.win, [111320 * Math.cos((DATA.origin[0] * Math.PI) / 180), 110574], () => { for (const mm of satFade) { mm.material.transparent = true; mm.material.opacity = 0.32; mm.material.needsUpdate = true; } });
   ground.receiveShadow = true;
   ground.renderOrder = -1; ground.position.y = 0; scene.add(ground);
+  makeTerrain(groundMat);
   const flatMat = () => new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
   waterMat = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
   waterMat.userData.uTime = { value: 0 };
@@ -316,7 +359,7 @@ function makeTrees() {
   treeMesh = new THREE.InstancedMesh(makeTreeGeometry(), mat, list.length);
   const d = new THREE.Object3D(), col = new THREE.Color(), r = rng(8);
   list.forEach(([x, y, s, wood], i) => {
-    d.position.set(x, 0.2, -y); d.scale.set(s, s * (0.9 + r() * 0.5), s); d.rotation.y = r() * 6.28; d.updateMatrix(); treeMesh.setMatrixAt(i, d.matrix);
+    d.position.set(x, 0.2 + terrainHAt(x, y), -y); d.scale.set(s, s * (0.9 + r() * 0.5), s); d.rotation.y = r() * 6.28; d.updateMatrix(); treeMesh.setMatrixAt(i, d.matrix);
     col.setHSL(0.24 + r() * 0.07, 0.35 + r() * 0.2, (wood === 2 ? 0.48 : wood ? 0.78 : 0.95) + r() * (wood === 2 ? 0.14 : 0.25)); treeMesh.setColorAt(i, col);
   });
   treeMesh.renderOrder = 7; treeMesh.castShadow = true; treeMesh.frustumCulled = false; treeMesh.count = Math.min(QUAL[quality].trees, list.length);
