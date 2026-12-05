@@ -1,6 +1,6 @@
 import * as THREE from './three.module.js';
 import { OrbitControls } from './OrbitControls.js';
-import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, treePositions, makeTreeGeometry } from './city.js';
+import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, treePositions, makeTreeGeometry } from './city.js';
 import { createEnv, WEATHER } from './env.js';
 
 const $ = (s) => document.querySelector(s);
@@ -52,15 +52,19 @@ async function load() {
   setProgress(20, 'Building ground and water');
   await tick();
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2), makeGroundMaterial());
+  const groundMat = makeGroundMaterial();
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2), groundMat);
+  const satFade = [];
+  loadSatellite(groundMat, DATA.origin, DATA.win, [111320 * Math.cos((DATA.origin[0] * Math.PI) / 180), 110574], () => { for (const mm of satFade) { mm.material.transparent = true; mm.material.opacity = 0.32; mm.material.needsUpdate = true; } });
   ground.receiveShadow = true;
   ground.renderOrder = -1; ground.position.y = 0; scene.add(ground);
   const flatMat = () => new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
   const addFlat = (geom, order, y = 0) => { const m = new THREE.Mesh(geom, flatMat()); m.renderOrder = order; m.position.y = y; m.frustumCulled = false; scene.add(m); return m; };
   const LU = { 1: 0x86a878, 2: 0xa0c688, 3: 0xb9cd93, 4: 0xb8b0bb, 5: 0xc7bb9e };
-  addFlat(flatPolys(DATA.lu.map(([k, f]) => ({ f, k })), 0, (i) => LU[i.k]), 1, 0.05);
+  satFade.push(addFlat(flatPolys(DATA.lu.map(([k, f]) => ({ f, k })), 0, (i) => LU[i.k]), 1, 0.05));
   const WT = { 0: 0x8fb08f, 1: 0x4f8fb5, 2: 0xbccbd0 };
-  addFlat(flatPolys(DATA.w.map(([k, f]) => ({ f, k })), 0, (i) => WT[i.k]), 2, 0.1);
+  satFade.push(addFlat(flatPolys(DATA.w.filter((w) => w[0] !== 1).map(([k, f]) => ({ f, k })), 0, (i) => WT[i.k]), 2, 0.1));
+  addFlat(flatPolys(DATA.w.filter((w) => w[0] === 1).map(([k, f]) => ({ f, k })), 0, (i) => WT[i.k]), 2, 0.1);
   addFlat(flatPolys(DATA.sea.map((f) => ({ f, k: 0 })), 0, () => 0x3f82ad), 2, 0.12);
   const RVW = [70, 25, 9, 600];
   addFlat(buildLines(DATA.rv.map(([k, f]) => ({ f, k: f.length > 200 ? 3 : k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15);

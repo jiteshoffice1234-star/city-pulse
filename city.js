@@ -231,19 +231,60 @@ export function sampleAt(path, s, out) {
 // ground with large-scale tint variation so the plain land does not look like a flat sheet
 export function makeGroundMaterial() {
   const mat = new THREE.MeshLambertMaterial({ color: 0xc9c2a6, depthWrite: false });
+  mat.userData.sat = { uSat: { value: null }, uTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uOrg: { value: new THREE.Vector2(72.855, 19.295) }, uK: { value: new THREE.Vector2(105000, 110574) }, uOn: { value: 0 } };
   mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, mat.userData.sat);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGp = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vGp;
+      uniform sampler2D uSat; uniform vec4 uTile; uniform vec2 uOrg; uniform vec2 uK; uniform float uOn;
       float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
         return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       float n = vn(vGp.xz * 0.0012) * 0.5 + vn(vGp.xz * 0.006) * 0.3 + vn(vGp.xz * 0.04) * 0.2;
       diffuseColor.rgb *= 0.86 + 0.26 * n;
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.9, 1.0, 0.82), smoothstep(0.55, 0.8, n));`);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.9, 1.0, 0.82), smoothstep(0.55, 0.8, n));
+      if (uOn > 0.5) {
+        float lon = uOrg.x + vGp.x / uK.x; float lat = uOrg.y - vGp.z / uK.y;
+        float tx = (lon + 180.0) / 360.0 * 16384.0;
+        float ty = (1.0 - log(tan(radians(lat)) + 1.0 / cos(radians(lat))) / 3.14159265) * 0.5 * 16384.0;
+        vec2 uv = vec2((tx - uTile.x) / uTile.z, 1.0 - (ty - uTile.y) / uTile.w);
+        if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) {
+          vec3 s = texture2D(uSat, uv).rgb;
+          s = pow(s, vec3(0.9)); s = (s - 0.5) * 1.2 + 0.6;
+          float g = dot(s, vec3(0.3, 0.59, 0.11)); s = mix(vec3(g), s, 1.25);
+          float edge = smoothstep(0.0, 0.03, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
+          diffuseColor.rgb = mix(diffuseColor.rgb, clamp(s, 0.0, 1.0) * (0.9 + 0.2 * n), 0.85 * edge);
+        }
+      }`);
   };
   return mat;
+}
+// Sentinel-2 cloudless 2016 by EOX (CC BY 4.0): stitched in the browser, never stored in the repo
+export function loadSatellite(mat, origin, win, K, done) {
+  const Z = 14, N = 16384;
+  const lon = (x) => origin[1] + x / K[0], lat = (y) => origin[0] + y / K[1];
+  const tx = (lo) => ((lo + 180) / 360) * N;
+  const ty = (la) => ((1 - Math.asinh(Math.tan((la * Math.PI) / 180)) / Math.PI) / 2) * N;
+  const x0 = Math.floor(tx(lon(win[0]))) - 1, x1 = Math.floor(tx(lon(win[2]))) + 1;
+  const y0 = Math.floor(ty(lat(win[3]))) - 1, y1 = Math.floor(ty(lat(win[1]))) + 1;
+  const nx = x1 - x0 + 1, ny = y1 - y0 + 1;
+  if (nx * ny > 140) return;
+  const cv = document.createElement('canvas'); cv.width = nx * 256; cv.height = ny * 256;
+  const cx = cv.getContext('2d'); let left = nx * ny, ok = 0;
+  const fin = () => {
+    if (--left > 0 || ok < nx * ny * 0.6) return;
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
+    const u = mat.userData.sat; u.uSat.value = tex; u.uTile.value.set(x0, y0, nx, ny); u.uOrg.value.set(origin[1], origin[0]); u.uK.value.set(K[0], K[1]); u.uOn.value = 1;
+    if (done) done();
+  };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => { cx.drawImage(im, i * 256, j * 256); ok++; fin(); };
+    im.onerror = fin;
+    setTimeout(() => { im.src = `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${Z}/${y0 + j}/${x0 + i}.jpg`; }, (j * nx + i) * 15);
+  }
 }
 
 // ---------- trees ----------
