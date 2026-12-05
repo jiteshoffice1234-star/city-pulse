@@ -179,6 +179,8 @@ function makeStations() {
   const platMat = new THREE.MeshLambertMaterial({ color: 0xaaa69a });
   const roofMat = new THREE.MeshLambertMaterial({ color: 0x2e5fa3 });
   const colMat = new THREE.MeshLambertMaterial({ color: 0x8f8b80 });
+  const fobMat = new THREE.MeshLambertMaterial({ color: 0x74889e });
+  const fobRoofMat = new THREE.MeshLambertMaterial({ color: 0x3f6ea8 });
   const g = new THREE.Group();
   for (const [, , sx, sy] of spots) {
     let best = null;
@@ -208,6 +210,26 @@ function makeStations() {
       cm.position.set(best.px + nx * 14 + Math.cos(best.ang) * s, 3.7, -(best.py + ny * 14 + Math.sin(best.ang) * s));
       cm.castShadow = true;
       g.add(cm);
+    }
+    // foot overbridge crossing the tracks, with stairs at both ends
+    const bx = best.px + Math.cos(best.ang) * 42, by = best.py + Math.sin(best.ang) * 42;
+    const walk = new THREE.Mesh(new THREE.BoxGeometry(64, 1.1, 4), fobMat);
+    walk.position.set(bx, 8.6, -by); walk.rotation.y = best.ang + Math.PI / 2; walk.castShadow = true;
+    const wr = new THREE.Mesh(new THREE.BoxGeometry(66, 0.5, 4.6), fobRoofMat);
+    wr.position.set(bx, 11.6, -by); wr.rotation.y = best.ang + Math.PI / 2; wr.castShadow = true;
+    g.add(walk, wr);
+    for (const e of [-1, 1]) {
+      const ex = bx + Math.cos(best.ang + Math.PI / 2) * 30 * e, ey = by + Math.sin(best.ang + Math.PI / 2) * 30 * e;
+      const stairGeo = new THREE.BoxGeometry(3, 0.7, 17);
+      stairGeo.rotateX(e * 0.53);
+      const stair = new THREE.Mesh(stairGeo, fobMat);
+      stair.position.set(ex, 4.5, -ey); stair.rotation.y = best.ang + Math.PI / 2; stair.castShadow = true;
+      g.add(stair);
+      for (const ps of [-0.32, 0.32]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 9, 0.5), colMat);
+        post.position.set(bx + Math.cos(best.ang + Math.PI / 2) * 14 * e + Math.cos(best.ang) * ps * 4, 4.5, -(by + Math.sin(best.ang + Math.PI / 2) * 14 * e + Math.sin(best.ang) * ps * 4));
+        g.add(post);
+      }
     }
   }
   scene.add(g);
