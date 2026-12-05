@@ -60,7 +60,7 @@ async function load() {
 
   const groundMat = makeGroundMaterial();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2), groundMat);
-  const satFade = [];
+  const satFade = []; layerRefs = { groundMat, satFade };
   loadSatellite(groundMat, DATA.origin, DATA.win, [111320 * Math.cos((DATA.origin[0] * Math.PI) / 180), 110574], () => { for (const mm of satFade) { mm.material.transparent = true; mm.material.opacity = 0.32; mm.material.needsUpdate = true; } });
   ground.receiveShadow = true;
   ground.renderOrder = -1; ground.position.y = 0; scene.add(ground);
@@ -675,6 +675,17 @@ $('#tagimport').onchange = async (e) => {
   e.target.value = '';
 };
 
+// layer switcher: satellite ground vs clean map style (like Google Maps layers)
+let layerRefs = null, satOn = true;
+$('#layerbtn').onclick = () => {
+  if (!layerRefs) return;
+  satOn = !satOn;
+  layerRefs.groundMat.userData.sat.uOn.value = satOn && layerRefs.groundMat.userData.sat.uSat.value ? 1 : 0;
+  for (const mm of layerRefs.satFade) { mm.material.transparent = true; mm.material.opacity = satOn ? 0.32 : 1; mm.material.needsUpdate = true; }
+  $('#layerbtn').textContent = satOn ? 'Map' : 'Satellite';
+  toast(satOn ? 'Satellite ground' : 'Clean map style');
+};
+window.__layer = () => $('#layerbtn').click();
 // ---------- search ----------
 let index = [];
 function buildSearchIndex() {
