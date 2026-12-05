@@ -50,7 +50,7 @@ async function load() {
   setProgress(3, 'Downloading map data');
   const res = await fetch('./city.json');
   DATA = await res.json();
-  try { RNAMES = await (await fetch('./data/roadnames.json')).json(); } catch (e) { RNAMES = []; }
+  try { RNAMES = await (await fetch('./roadnames.json')).json(); } catch (e) { RNAMES = []; }
   setProgress(20, 'Building ground and water');
   await tick();
 
@@ -361,9 +361,9 @@ function updateTrains(dt) {
 // ---------- labels ----------
 function makeLabels() {
   const box = $('#labels');
-  const add = (name, cls, x, y, maxd, big) => {
+  const add = (name, cls, x, y, maxd, big, dx, dy) => {
     const el = document.createElement('div'); el.className = 'lbl ' + cls; el.textContent = name; el.style.display = 'none';
-    box.appendChild(el); labels.push({ el, name, x, z: -y, maxd, cls, v: new THREE.Vector3() });
+    box.appendChild(el); labels.push({ el, name, x, z: -y, maxd, cls, dx, dy, v: new THREE.Vector3() });
   };
   for (const [n, k, x, y] of DATA.places) add(n, k === 'suburb' || k === 'village' ? 'place' : 'sub', x, y, k === 'suburb' || k === 'village' ? 14000 : 4200);
   for (const [n, k, x, y] of DATA.pois) {
@@ -382,20 +382,34 @@ function makeLabels() {
     const p = makePath(best);
     if (p.len < 150) continue;
     const maxd = k <= 1 ? 5200 : k === 2 ? 3600 : 2400;
-    for (let s = 275; s < p.len; s += 550) { const o = {}; sampleAt(p, s, o); add(n, 'road r' + k, o.x, o.y, maxd); }
+    for (let s = 275; s < p.len; s += 550) { const o = {}; sampleAt(p, s, o); add(n, 'road r' + k, o.x, o.y, maxd, 0, o.dx, o.dy); }
   }
 }
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 function updateLabels() {
   const w = innerWidth, h = innerHeight;
+  const placed = [];
   for (const l of labels) {
     _v.set(l.x, 12, l.z);
     const d = _v.distanceTo(camera.position);
     if (d > l.maxd || d < 20) { if (l.shown) { l.el.style.display = 'none'; l.shown = false; } continue; }
     _v.project(camera);
     if (_v.z > 1 || _v.x < -1.05 || _v.x > 1.05 || _v.y < -1.05 || _v.y > 1.05) { if (l.shown) { l.el.style.display = 'none'; l.shown = false; } continue; }
+    const px = ((_v.x + 1) * 0.5 * w) | 0, py = ((1 - _v.y) * 0.5 * h) | 0;
+    const hw = l.name.length * 3.1 + 6, hh = 8;
+    let clash = false;
+    for (const q of placed) { if (Math.abs(q[0] - px) < q[2] + hw && Math.abs(q[1] - py) < q[3] + hh) { clash = true; break; } }
+    if (clash) { if (l.shown) { l.el.style.display = 'none'; l.shown = false; } continue; }
+    placed.push([px, py, hw, hh]);
     if (!l.shown) { l.el.style.display = 'block'; l.shown = true; }
-    l.el.style.transform = `translate(${((_v.x + 1) * 0.5 * w) | 0}px,${((1 - _v.y) * 0.5 * h) | 0}px) translate(-50%,-100%)`;
+    let rot = '';
+    if (l.dx !== undefined) {
+      _v2.set(l.x + l.dx * 40, 12, l.z - l.dy * 40).project(camera);
+      let deg = Math.atan2(-((_v2.y - _v.y) * 0.5 * h), (_v2.x - _v.x) * 0.5 * w) * 180 / Math.PI;
+      if (deg > 90) deg -= 180; else if (deg < -90) deg += 180;
+      rot = ` translate(-50%,-50%) rotate(${deg.toFixed(1)}deg)`;
+    }
+    l.el.style.transform = `translate(${px}px,${py}px)` + (rot || ' translate(-50%,-100%)');
     l.el.style.opacity = String(Math.min(1, (l.maxd - d) / (l.maxd * 0.3)));
   }
   for (const t of tags) if (t.el) {
