@@ -180,6 +180,47 @@ function finishRibbon(o) {
   return g;
 }
 
+function offsetFlat(flat, off) {
+  const n = flat.length / 2, out = new Array(flat.length);
+  for (let i = 0; i < n; i++) {
+    const x = flat[2 * i], yy = flat[2 * i + 1]; let tx = 0, ty = 0;
+    if (i > 0) { const dx = x - flat[2 * i - 2], dy = yy - flat[2 * i - 1]; const l = Math.hypot(dx, dy) || 1; tx += dx / l; ty += dy / l; }
+    if (i < n - 1) { const dx = flat[2 * i + 2] - x, dy = flat[2 * i + 3] - yy; const l = Math.hypot(dx, dy) || 1; tx += dx / l; ty += dy / l; }
+    const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+    out[2 * i] = x - ty * off; out[2 * i + 1] = yy + tx * off;
+  }
+  return out;
+}
+
+// dashed centre line: quads only for the on-portions of a dash cycle
+function dashInto(o, flat, w, y, color, dash, gap) {
+  const n = flat.length / 2;
+  if (n < 2) return;
+  const cycle = dash + gap, hw = w / 2;
+  let acc = 0;
+  for (let i = 0; i < n - 1; i++) {
+    const x0 = flat[2 * i], y0 = flat[2 * i + 1], x1 = flat[2 * i + 2], y1 = flat[2 * i + 3];
+    const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+    if (!len) continue;
+    const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+    let s = 0;
+    while (s < len) {
+      const ph = (acc + s) % cycle;
+      const e = Math.min(len, s + (cycle - ph));
+      if (ph < dash) {
+        const se = Math.min(e, s + (dash - ph));
+        const ax = x0 + ux * s, ay = y0 + uy * s, bx = x0 + ux * se, by = y0 + uy * se;
+        const bq = o.pos.length / 3;
+        o.pos.push(ax + nx * hw, y, -(ay + ny * hw), ax - nx * hw, y, -(ay - ny * hw), bx + nx * hw, y, -(by + ny * hw), bx - nx * hw, y, -(by - ny * hw));
+        for (let q = 0; q < 4; q++) o.col.push(color.r, color.g, color.b);
+        o.idx.push(bq, bq + 1, bq + 2, bq + 1, bq + 3, bq + 2);
+      }
+      s = e;
+    }
+    acc += len;
+  }
+}
+
 export const ROAD_W = [18, 15, 12, 9.5, 6.5, 3.8, 1.8];
 export const ROAD_C = [0x4b4f57, 0x50545c, 0x565a62, 0x5e6269, 0x6a6e74, 0x777b80, 0xa89f8c];
 
@@ -193,8 +234,9 @@ export function buildRoads(roads) {
     const col = new THREE.Color(ROAD_C[k]);
     const y = 0.3 + (6 - k) * 0.03 + (br ? 0.6 : 0);
     ribbonInto(c, f, w, y, col);
-    // paler edge on big roads is skipped; centre line for primaries handled in shader-free way: thin lighter strip
-    if (k <= 2) ribbonInto(c, f, 0.35, y + 0.03, new THREE.Color(0xd7d2b8));
+    // dashed centre line on major roads, pale edge lines on the widest
+    if (k <= 3) dashInto(c, f, 0.28, y + 0.03, new THREE.Color(0xe6e0c2), 4.5, 5.5);
+    if (k <= 1) for (const s of [-1, 1]) ribbonInto(c, offsetFlat(f, s * (w / 2 - 0.5)), 0.26, y + 0.02, new THREE.Color(0xcac4ac));
   }
   const out = [];
   for (const c of chunks.values()) out.push({ geom: finishRibbon(c), cx: c.cx, cz: -c.cy });

@@ -12,7 +12,7 @@ const hash = new URLSearchParams(location.hash.slice(1));
 const isTouch = matchMedia('(pointer:coarse)').matches || innerWidth < 720;
 const QUAL = {
   low: { pr: Math.min(devicePixelRatio, 1.25), cull: 3600, cars: 250, lights: 3500, trees: 3500, shadows: false, label: 'Low' },
-  med: { pr: Math.min(devicePixelRatio, 1.5), cull: 7500, cars: 650, lights: 9000, trees: 9000, shadows: false, label: 'Medium' },
+  med: { pr: Math.min(devicePixelRatio, 1.5), cull: 7500, cars: 650, lights: 9000, trees: 9000, shadows: true, label: 'Medium' },
   high: { pr: Math.min(devicePixelRatio, 2), cull: 1e9, cars: 1100, lights: 16000, trees: 16000, shadows: true, label: 'High' },
 };
 let quality = hash.get('q') || (isTouch ? 'low' : 'med');
@@ -21,6 +21,7 @@ let quality = hash.get('q') || (isTouch ? 'low' : 'med');
 const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, powerPreference: 'high-performance' });
 renderer.setPixelRatio(QUAL[quality].pr);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.22;
 renderer.setSize(innerWidth, innerHeight);
 $('#app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
@@ -37,7 +38,7 @@ controls.screenSpacePanning = false;
 
 let mode = 'init';
 const layers = { buildings: [], roads: [] };
-let DATA = null, labels = [], tagMeshes = new THREE.Group(), tags = [];
+let DATA = null, labels = [], tagMeshes = new THREE.Group(), tags = [], waterMat = null;
 scene.add(tagMeshes);
 const buildingMeshes = [];
 
@@ -59,15 +60,29 @@ async function load() {
   ground.receiveShadow = true;
   ground.renderOrder = -1; ground.position.y = 0; scene.add(ground);
   const flatMat = () => new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
-  const addFlat = (geom, order, y = 0) => { const m = new THREE.Mesh(geom, flatMat()); m.renderOrder = order; m.position.y = y; m.frustumCulled = false; scene.add(m); return m; };
+  waterMat = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
+  waterMat.userData.uTime = { value: 0 };
+  waterMat.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = waterMat.userData.uTime;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWw = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying vec3 vWw;')
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+      float w1 = sin(vWw.x * 0.11 + uTime * 0.9) * cos(vWw.z * 0.13 + uTime * 0.7);
+      float w2 = sin(vWw.x * 0.031 - uTime * 0.5 + vWw.z * 0.041);
+      normal = normalize(normal + vec3(w1 * 0.055 + w2 * 0.05, 0.0, cos(vWw.x * 0.09 + uTime * 0.8) * 0.055 + w2 * 0.04));`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      diffuseColor.rgb *= 0.93 + 0.07 * sin(vWw.x * 0.02 + vWw.z * 0.017 + uTime * 0.6);`);
+  };
+  const addFlat = (geom, order, y = 0, mat) => { const m = new THREE.Mesh(geom, mat || flatMat()); m.renderOrder = order; m.position.y = y; m.frustumCulled = false; scene.add(m); return m; };
   const LU = { 1: 0x86a878, 2: 0xa0c688, 3: 0xb9cd93, 4: 0xb8b0bb, 5: 0xc7bb9e };
   satFade.push(addFlat(flatPolys(DATA.lu.map(([k, f]) => ({ f, k })), 0, (i) => LU[i.k]), 1, 0.05));
   const WT = { 0: 0x8fb08f, 1: 0x4f8fb5, 2: 0xbccbd0 };
   satFade.push(addFlat(flatPolys(DATA.w.filter((w) => w[0] !== 1).map(([k, f]) => ({ f, k })), 0, (i) => WT[i.k]), 2, 0.1));
-  addFlat(flatPolys(DATA.w.filter((w) => w[0] === 1).map(([k, f]) => ({ f, k })), 0, (i) => WT[i.k]), 2, 0.1);
-  addFlat(flatPolys(DATA.sea.map((f) => ({ f, k: 0 })), 0, () => 0x3f82ad), 2, 0.12);
+  addFlat(flatPolys(DATA.w.filter((w) => w[0] === 1).map(([k, f]) => ({ f, k })), 0, (i) => WT[i.k]), 2, 0.1, waterMat);
+  addFlat(flatPolys(DATA.sea.map((f) => ({ f, k: 0 })), 0, () => 0x3f82ad), 2, 0.12, waterMat);
   const RVW = [70, 25, 9, 600];
-  addFlat(buildLines(DATA.rv.map(([k, f]) => ({ f, k: f.length > 200 ? 3 : k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15);
+  addFlat(buildLines(DATA.rv.map(([k, f]) => ({ f, k: f.length > 200 ? 3 : k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15, waterMat);
 
   setProgress(35, 'Laying railway and roads');
   await tick();
@@ -532,6 +547,7 @@ function loop() {
   updateCamera(dt);
   env.st.focus = mode === 'explore' ? controls.target : camera.position;
   const e = env.update(dt, T);
+  if (waterMat) waterMat.userData.uTime.value = T;
   tLabel.textContent = fmt(env.st.t);
   const Q = QUAL[quality], cp = camera.position;
   for (const l of layers.buildings) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
@@ -549,7 +565,7 @@ function loop() {
   }
 }
 
-window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length }), tagMode: (v) => { tagMode = v; } };
+window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length }), tagMode: (v) => { tagMode = v; } };
 
 load().then(() => {
   $('#loading').classList.add('done');
