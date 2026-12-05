@@ -87,6 +87,7 @@ async function load() {
   await tick();
   makeStreetLights();
   makeTrees();
+  makeRoofProps();
   makeTraffic();
   makeTrains();
   setProgress(88, 'Labels');
@@ -125,6 +126,30 @@ function makeStreetLights() {
 
 // ---------- trees ----------
 let treeMesh = null;
+function makeRoofProps() {
+  const r = rng(77), tanks = [], stairs = [];
+  for (const b of DATA.b) {
+    const [h, , f] = b; const n = f.length / 2; if (n < 3) continue;
+    let cx = 0, cy = 0, a = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; cx += f[i * 2]; cy += f[i * 2 + 1]; a += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    cx /= n; cy /= n; a = Math.abs(a) / 2;
+    if (a < 45 || (b[3] === 4)) continue;
+    const big = a > 200;
+    if (r() < (h > 7 ? 0.7 : 0.35)) tanks.push([cx + (r() - 0.5) * 3, h, -(cy + (r() - 0.5) * 3), big ? 1.3 : 1]);
+    if (h > 9 && r() < 0.8) stairs.push([cx + 2 + r() * 2, h, -(cy - 2 - r() * 2), 1 + (a > 300 ? 0.6 : 0)]);
+  }
+  const cap = isTouch ? 3500 : 9000;
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, cap); };
+  const T = shuffle(tanks), S = shuffle(stairs);
+  const d = new THREE.Object3D(), col = new THREE.Color();
+  const tm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.9, 0.9, 1.5, 10).translate(0, 0.75, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), T.length);
+  T.forEach(([x, y, z, s], i) => { d.position.set(x, y, z); d.scale.set(s, s, s); d.rotation.set(0, 0, 0); d.updateMatrix(); tm.setMatrixAt(i, d.matrix); col.set([0x1d1d20, 0x1c3d6e, 0x2a2a2a, 0xd9d9d4][Math.floor(r() * 4)]); tm.setColorAt(i, col); });
+  const sm = new THREE.InstancedMesh(new THREE.BoxGeometry(3, 2.6, 3).translate(0, 1.3, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), S.length);
+  S.forEach(([x, y, z, s], i) => { d.position.set(x, y, z); d.scale.set(s, 1, s); d.rotation.set(0, r() * 3, 0); d.updateMatrix(); sm.setMatrixAt(i, d.matrix); col.setHSL(0.09, 0.08, 0.55 + r() * 0.2); sm.setColorAt(i, col); });
+  for (const mm of [tm, sm]) { mm.frustumCulled = false; mm.renderOrder = 8; scene.add(mm); }
+  roofProps = [tm, sm];
+}
+let roofProps = [];
 function makeTrees() {
   const list = treePositions(DATA, QUAL.high.trees);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });

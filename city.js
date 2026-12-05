@@ -69,7 +69,12 @@ export function buildBuildings(list, onProgress) {
     }
     // roof
     const r0 = c.pos.length / 3;
-    const roof = base.clone().multiplyScalar(0.8 + rand() * 0.15);
+    let roof = base.clone().multiplyScalar(0.8 + rand() * 0.15);
+    let ar = 0; for (let i = 0; i < m; i++) { const q = contour[(i + 1) % m]; ar += contour[i].x * q.y - q.x * contour[i].y; } ar = Math.abs(ar) / 2;
+    if (h < 7 && ar < 110 && ty !== 4) {
+      const rr = rand();
+      roof = new THREE.Color(rr < 0.34 ? 0x9b4f38 : rr < 0.5 ? 0x3f6ea8 : rr < 0.7 ? 0x8d9296 : rr < 0.85 ? 0xb29a84 : 0x6f7a6a).multiplyScalar(0.85 + rand() * 0.25);
+    } else if (h >= 7) roof = new THREE.Color(0x8f9497).lerp(base, 0.25).multiplyScalar(0.85 + rand() * 0.2);
     for (let i = 0; i < m; i++) { c.pos.push(contour[i].x, h, -contour[i].y); c.nor.push(0, 1, 0); c.col.push(roof.r, roof.g, roof.b); c.lit.push(0); }
     for (const t of tris) {
       const a = contour[t[0]], b = contour[t[1]], d = contour[t[2]];
