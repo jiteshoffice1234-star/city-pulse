@@ -836,7 +836,8 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (!down || mode === 'fly') { down = null; return; }
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t;
   down = null;
-  if (moved > 6 || dt > 500 || !tagMode) return;
+  if (moved > 6 || dt > 500) return;
+  if (!tagMode) { const q = pickPoint(e.clientX, e.clientY); if (q) showBuildingCard(q.x, q.y); return; }
   const p = pickPoint(e.clientX, e.clientY);
   if (!p) return;
   openTagBox(e.clientX, e.clientY, p);
@@ -922,12 +923,38 @@ function runChip(key) {
 }
 document.querySelectorAll('#chips [data-chip]').forEach((b) => (b.onclick = () => runChip(b.dataset.chip)));
 // place info card
+
+function showBuildingCard(x, y) {
+  let hit = null;
+  for (const b of DATA.b) {
+    const f = b[2], n = f.length / 2; let inside = false, mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
+    for (let i = 0; i < n; i++) { const X = f[i * 2], Y = f[i * 2 + 1]; if (X < mnx) mnx = X; if (X > mxx) mxx = X; if (Y < mny) mny = Y; if (Y > mxy) mxy = Y; }
+    if (x < mnx - 1 || x > mxx + 1 || y < mny - 1 || y > mxy + 1) continue;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const xi = f[i * 2], yi = f[i * 2 + 1], xj = f[j * 2], yj = f[j * 2 + 1];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    if (inside) { hit = b; break; }
+  }
+  const cd = $('#card');
+  if (!hit) { cd.hidden = true; return; }
+  const f = hit[2], n = f.length / 2; let a = 0;
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; a += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+  const lat = DATA.origin[0] + y / 110574, lon = DATA.origin[1] + x / (111320 * Math.cos(DATA.origin[0] * Math.PI / 180));
+  $('#cardname').textContent = 'Building';
+  $('#cardkind').style.textTransform = 'none';
+  $('#cardkind').innerHTML = (hit[1] === 1 ? 'Height ' + hit[0].toFixed(1) + ' m (dataset value)' : 'Height ~' + hit[0].toFixed(1) + ' m (estimated, not measured)') +
+    '<br>Footprint ~' + Math.round(Math.abs(a) / 2) + ' m\u00b2<br>' + lat.toFixed(5) + ', ' + lon.toFixed(5) +
+    '<br>Source: OSM / Google Open Buildings / Microsoft via Overture. Many dataset heights are level defaults.';
+  cd.hidden = false;
+}
 function showCard(r) {
   const cd = $('#card'); const c = controls.target;
   const d = Math.hypot(r.x - c.x, r.y + c.z);
-  $('#cardname').textContent = r.n; $('#cardkind').textContent = r.k + ' \u00b7 Bhayander';
+  $('#cardname').textContent = r.n; $('#cardkind').style.textTransform = ''; $('#cardkind').textContent = r.k + ' \u00b7 Bhayander';
   cd.hidden = false;
 }
+window.__bcard = showBuildingCard;
 $('#cardclose').onclick = () => { $('#card').hidden = true; };
 sIn.addEventListener('input', runSearch);
 sIn.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { const b = sOut.querySelector('button'); if (b) b.click(); } });
