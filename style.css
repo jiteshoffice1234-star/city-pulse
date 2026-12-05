@@ -74,3 +74,14 @@ body[data-mode=fly] #compass{bottom:230px}
 #help h2{margin:0 0 10px;font-size:16px}
 #help .keys{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.9;color:#dfe6f0}
 #help .keys b{color:#fff}
+.zbtn{position:fixed;z-index:12;right:16px;width:46px;height:40px;border:1px solid var(--bd);background:rgba(16,20,27,.82);color:#fff;font-size:22px;line-height:1;cursor:pointer;backdrop-filter:blur(8px)}
+#zin{bottom:calc(104px + env(safe-area-inset-bottom));border-radius:12px 12px 0 0}
+#zout{bottom:calc(64px + env(safe-area-inset-bottom));border-radius:0 0 12px 12px;border-top:0}
+#compass{bottom:calc(158px + env(safe-area-inset-bottom))}
+body[data-mode=fly] .zbtn{display:none}
+.nohud .zbtn,.nohud #scalehud{display:none}
+#scalehud{position:fixed;z-index:9;left:10px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:8px;font-size:11px;color:#dfe6f0;text-shadow:0 1px 3px #000;pointer-events:none}
+#scalebar{height:6px;border:2px solid #fff;border-top:0;box-sizing:border-box;min-width:20px}
+@media (max-width:720px){#scalehud{bottom:calc(88px + env(safe-area-inset-bottom))}.zbtn{right:10px}#compass{right:10px}}
+#scalehud{bottom:calc(46px + env(safe-area-inset-bottom))}
+@media (max-width:720px){#scalehud{bottom:calc(128px + env(safe-area-inset-bottom))}#zin{bottom:calc(214px + env(safe-area-inset-bottom))}#zout{bottom:calc(174px + env(safe-area-inset-bottom))}#compass{bottom:calc(264px + env(safe-area-inset-bottom))}#hint{bottom:calc(150px + env(safe-area-inset-bottom));max-width:60vw;font-size:11px}}

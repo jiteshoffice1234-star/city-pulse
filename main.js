@@ -510,12 +510,14 @@ function makeLabels() {
     const el = document.createElement('div'); el.className = 'lbl ' + cls; el.textContent = name; el.style.display = 'none';
     box.appendChild(el); labels.push({ el, name, x, z: -y, maxd, cls, dx, dy, v: new THREE.Vector3() });
   };
+  const ICONS = { station: '🚉', halt: '🚉', hospital: '🏥', pharmacy: '💊', mall: '🛍️', cinema: '🎬', marketplace: '🛒', school: '🏫', college: '🎓', park: '🌳', hotel: '🏨', guest_house: '🏨', hostel: '🏨', bank: '🏦', atm: '🏧', fuel: '⛽', police: '🚓', fire_station: '🚒', gym: '💪', cafe: '☕', temple: '🛕', church: '⛪', mosque: '🕌', place_of_worship: '🛕', worship: '🛕', theme_park: '🎡', historic: '🏛️', artwork: '🎨' };
+  const ic = (k) => (ICONS[k] ? ICONS[k] + ' ' : '');
   for (const [n, k, x, y] of DATA.places) add(n, k === 'suburb' || k === 'village' ? 'place' : 'sub', x, y, k === 'suburb' || k === 'village' ? 14000 : 4200);
   for (const [n, k, x, y] of DATA.pois) {
-    if (k === 'station' || k === 'halt') add(n, 'stn', x, y, 5200);
-    else add(n, 'poi', x, y, k === 'hospital' ? 800 : 1100);
+    if (k === 'station' || k === 'halt') add(ic(k) + n, 'stn', x, y, 5200);
+    else add(ic(k) + n, 'poi', x, y, k === 'hospital' ? 800 : 1100);
   }
-  for (const [n, k, x, y] of (DATA.pois2 || [])) add(n, 'poi2', x, y, k === 'hospital' || k === 'mall' ? 700 : 420);
+  for (const [n, k, x, y] of (DATA.pois2 || [])) add(ic(k) + n, 'poi2', x, y, k === 'hospital' || k === 'mall' ? 700 : 420);
   // street names along the major roads, spaced like Google Maps
   const seen = new Set();
   for (const [n, k, f] of RNAMES) {
@@ -531,6 +533,27 @@ function makeLabels() {
   }
 }
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
+// scale bar + camera altitude readout, like Google Earth's bottom bar
+const _hud = { txt: '' };
+function updateScaleHud() {
+  const d = camera.position.distanceTo(controls.target);
+  const mpp = (2 * d * Math.tan(((camera.fov * Math.PI) / 180) / 2)) / innerHeight;
+  if (mpp <= 0) return;
+  const target = 100 * mpp;
+  const steps = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
+  let best = steps[0];
+  for (const s of steps) if (Math.abs(s - target) < Math.abs(best - target)) best = s;
+  const px = Math.round(best / mpp);
+  const label = best >= 1000 ? best / 1000 + ' km' : best + ' m';
+  const alt = camera.position.y >= 1000 ? (camera.position.y / 1000).toFixed(1) + ' km' : Math.round(camera.position.y) + ' m';
+  const txt = label + '|' + px + '|' + alt;
+  if (txt !== _hud.txt) {
+    _hud.txt = txt;
+    $('#scalebar').style.width = px + 'px';
+    $('#scalelabel').textContent = label;
+    $('#altitude').textContent = 'Camera ' + alt;
+  }
+}
 function updateLabels() {
   const w = innerWidth, h = innerHeight;
   const placed = [];
@@ -708,6 +731,14 @@ function topDown() {
 function resetView() {
   tweenTo(new THREE.Vector3(-200, 0, -1100), new THREE.Vector3(-1600, 1100, -3400), 1.6);
 }
+// zoom +/− buttons, like Google Earth's
+function zoomStep(f) {
+  const off = camera.position.clone().sub(controls.target);
+  off.setLength(Math.max(controls.minDistance, Math.min(controls.maxDistance, off.length() * f)));
+  tweenTo(controls.target, controls.target.clone().add(off), 0.45);
+}
+$('#zin').onclick = () => zoomStep(0.55);
+$('#zout').onclick = () => zoomStep(1.8);
 $('#compass').onclick = () => resetNorth();
 const _cv = new THREE.Vector3(), _cn = new THREE.Vector3(), _cEl = $('#compass');
 function updateCompass() {
@@ -898,6 +929,7 @@ function loop() {
   if (lightPts) { lightPts.material.opacity = Math.min(1, U.night.value * 1.1); lightPts.visible = U.night.value > 0.02; lightPts.geometry.setDrawRange(0, Math.min(Q.lights, lightPts.userData.total)); lightPts.material.size = 22; }
   updateTraffic(dt, U.night.value); updateTrains(dt, U.night.value); updateBoats(T);
   if (frame % 2 === 0) updateLabels();
+  updateScaleHud();
   renderer.render(scene, camera);
   // adaptive quality (first 20 s and then occasionally)
   fpsAcc += dt; fpsN++;
