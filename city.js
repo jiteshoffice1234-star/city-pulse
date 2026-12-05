@@ -82,6 +82,30 @@ export function buildBuildings(list, onProgress) {
       const cr = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x);
       if (cr > 0) c.idx.push(r0 + t[0], r0 + t[1], r0 + t[2]); else c.idx.push(r0 + t[0], r0 + t[2], r0 + t[1]);
     }
+    // cheap parapet: flat rim strip at h+0.7 around the footprint, plus an outer face on bigger roofs
+    if (h <= 14 && ar >= 55 && ty !== 4) {
+      const ph = h + 0.7, pout = 0.18, inn = 0.4;
+      const pcol = base.clone().multiplyScalar(shade * 0.8);
+      for (let i = 0; i < m; i++) {
+        const p = contour[i], q = contour[(i + 1) % m];
+        const dx = q.x - p.x, dy = q.y - p.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 0.05) continue;
+        const ox = dy / len, oy = dx / len;
+        const v0 = c.pos.length / 3;
+        c.pos.push(p.x + ox * pout, ph, -(p.y + oy * pout), q.x + ox * pout, ph, -(q.y + oy * pout), q.x - ox * inn, ph, -(q.y - oy * inn), p.x - ox * inn, ph, -(p.y - oy * inn));
+        for (let k = 0; k < 4; k++) { c.nor.push(0, 1, 0); c.col.push(pcol.r, pcol.g, pcol.b); c.lit.push(0); }
+        const ux = q.x - p.x, uy = q.y - p.y, wx = q.x - ox * inn - (p.x + ox * pout), wy = q.y - oy * inn - (p.y + oy * pout);
+        const cr2 = ux * wy - uy * wx;
+        if (cr2 > 0) c.idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); else c.idx.push(v0, v0 + 2, v0 + 1, v0, v0 + 3, v0 + 2);
+        if (ar >= 180) {
+          const v1 = c.pos.length / 3;
+          c.pos.push(p.x + ox * pout, h, -(p.y + oy * pout), q.x + ox * pout, h, -(q.y + oy * pout), q.x + ox * pout, ph, -(q.y + oy * pout), p.x + ox * pout, ph, -(p.y + oy * pout));
+          for (let k = 0; k < 4; k++) { c.nor.push(ox, 0, oy); c.col.push(pcol.r, pcol.g, pcol.b); c.lit.push(0); }
+          c.idx.push(v1, v1 + 1, v1 + 3, v1 + 1, v1 + 2, v1 + 3);
+        }
+      }
+    }
   }
   const out = [];
   for (const c of chunks.values()) {
@@ -112,8 +136,16 @@ export function makeBuildingMaterial(U) {
       float fx = fract(along / 3.2);
       float fy = fract(vWp.y / 3.3);
       float win = wall * step(0.2, fx) * step(fx, 0.75) * step(0.3, fy) * step(fy, 0.8) * step(3.0, vWp.y);
-      diffuseColor.rgb *= mix(1.0, 0.58, win * (1.0 - uNight));
-      diffuseColor.rgb *= mix(1.0, mix(0.58, 1.0, smoothstep(0.0, 7.0, vWp.y)), wall);`)
+      vec2 wid = vec2(floor(along / 3.2), floor(vWp.y / 3.3));
+      float wh = fract(sin(dot(wid + floor(vWp.xz / 40.0), vec2(12.9898, 78.78))) * 43758.5453);
+      vec3 glass = mix(vec3(0.16, 0.17, 0.19), vec3(0.35, 0.45, 0.58), step(0.55, wh));
+      glass *= 0.85 + 0.3 * fract(wh * 7.31);
+      diffuseColor.rgb = mix(diffuseColor.rgb, glass, win * (1.0 - uNight));
+      diffuseColor.rgb *= mix(1.0, mix(0.58, 1.0, smoothstep(0.0, 7.0, vWp.y)), wall);
+      float roofM = step(0.5, vNn.y);
+      float rn = fract(sin(dot(floor(vWp.xz * 1.7), vec2(12.9898, 78.78))) * 43758.5453);
+      float rn2 = fract(sin(dot(floor(vWp.xz * 0.31), vec2(26.651, 14.113))) * 24634.6345);
+      diffuseColor.rgb *= mix(1.0, 0.84 + 0.1 * rn + 0.12 * rn2, roofM);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance += vec3(1.0, 0.76, 0.42) * win * vLit * uNight * 1.15;`);
   };
