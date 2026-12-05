@@ -180,7 +180,7 @@ async function load() {
   function applyDetail() {
     const on = detChk.checked && !realChk.checked;
     if (kitMeshes) { for (const k of ['A', 'So', 'Di']) kitMeshes[k].visible = on; const [tm, sm] = roofProps; tm.geometry = on ? kitMeshes.geo.tank : origGeo.tm; sm.geometry = on ? kitMeshes.geo.stair : origGeo.sm; tm.material = on ? kitMeshes.vc : origGeo.tmm; sm.material = on ? kitMeshes.vc : origGeo.smm; }
-    const u = layerRefs.groundMat.userData.sat; if (u.uAtlas.value) u.uDetail.value = detChk.checked ? 1 : 0;
+    const u = layerRefs.groundMat.userData.sat; if (u.uAtlas.value) u.uDetail.value = on ? 1 : 0;
     try { localStorage.setItem('cp_detail', detChk.checked ? '1' : '0'); } catch (e) {}
   }
   async function loadDetail() {
@@ -200,6 +200,8 @@ async function load() {
     applyDetail();
   }
   detChk.onchange = () => { if (detChk.checked) { realChk.checked = false; applyReal(); loadDetail(); } applyDetail(); };
+  // Detail look is on by default (stored choice wins), so it shows after a reload and on first visit
+  { let st = null; try { st = localStorage.getItem('cp_detail'); } catch (e) {} if (st !== '0') { detChk.checked = true; realChk.checked = false; applyReal(); loadDetail(); } }
   window.__detail = { toggle: (on) => { detChk.checked = on; detChk.onchange(); } };
   window.__synth = synth;
   setProgress(88, 'Labels');
