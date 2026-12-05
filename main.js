@@ -142,13 +142,14 @@ function makeStreetLights() {
 // ---------- trees ----------
 let treeMesh = null;
 function makeRoofProps() {
-  const r = rng(77), tanks = [], stairs = [];
+  const r = rng(77), tanks = [], stairs = [], spires = [];
   for (const b of DATA.b) {
     const [h, , f] = b; const n = f.length / 2; if (n < 3) continue;
     let cx = 0, cy = 0, a = 0;
     for (let i = 0; i < n; i++) { const j = (i + 1) % n; cx += f[i * 2]; cy += f[i * 2 + 1]; a += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
     cx /= n; cy /= n; a = Math.abs(a) / 2;
-    if (a < 45 || (b[3] === 4)) continue;
+    if (b[3] === 4) { if (a >= 45) spires.push([cx, h, -cy, Math.min(2.2, 0.85 + a / 500)]); continue; }
+    if (a < 45) continue;
     const big = a > 200;
     if (r() < (h > 7 ? 0.7 : 0.35)) tanks.push([cx + (r() - 0.5) * 3, h, -(cy + (r() - 0.5) * 3), big ? 1.3 : 1]);
     if (h > 9 && r() < 0.8) stairs.push([cx + 2 + r() * 2, h, -(cy - 2 - r() * 2), 1 + (a > 300 ? 0.6 : 0)]);
@@ -161,8 +162,10 @@ function makeRoofProps() {
   T.forEach(([x, y, z, s], i) => { d.position.set(x, y, z); d.scale.set(s, s, s); d.rotation.set(0, 0, 0); d.updateMatrix(); tm.setMatrixAt(i, d.matrix); col.set([0x1d1d20, 0x1c3d6e, 0x2a2a2a, 0xd9d9d4][Math.floor(r() * 4)]); tm.setColorAt(i, col); });
   const sm = new THREE.InstancedMesh(new THREE.BoxGeometry(3, 2.6, 3).translate(0, 1.3, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), S.length);
   S.forEach(([x, y, z, s], i) => { d.position.set(x, y, z); d.scale.set(s, 1, s); d.rotation.set(0, r() * 3, 0); d.updateMatrix(); sm.setMatrixAt(i, d.matrix); col.setHSL(0.09, 0.08, 0.55 + r() * 0.2); sm.setColorAt(i, col); });
-  for (const mm of [tm, sm]) { mm.frustumCulled = false; mm.renderOrder = 8; scene.add(mm); }
-  roofProps = [tm, sm];
+  const rm = new THREE.InstancedMesh(new THREE.ConeGeometry(1.5, 3.4, 8).translate(0, 1.7, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), spires.length);
+  spires.forEach(([x, y, z, s], i) => { d.position.set(x, y, z); d.scale.set(s, s, s); d.rotation.set(0, r() * 3, 0); d.updateMatrix(); rm.setMatrixAt(i, d.matrix); col.set([0xc65a1e, 0xd9a441, 0x9c3232][Math.floor(r() * 3)]); rm.setColorAt(i, col); });
+  for (const mm of [tm, sm, rm]) { mm.frustumCulled = false; mm.renderOrder = 8; scene.add(mm); }
+  roofProps = [tm, sm, rm];
 }
 let roofProps = [];
 function makeTrees() {
