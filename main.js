@@ -134,8 +134,8 @@ async function load() {
   addFlat(flatPolys(DATA.sea.map((f) => ({ f, k: 0 })), 0, () => 0x3f82ad), 2, 0.12, waterMat);
   const RVW = [70, 25, 9, 600];
   addFlat(buildLines(DATA.rv.filter(([k]) => k !== 0).map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15, waterMat);
-  // wide-river centre lines: the satellite already shows the real creek, so these only appear in Map/Terrain modes
-  satFade.push(addFlat(buildLines(DATA.rv.filter(([k]) => k === 0).map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15, waterMat));
+  // main creek in Map/Terrain modes: water mask classified from the Sentinel-2 imagery (smooth, grey-brown, large connected area)
+  new THREE.TextureLoader().load('./creek.png', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
 
   setProgress(35, 'Laying railway and roads');
   await tick();

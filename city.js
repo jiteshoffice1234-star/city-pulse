@@ -390,7 +390,7 @@ export function sampleAt(path, s, out) {
 // ground with large-scale tint variation so the plain land does not look like a flat sheet
 export function makeGroundMaterial() {
   const mat = new THREE.MeshLambertMaterial({ color: 0xc9c2a6, depthWrite: false });
-  mat.userData.sat = { uSat: { value: null }, uTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uOrg: { value: new THREE.Vector2(72.855, 19.295) }, uK: { value: new THREE.Vector2(105000, 110574) }, uOn: { value: 0 }, uTer: { value: 0 }, uAO: { value: null }, uAOBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uAOOn: { value: 0 } };
+  mat.userData.sat = { uSat: { value: null }, uTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uOrg: { value: new THREE.Vector2(72.855, 19.295) }, uK: { value: new THREE.Vector2(105000, 110574) }, uOn: { value: 0 }, uTer: { value: 0 }, uAO: { value: null }, uAOBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uAOOn: { value: 0 }, uCreek: { value: null }, uCreekTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uCreekOn: { value: 0 } };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, mat.userData.sat);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGp = position;');
@@ -398,6 +398,7 @@ export function makeGroundMaterial() {
       varying vec3 vGp;
       uniform sampler2D uSat; uniform vec4 uTile; uniform vec2 uOrg; uniform vec2 uK; uniform float uOn; uniform float uTer;
       uniform sampler2D uAO; uniform vec4 uAOBox; uniform float uAOOn;
+      uniform sampler2D uCreek; uniform vec4 uCreekTile; uniform float uCreekOn;
       float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
         return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }`)
@@ -426,6 +427,17 @@ export function makeGroundMaterial() {
           float g = dot(s, vec3(0.3, 0.59, 0.11)); s = mix(vec3(g), s, 1.25);
           float edge = smoothstep(0.0, 0.03, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
           diffuseColor.rgb = mix(diffuseColor.rgb, clamp(s, 0.0, 1.0) * (0.9 + 0.2 * n), 0.85 * edge);
+        }
+      }
+      if (uCreekOn > 0.5 && uOn < 0.5) {
+        float clon = uOrg.x + vGp.x / uK.x; float clat = uOrg.y - vGp.z / uK.y;
+        float ctx = (clon + 180.0) / 360.0 * 16384.0;
+        float cty = (1.0 - log(tan(radians(clat)) + 1.0 / cos(radians(clat))) / 3.14159265) * 0.5 * 16384.0;
+        vec2 cuv = vec2((ctx - uCreekTile.x) / uCreekTile.z, 1.0 - (cty - uCreekTile.y) / uCreekTile.w);
+        if (cuv.x > 0.0 && cuv.x < 1.0 && cuv.y > 0.0 && cuv.y < 1.0) {
+          float cm = smoothstep(0.35, 0.65, texture2D(uCreek, cuv).r);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.31, 0.56, 0.71), cm);
+          aoShade = mix(aoShade, 1.0, cm);
         }
       }
       diffuseColor.rgb *= aoShade;`);

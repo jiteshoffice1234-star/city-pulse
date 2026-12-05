@@ -75,3 +75,6 @@ Branches: `main` is live. `dev` is for development. `backup-v3.3` is a rollback 
 
 - Map data: © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright). Please keep this credit if you reuse `city.json`.
 - Code in this repo: MIT, see `LICENSE`.
+
+## Main creek (Map and Terrain modes)
+The wide Vasai/Ulhas creek is drawn from a water mask classified from the 2016 Sentinel-2 imagery (EOxCloudless, CC BY 4.0): smooth grey-brown surface, large connected area. It is a tide-dependent snapshot, not a surveyed shoreline. Satellite mode shows the imagery itself. Trees were not added: OSM has no tree nodes here and a vegetation mask from 10 m RGB imagery was too unreliable to place trees.
