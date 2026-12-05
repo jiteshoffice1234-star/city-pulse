@@ -4,6 +4,8 @@ A live, Google Earth-style 3D digital twin of **Bhayander East and West** (Mira-
 
 **Live site:** https://jiteshoffice1234-star.github.io/city-pulse/
 **Accuracy report:** [ACCURACY.md](ACCURACY.md)
+**Datasets and options considered:** [DATASETS.md](DATASETS.md)  
+**Real data only** switch (Settings, on by default) hides simulated extras.
 
 ## What you can do
 
