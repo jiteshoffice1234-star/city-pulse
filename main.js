@@ -38,7 +38,7 @@ controls.screenSpacePanning = false;
 
 let mode = 'init';
 const layers = { buildings: [], roads: [] };
-let DATA = null, labels = [], tagMeshes = new THREE.Group(), tags = [], waterMat = null;
+let DATA = null, RNAMES = [], labels = [], tagMeshes = new THREE.Group(), tags = [], waterMat = null;
 scene.add(tagMeshes);
 const buildingMeshes = [];
 
@@ -50,6 +50,7 @@ async function load() {
   setProgress(3, 'Downloading map data');
   const res = await fetch('./city.json');
   DATA = await res.json();
+  try { RNAMES = await (await fetch('./data/roadnames.json')).json(); } catch (e) { RNAMES = []; }
   setProgress(20, 'Building ground and water');
   await tick();
 
@@ -370,6 +371,19 @@ function makeLabels() {
     else add(n, 'poi', x, y, k === 'hospital' ? 800 : 1100);
   }
   for (const [n, k, x, y] of (DATA.pois2 || [])) add(n, 'poi2', x, y, k === 'hospital' || k === 'mall' ? 700 : 420);
+  // street names along the major roads, spaced like Google Maps
+  const seen = new Set();
+  for (const [n, k, f] of RNAMES) {
+    if (seen.has(n)) continue;
+    let best = null;
+    for (const [n2, k2, f2] of RNAMES) if (n2 === n && (!best || f2.length > best.length)) best = f2;
+    if (!best || best.length < 8) continue;
+    seen.add(n);
+    const p = makePath(best);
+    if (p.len < 150) continue;
+    const maxd = k <= 1 ? 5200 : k === 2 ? 3600 : 2400;
+    for (let s = 275; s < p.len; s += 550) { const o = {}; sampleAt(p, s, o); add(n, 'road r' + k, o.x, o.y, maxd); }
+  }
 }
 const _v = new THREE.Vector3();
 function updateLabels() {
