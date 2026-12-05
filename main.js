@@ -1,8 +1,8 @@
 import * as THREE from './three.module.js';
 import { OrbitControls } from './OrbitControls.js';
-import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js';
-import { createEnv, WEATHER } from './env.js';
-import { openGlobe, globeOpen } from './globe.js';
+import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.6';
+import { createEnv, WEATHER } from './env.js?v=4.6';
+import { openGlobe, globeOpen } from './globe.js?v=4.6';
 
 const $ = (s) => document.querySelector(s);
 const errors = [];
@@ -135,7 +135,7 @@ async function load() {
   const RVW = [70, 25, 9, 600];
   addFlat(buildLines(DATA.rv.filter(([k]) => k !== 0).map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15, waterMat);
   // main creek in Map/Terrain modes: water mask classified from the Sentinel-2 imagery (smooth, grey-brown, large connected area)
-  new THREE.TextureLoader().load('./creek.png', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
+  new THREE.TextureLoader().load('./creek.png?v=4.6', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
 
   setProgress(35, 'Laying railway and roads');
   await tick();
@@ -175,6 +175,9 @@ async function load() {
   realChk.onchange = () => { applyReal(); applyDetail(); }; applyReal();
   // Detail look: opt-in, stylized. Facade tiles and roof kit were modelled and rendered in Blender (see /blender), not measured.
   const detChk = $('#detail');
+  const BUILD = '4.6'; let dStat = 'off';
+  const showBuild = () => { const e = document.getElementById('build'); if (e) e.textContent = 'Build ' + BUILD + ' \u00b7 Detail ' + dStat; const s = document.getElementById('detailstat'); if (s) s.textContent = 'Build ' + BUILD + '. Detail status: ' + dStat + '.'; };
+  showBuild();
   let kitMeshes = null, kitLoading = false;
   const origGeo = {};
   function applyDetail() {
@@ -182,13 +185,14 @@ async function load() {
     if (kitMeshes) { for (const k of ['A', 'So', 'Di']) kitMeshes[k].visible = on; const [tm, sm] = roofProps; tm.geometry = on ? kitMeshes.geo.tank : origGeo.tm; sm.geometry = on ? kitMeshes.geo.stair : origGeo.sm; tm.material = on ? kitMeshes.vc : origGeo.tmm; sm.material = on ? kitMeshes.vc : origGeo.smm; }
     const u = layerRefs.groundMat.userData.sat; if (u.uAtlas.value) u.uDetail.value = on ? 1 : 0;
     try { localStorage.setItem('cp_detail', detChk.checked ? '1' : '0'); } catch (e) {}
+    dStat = !detChk.checked ? 'off' : realChk.checked ? 'off (Real data only is on)' : (u.uAtlas.value && kitMeshes) ? 'on' : (u.uAtlas.value ? 'on, roof kit missing' : (kitLoading ? 'loading' : 'failed to load')); showBuild();
   }
   async function loadDetail() {
-    if (kitLoading || kitMeshes) return; kitLoading = true;
+    if (kitLoading || kitMeshes) return; kitLoading = true; dStat = 'loading'; showBuild();
     const u = layerRefs.groundMat.userData.sat;
-    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
+    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png?v=4.6', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
     try {
-      const kit = await (await fetch('./roofkit.json')).json();
+      const kit = await (await fetch('./roofkit.json?v=4.6')).json();
       const geo = {};
       for (const [n, d] of Object.entries(kit)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(d.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(d.c, 3)); g.setIndex(d.i); g.computeBoundingSphere(); geo[n] = g; }
       const vc = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -197,7 +201,7 @@ async function load() {
       const mk = (name, list) => { const im = new THREE.InstancedMesh(geo[name], vc, Math.max(1, list.length)); im.count = list.length; list.forEach(([x, y, z], i) => { d.position.set(x, y, z); d.scale.set(1, 1, 1); d.rotation.set(0, Math.floor(rr() * 4) * Math.PI / 2, 0); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }); im.frustumCulled = false; im.renderOrder = 8; im.visible = false; scene.add(im); synth.push(im); return im; };
       kitMeshes = { geo, vc, A: mk('ac', roofLists.A), So: mk('solar', roofLists.So), Di: mk('dish', roofLists.Di) };
     } catch (e) { console.warn('detail kit failed', e); }
-    applyDetail();
+    kitLoading = false; applyDetail();
   }
   detChk.onchange = () => { if (detChk.checked) { realChk.checked = false; applyReal(); loadDetail(); } applyDetail(); };
   // Detail look is on by default (stored choice wins), so it shows after a reload and on first visit

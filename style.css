@@ -104,3 +104,8 @@ body[data-mode=fly] .zbtn{display:none}
 #earthbtn{right:auto;left:12px;bottom:calc(110px + env(safe-area-inset-bottom));border-radius:12px;width:44px}
 @media (max-width:720px){#earthbtn{left:10px;bottom:calc(172px + env(safe-area-inset-bottom))}}
 body[data-mode=fly] #earthbtn{display:none}
+
+/* v4.6 phone layout: stack left buttons, keep hint and scale text apart */
+#scalehud span{white-space:nowrap}
+@media (max-width:720px){#scalehud{font-size:10px;gap:6px}#earthbtn{bottom:calc(210px + env(safe-area-inset-bottom))}#hint{bottom:calc(270px + env(safe-area-inset-bottom));max-width:56vw}}
+@media (max-width:420px){#coords{display:none}}
