@@ -36,4 +36,6 @@ A live 3D map of **Bhayander East and West** (Mira-Bhayander, Maharashtra) that 
 
 ## Data completeness
 
-Measured against Overture Maps (OpenStreetMap plus Google Open Buildings and Microsoft ML footprints) inside the map window: about 98% of reference building footprints are drawn (31,215 of 31,885) and about 94% of road length. About half of the buildings have a real height or floor count; the rest are estimated from nearby buildings. Building footprints from Google and Microsoft are machine-learning derived. Google Open Buildings and Microsoft footprints are licensed ODbL / CC BY 4.0 via Overture Maps.
+Measured against Overture Maps (OpenStreetMap plus Google Open Buildings and Microsoft ML footprints) inside the map window: about 98% of reference building footprints are drawn (31,215 of 31,885) and about 94% of road length. Footprints from Google and Microsoft are machine-learning derived (ODbL / CC BY 4.0, via Overture Maps).
+
+Heights are the weak part. OpenStreetMap has height tags on about 15,000 buildings here, but most are 1 to 3.5 m values that look like placeholders. Only about 2,505 buildings (8%) carry a plausible height (6 m or more, or a storey count). All other heights are estimated from the median of nearby tagged buildings, so treat building heights as indicative, not surveyed. I tested the Google Open Buildings 2.5D Temporal height raster (Sentinel-2, 4 m) against the tagged heights and it did not beat the neighbour estimate, so it is not used.
