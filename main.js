@@ -739,6 +739,12 @@ function updateScaleHud() {
     $('#scalelabel').textContent = label;
     $('#altitude').textContent = 'Camera ' + alt;
   }
+  if (DATA) {
+    const la0 = DATA.origin[0], lo0 = DATA.origin[1];
+    const lat = la0 + (-controls.target.z) / 110574, lon = lo0 + controls.target.x / (111320 * Math.cos((la0 * Math.PI) / 180));
+    const ct = lat.toFixed(5) + ', ' + lon.toFixed(5);
+    if (ct !== _hud.ct) { _hud.ct = ct; $('#coords').textContent = ct; }
+  }
 }
 function updateLabels() {
   const w = innerWidth, h = innerHeight;
