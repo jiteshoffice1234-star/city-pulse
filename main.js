@@ -103,6 +103,7 @@ async function load() {
   makeStreetLights();
   makeTrees();
   makeRoofProps();
+  makeStations();
   makeTraffic();
   makeTrains();
   setProgress(88, 'Labels');
@@ -168,6 +169,48 @@ function makeRoofProps() {
   roofProps = [tm, sm, rm];
 }
 let roofProps = [];
+
+// ---------- station landmarks (railway stations as platform + blue canopy) ----------
+function makeStations() {
+  const names = ['Bhayandar', 'Mira Road', 'Mira Road Station East'];
+  const spots = DATA.pois.filter((p) => names.includes(p[0]) && p[1] === 'station');
+  const platMat = new THREE.MeshLambertMaterial({ color: 0xaaa69a });
+  const roofMat = new THREE.MeshLambertMaterial({ color: 0x2e5fa3 });
+  const colMat = new THREE.MeshLambertMaterial({ color: 0x8f8b80 });
+  const g = new THREE.Group();
+  for (const [, , sx, sy] of spots) {
+    let best = null;
+    for (const [, , f] of DATA.rail) {
+      for (let i = 0; i < f.length / 2 - 1; i++) {
+        const x0 = f[2 * i], y0 = f[2 * i + 1], x1 = f[2 * i + 2], y1 = f[2 * i + 3];
+        const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy;
+        if (!L2) continue;
+        let t = ((sx - x0) * dx + (sy - y0) * dy) / L2;
+        t = Math.max(0, Math.min(1, t));
+        const px = x0 + t * dx, py = y0 + t * dy, d2 = (sx - px) ** 2 + (sy - py) ** 2;
+        if (!best || d2 < best.d2) best = { d2, px, py, ang: Math.atan2(dy, dx) };
+      }
+    }
+    if (!best || best.d2 > 40000) continue;
+    let nx = -Math.sin(best.ang), ny = Math.cos(best.ang);
+    const side = Math.sign((sx - best.px) * nx + (sy - best.py) * ny) || 1;
+    nx *= side; ny *= side;
+    const cxp = best.px + nx * 14, cyp = best.py + ny * 14;
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(200, 1.4, 16), platMat);
+    plat.position.set(cxp, 0.7, -cyp); plat.rotation.y = best.ang; plat.receiveShadow = true;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(190, 0.7, 15), roofMat);
+    roof.position.set(cxp, 7.4, -cyp); roof.rotation.y = best.ang; roof.castShadow = true;
+    g.add(plat, roof);
+    for (let s = -88; s <= 88; s += 22) {
+      const cm = new THREE.Mesh(new THREE.BoxGeometry(0.8, 7, 0.8), colMat);
+      cm.position.set(best.px + nx * 14 + Math.cos(best.ang) * s, 3.7, -(best.py + ny * 14 + Math.sin(best.ang) * s));
+      cm.castShadow = true;
+      g.add(cm);
+    }
+  }
+  scene.add(g);
+}
+
 function makeTrees() {
   const list = treePositions(DATA, QUAL.high.trees);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });

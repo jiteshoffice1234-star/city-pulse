@@ -112,8 +112,8 @@ export function makeBuildingMaterial(U) {
       float fx = fract(along / 3.2);
       float fy = fract(vWp.y / 3.3);
       float win = wall * step(0.2, fx) * step(fx, 0.75) * step(0.3, fy) * step(fy, 0.8) * step(3.0, vWp.y);
-      diffuseColor.rgb *= mix(1.0, 0.72, win * (1.0 - uNight));
-      diffuseColor.rgb *= mix(1.0, mix(0.62, 1.0, smoothstep(0.0, 9.0, vWp.y)), wall);`)
+      diffuseColor.rgb *= mix(1.0, 0.58, win * (1.0 - uNight));
+      diffuseColor.rgb *= mix(1.0, mix(0.58, 1.0, smoothstep(0.0, 7.0, vWp.y)), wall);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance += vec3(1.0, 0.76, 0.42) * win * vLit * uNight * 1.15;`);
   };
