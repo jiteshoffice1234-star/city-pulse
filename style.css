@@ -100,3 +100,7 @@ body[data-mode=fly] .zbtn{display:none}
 #layerbtn{position:fixed;z-index:12;left:10px;bottom:calc(74px + env(safe-area-inset-bottom));border:1px solid var(--bd);background:rgba(16,20,27,.85);color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;cursor:pointer;backdrop-filter:blur(8px)}
 .nohud #layerbtn{display:none}
 @media (max-width:720px){#layerbtn{bottom:calc(158px + env(safe-area-inset-bottom))}}
+
+#earthbtn{right:auto;left:12px;bottom:calc(110px + env(safe-area-inset-bottom));border-radius:12px;width:44px}
+@media (max-width:720px){#earthbtn{left:10px;bottom:calc(172px + env(safe-area-inset-bottom))}}
+body[data-mode=fly] #earthbtn{display:none}

@@ -2,6 +2,7 @@ import * as THREE from './three.module.js';
 import { OrbitControls } from './OrbitControls.js';
 import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js';
 import { createEnv, WEATHER } from './env.js';
+import { openGlobe, globeOpen } from './globe.js';
 
 const $ = (s) => document.querySelector(s);
 const errors = [];
@@ -105,7 +106,7 @@ async function load() {
   const groundMat = makeGroundMaterial();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2), groundMat);
   const satFade = []; layerRefs = { groundMat, satFade };
-  loadSatellite(groundMat, DATA.origin, DATA.win, [111320 * Math.cos((DATA.origin[0] * Math.PI) / 180), 110574], () => { for (const mm of satFade) { mm.material.transparent = true; mm.material.opacity = 0.32; mm.material.needsUpdate = true; } });
+  loadSatellite(groundMat, DATA.origin, DATA.win, [111320 * Math.cos((DATA.origin[0] * Math.PI) / 180), 110574], () => { satFade.forEach((mm, ix) => { mm.material.transparent = true; mm.material.opacity = ix === 1 ? 0 : 0.32; mm.visible = ix !== 1; mm.material.needsUpdate = true; }); });
   ground.receiveShadow = true;
   ground.renderOrder = -1; ground.position.y = 0; scene.add(ground);
   makeTerrain(groundMat);
@@ -132,7 +133,7 @@ async function load() {
   addFlat(flatPolys(DATA.w.filter((w) => w[0] === 1).map(([k, f]) => ({ f, k })), 0, (i) => WT[i.k]), 2, 0.1, waterMat);
   addFlat(flatPolys(DATA.sea.map((f) => ({ f, k: 0 })), 0, () => 0x3f82ad), 2, 0.12, waterMat);
   const RVW = [70, 25, 9, 600];
-  addFlat(buildLines(DATA.rv.map(([k, f]) => ({ f, k: f.length > 200 ? 3 : k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15, waterMat);
+  addFlat(buildLines(DATA.rv.map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15, waterMat);
 
   setProgress(35, 'Laying railway and roads');
   await tick();
@@ -175,6 +176,7 @@ async function load() {
   loadTags();
   buildSearchIndex();
   setProgress(100, 'Ready');
+  if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => openGlobe({ auto: true }), 400);
 }
 
 // ---------- street lights ----------
@@ -884,7 +886,7 @@ $('#layerbtn').onclick = () => {
   const u = layerRefs.groundMat.userData.sat;
   u.uOn.value = satOn && u.uSat.value ? 1 : 0;
   u.uTer.value = terOn ? 1 : 0;
-  for (const mm of layerRefs.satFade) { mm.material.transparent = true; mm.material.opacity = satOn ? 0.32 : 1; mm.material.needsUpdate = true; }
+  layerRefs.satFade.forEach((mm, ix) => { mm.material.transparent = true; mm.material.opacity = satOn ? (ix === 1 ? 0 : 0.32) : 1; mm.visible = !(satOn && ix === 1); mm.material.needsUpdate = true; });
   $('#layerbtn').textContent = ['Map', 'Terrain', 'Satellite'][layerMode];
   toast(['Satellite ground', 'Clean map style', 'Terrain elevation tint'][layerMode]);
 };
@@ -1001,7 +1003,8 @@ function zoomStep(f) {
   tweenTo(controls.target, controls.target.clone().add(off), 0.45);
 }
 $('#zin').onclick = () => zoomStep(0.55);
-$('#zout').onclick = () => zoomStep(1.8);
+$('#zout').onclick = () => { if (camera.position.distanceTo(controls.target) > controls.maxDistance * 0.9) openGlobe({}); else zoomStep(1.8); };
+{ const gb = document.createElement('button'); gb.className = 'zbtn'; gb.id = 'earthbtn'; gb.title = 'See the whole planet'; gb.setAttribute('aria-label', 'See the whole planet'); gb.textContent = '\u{1F30D}'; gb.onclick = () => openGlobe({}); document.body.appendChild(gb); window.__globe = openGlobe; }
 $('#compass').onclick = () => resetNorth();
 const _cv = new THREE.Vector3(), _cn = new THREE.Vector3(), _cEl = $('#compass');
 function updateCompass() {
