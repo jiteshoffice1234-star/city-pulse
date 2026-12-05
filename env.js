@@ -55,12 +55,12 @@ export function createEnv(scene, camera, U) {
   // clouds
   const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 128; const cx = cvs.getContext('2d');
   const cr = rng(31);
-  for (let i = 0; i < 26; i++) { const x = 40 + cr() * 176, y = 34 + cr() * 60, rr = 22 + cr() * 30; const g = cx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = g; cx.fillRect(0, 0, 256, 128); }
+  for (let i = 0; i < 30; i++) { const x = 30 + cr() * 196, y = 30 + cr() * 68, rr = 26 + cr() * 34; const g = cx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, 'rgba(255,255,255,0.34)'); g.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = g; cx.fillRect(0, 0, 256, 128); }
   const cloudTex = new THREE.CanvasTexture(cvs);
   const clouds = [];
-  for (let i = 0; i < 22; i++) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true, depthWrite: false, fog: false, opacity: 0.9 }));
-    const s = 2200 + cr() * 2600; sp.scale.set(s, s * 0.42, 1); sp.renderOrder = -5;
+  for (let i = 0; i < 14; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true, depthWrite: false, fog: false, opacity: 0.55 }));
+    const s = 3000 + cr() * 3400; sp.scale.set(s, s * 0.34, 1); sp.renderOrder = -5;
     sp.userData = { ox: (cr() - 0.5) * 24000, oz: (cr() - 0.5) * 24000, y: 1700 + cr() * 1300, sp: 6 + cr() * 8 };
     scene.add(sp); clouds.push(sp);
   }
@@ -155,7 +155,7 @@ export function createEnv(scene, camera, U) {
       const wx = ((u.ox - camera.position.x + 12000) % 24000 + 24000) % 24000 - 12000;
       const wz = ((u.oz - camera.position.z + 12000) % 24000 + 24000) % 24000 - 12000;
       c.position.set(camera.position.x + wx, u.y * (1 - W.grey * 0.35), camera.position.z + wz);
-      c.material.color.copy(cloudTint); c.material.opacity = (0.55 + 0.4 * W.grey) * (1 - 0.35 * U.night.value);
+      c.material.color.copy(cloudTint); c.material.opacity = (0.34 + 0.52 * W.grey) * (1 - 0.35 * U.night.value);
     }
     return { el, sunDir, wet: st.wet };
   }
