@@ -1,11 +1,16 @@
 import * as THREE from './three.module.js';
-import { createLivingCity } from './living_city.js?v=4.9';
+import { createLivingCity } from './living_city.js?v=4.10';
 import { GLTFLoader } from './GLTFLoader.js';
 import { OrbitControls } from './OrbitControls.js';
-import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.9';
-import { createEnv, WEATHER } from './env.js?v=4.9';
-import { openGlobe, globeOpen } from './globe.js?v=4.9';
-import { setOrigin as geoSetOrigin, scale as geoScale, toLatLon as geoToLatLon, toXY as geoToXY } from './geo.js?v=4.9';
+import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.10';
+import { createEnv, WEATHER } from './env.js?v=4.10';
+import { openGlobe, globeOpen } from './globe.js?v=4.10';
+import { setOrigin as geoSetOrigin, scale as geoScale, toLatLon as geoToLatLon, toXY as geoToXY } from './geo.js?v=4.10';
+import { EffectComposer } from './post/postprocessing/EffectComposer.js';
+import { RenderPass } from './post/postprocessing/RenderPass.js';
+import { ShaderPass } from './post/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from './post/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from './post/postprocessing/OutputPass.js';
 
 const $ = (s) => document.querySelector(s);
 const errors = [];
@@ -26,6 +31,35 @@ const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, powerPreference:
 renderer.setPixelRatio(QUAL[quality].pr);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.22;
+
+// ---------- post pass: night bloom + GTA-style colour grade (medium/high quality only) ----------
+const GradeShader = {
+  uniforms: { tDiffuse: { value: null }, uSat: { value: 1.14 }, uCon: { value: 1.06 }, uWarm: { value: 0.02 }, uVig: { value: 0.2 }, uNight: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uSat,uCon,uWarm,uVig,uNight; varying vec2 vUv;
+  void main(){
+    vec3 c = texture2D(tDiffuse, vUv).rgb;
+    c = (c - 0.5) * uCon + 0.5;
+    c += vec3(uWarm, uWarm * 0.45, -uWarm * 0.7);
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c = mix(vec3(l), c, uSat);
+    vec2 q = vUv - 0.5;
+    c *= 1.0 - uVig * dot(q, q) * (1.0 + uNight * 0.6);
+    gl_FragColor = vec4(max(c, 0.0), 1.0);
+  }`,
+};
+let composer = null, bloomPass = null, gradePass = null;
+function buildComposer() {
+  if (composer || !scene) return;
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.35, 0.55, 0.82);
+  composer.addPass(bloomPass);
+  gradePass = new ShaderPass(GradeShader);
+  composer.addPass(gradePass);
+  composer.addPass(new OutputPass());
+  composer.setSize(innerWidth, innerHeight);
+}
 renderer.setSize(innerWidth, innerHeight);
 $('#app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
@@ -139,7 +173,7 @@ async function load() {
   const RVW = [70, 25, 9, 600];
   addFlat(buildLines(DATA.rv.filter(([k]) => k !== 0).map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15, waterMat);
   // main creek in Map/Terrain modes: water mask classified from the Sentinel-2 imagery (smooth, grey-brown, large connected area)
-  new THREE.TextureLoader().load('./creek.png?v=4.9', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
+  new THREE.TextureLoader().load('./creek.png?v=4.10', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
 
   setProgress(35, 'Laying railway and roads');
   await tick();
@@ -194,9 +228,9 @@ async function load() {
   async function loadDetail() {
     if (kitLoading || kitMeshes) return; kitLoading = true; dStat = 'loading'; showBuild();
     const u = layerRefs.groundMat.userData.sat;
-    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png?v=4.9', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
+    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png?v=4.10', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
     try {
-      const kit = await (await fetch('./roofkit.json?v=4.9')).json();
+      const kit = await (await fetch('./roofkit.json?v=4.10')).json();
       const geo = {};
       for (const [n, d] of Object.entries(kit)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(d.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(d.c, 3)); g.setIndex(d.i); g.computeBoundingSphere(); geo[n] = g; }
       const vc = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -1149,12 +1183,13 @@ function applyQuality(q) {
   if (cars) cars.count = Q.cars; if (livingCity) livingCity.setQuality(q); qSel.value = q;
   if (treeMesh) treeMesh.count = Math.min(Q.trees, treeMesh.userData.total);
   env.st.shadows = Q.shadows;
+  if (q !== 'low') { buildComposer(); if (composer) composer.setSize(innerWidth, innerHeight); }
 }
 qSel.onchange = () => { autoQ = false; applyQuality(qSel.value); };
 let autoQ = true;
 $('#dockmenu').onclick = () => { $('#panel').classList.toggle('open'); document.body.classList.toggle('nopanel'); };
 $('#nohud').onclick = () => document.body.classList.toggle('nohud');
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); if (composer) composer.setSize(innerWidth, innerHeight); });
 document.querySelectorAll('[data-weather]').forEach((x) => x.classList.toggle('on', x.dataset.weather === env.st.weather));
 
 // ---------- main loop ----------
@@ -1177,8 +1212,14 @@ function loop() {
   updateBoats(T);
   if (frame % 2 === 0) updateLabels();
   updateScaleHud();
-  renderer.render(scene, camera);
-  // adaptive quality (first 20 s and then occasionally)
+  if (composer && quality !== 'low') {
+    const Wn = WEATHER[env.st.weather];
+    if (bloomPass) bloomPass.strength = 0.3 + 0.9 * U.night.value + 0.35 * Wn.grey;
+    if (gradePass) gradePass.uniforms.uNight.value = U.night.value;
+    composer.render();
+  } else renderer.render(scene, camera);
+  // adaptive quality
+ (first 20 s and then occasionally)
   fpsAcc += dt; fpsN++;
   if (fpsAcc > 3) {
     fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; $('#fps').textContent = Math.round(fps) + ' fps';

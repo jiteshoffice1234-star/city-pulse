@@ -157,6 +157,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
         const gltf=key?templates[key]:null;if(!gltf)continue;
         const model=cloneSkinned(gltf.scene),box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),length=Math.max(size.x,size.z)||1,target=v.type==='bus'?10.5:v.type==='truck'?7.2:v.type==='auto'?2.65:4.25,scale=target/length;
         model.scale.setScalar(scale);model.position.y=-box.min.y*scale;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});model.visible=layerVisible;scene.add(model);
+        if(v.type==='car'){const TINTS=[0x9aa0a6,0xc8ccd1,0x23272c,0x8a1c22,0x24425f,0xcfc9bd,0x39603a,0x6d2f6e,0xe6e4df,0x15151a];const tint=new THREE.Color(TINTS[i%TINTS.length]);model.traverse(o=>{if(o.isMesh){const mats=Array.isArray(o.material)?o.material:[o.material];o.material=mats.map(m=>{if(!m||!m.color)return m;const mm=m.clone();mm.color=mm.color.clone().lerp(tint,0.55);return mm;});}});}
         v.assetActor={model,scale,minY:box.min.y};vehicleActors.push(v.assetActor);
       }
     });
