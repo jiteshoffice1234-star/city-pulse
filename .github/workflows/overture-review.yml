@@ -1,0 +1,51 @@
+name: Review Overture building candidates
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "tools/export_overture_candidates.py"
+      - "tools/compare_overture_candidates.py"
+      - ".github/workflows/overture-review.yml"
+      - "city.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: overture-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  candidate-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install review dependencies
+        run: python -m pip install --upgrade duckdb "shapely>=2.0"
+
+      - name: Export bounded Overture candidates
+        run: python tools/export_overture_candidates.py
+
+      - name: Compare candidates with current buildings
+        run: python tools/compare_overture_candidates.py
+
+      - name: Upload review report (no production data changes)
+        uses: actions/upload-artifact@v4
+        with:
+          name: overture-bhayander-candidate-review
+          path: |
+            data-refresh/overture/summary.json
+            data-refresh/overture/review/summary.json
+            data-refresh/overture/review/candidate_comparison.csv
+          if-no-files-found: error
+          retention-days: 14
