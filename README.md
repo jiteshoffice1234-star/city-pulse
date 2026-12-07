@@ -3,7 +3,8 @@
 A live, Google Earth-style 3D digital twin of **Bhayander East and West** (Mira-Bhayander, Maharashtra, India) that runs in any modern browser. No build step, no API keys, no server.
 
 **Live site:** https://jiteshoffice1234-star.github.io/city-pulse/
-**Accuracy report:** [ACCURACY.md](ACCURACY.md)
+**Accuracy report:** [ACCURACY.md](ACCURACY.md)  
+**Living City asset shortlist:** [LIVING_CITY_ASSETS.md](LIVING_CITY_ASSETS.md)
 **Datasets and options considered:** [DATASETS.md](DATASETS.md)  
 **Real data only** switch (Settings, on by default) hides simulated extras.
 
