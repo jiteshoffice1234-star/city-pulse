@@ -28,7 +28,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
   const crowdZones=[];
   for(const p of DATA.pois||[]) if(['station','marketplace','mall','cinema','hospital','school','bus_station','park'].includes(p[1])) crowdZones.push({name:p[0],kind:p[1],x:p[2],y:p[3],radius:p[1]==='station'?95:p[1]==='marketplace'?48:30});
   const activePaths=paths.filter(p=>p.kind<=3);
-  const npcCount=isTouch?145:300, npc=[];
+  const npcCount=isTouch?145:300, npc=[], zonePathCache=new Map();
   const skin=[0x9b684d,0xb77e5c,0xd09a75,0x81543e,0xe0b18d];
   const shirts=[0x2364aa,0xd64a3c,0x3c8658,0xe0b83f,0xede7dc,0x7b4c99,0x283846,0xd18b52,0x4e8791,0x9a4d58];
   const bodyGeo=new THREE.CapsuleGeometry(0.19,0.62,3,6);
@@ -40,7 +40,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
   const ages=['adult','adult','adult','teen','child','elder']; const genders=['woman','man'];
   for(let i=0;i<npcCount;i++){
     const z=crowdZones[i%Math.max(1,crowdZones.length)]||{x:0,y:0,radius:60,kind:'street'};
-    const near=nearestPath(z.x,z.y,activePaths);
+    let near=zonePathCache.get(z); if(!near){near=nearestPath(z.x,z.y,activePaths);zonePathCache.set(z,near);}
     const age=ages[Math.floor(rand()*ages.length)], gender=genders[Math.floor(rand()*2)];
     const scale=age==='child'?0.58+rand()*0.12:age==='teen'?0.82+rand()*0.08:age==='elder'?0.86+rand()*0.08:0.92+rand()*0.2;
     let x=z.x+(rand()-.5)*z.radius*2,y=z.y+(rand()-.5)*z.radius*2;
