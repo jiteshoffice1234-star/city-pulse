@@ -1,0 +1,25 @@
+name: Living City syntax check
+
+on:
+  pull_request:
+    paths:
+      - "main.js"
+      - "living_city.js"
+      - ".github/workflows/living-city-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: |
+          node --check main.js
+          node --check living_city.js
