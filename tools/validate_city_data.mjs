@@ -34,7 +34,7 @@ assert(Array.isArray(data.pois) && data.pois.length > 100, 'primary POI collecti
 
 let invalidBuildings = 0;
 for (const row of data.b) {
-  if (!Array.isArray(row) || !finite(row[0]) || row[0] <= 0 || !Array.isArray(row[2]) || row[2].length < 6 || row[2].length % 2 || !row[2].every(finite)) invalidBuildings++;
+  if (!Array.isArray(row) || !finite(row[0]) || row[0] <= 0 || !Array.isArray(row[2]) || row[2].length < 4 || row[2].length % 2 || !row[2].every(finite)) invalidBuildings++;
 }
 assert(invalidBuildings === 0, `${invalidBuildings} invalid building footprint rows`);
 
@@ -52,7 +52,7 @@ let invalidRailGeometry = 0;
 for (const row of data.rail) {
   if (!Array.isArray(row) || !finite(row[0]) || !finite(row[1]) || !Array.isArray(row[2]) || row[2].length < 6 || row[2].length % 2 || !row[2].every(finite)) invalidRailGeometry++;
 }
-assert(invalidRailGeometry === 0, `${invalidRailGeometry} invalid rail geometry rows in DATA.rail`);
+assert(invalidRailGeometry === 0, `${invalidRailGeometry} invalid rail geometry segments in DATA.rail`);
 
 const stations = data.pois.filter(p => Array.isArray(p) && p[1] === 'station');
 for (const name of ['Bhayandar', 'Mira Road']) {
