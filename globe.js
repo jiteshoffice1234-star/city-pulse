@@ -1,7 +1,15 @@
 // Whole-planet view: free imagery only (EOxCloudless Sentinel-2 2016, CC BY 4.0), stitched in the browser.
 import * as THREE from './three.module.js';
+import { origin as geoOrigin } from './geo.js?v=4.9';
 
-const TARGET = { lat: 19.295, lon: 72.855 };
+// Bhayander's coordinates come from geo.js (set from city.json's origin). The
+// constant below is only a defensive fallback for a globe opened before data
+// loads, which cannot happen in the normal boot path.
+const TARGET_FALLBACK = { lat: 19.295, lon: 72.855 };
+function target() {
+  const o = geoOrigin();
+  return o ? { lat: o[0], lon: o[1] } : TARGET_FALLBACK;
+}
 const D2R = Math.PI / 180;
 let G = null; // lazily created state
 
@@ -71,7 +79,7 @@ function build() {
   scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.12, sizeAttenuation: true, transparent: true, opacity: 0.8 })));
   // Bhayander marker
   const pin = new THREE.Mesh(new THREE.SphereGeometry(0.008, 12, 8), new THREE.MeshBasicMaterial({ color: 0xf7b24a }));
-  pin.position.copy(dirOf(TARGET.lat * D2R, TARGET.lon * D2R)).multiplyScalar(1.004); scene.add(pin);
+  pin.position.copy(dirOf(target().lat * D2R, target().lon * D2R)).multiplyScalar(1.004); scene.add(pin);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.012, 0.016, 32), new THREE.MeshBasicMaterial({ color: 0xf7b24a, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
   ring.position.copy(pin.position); ring.lookAt(pin.position.clone().multiplyScalar(2)); scene.add(ring);
 
@@ -107,7 +115,7 @@ function build() {
   function enter() {
     if (!st.open || st.entering) return;
     st.entering = true; st.user = true;
-    st.anim = { t: 0, dur: 2.6, from: { lat: st.lat, lon: st.lon, dist: st.dist }, to: { lat: TARGET.lat * D2R, lon: TARGET.lon * D2R, dist: 1.012 }, fade: false };
+    st.anim = { t: 0, dur: 2.6, from: { lat: st.lat, lon: st.lon, dist: st.dist }, to: { lat: target().lat * D2R, lon: target().lon * D2R, dist: 1.012 }, fade: false };
   }
   function frame(ts) {
     if (!st.open) return;
@@ -117,7 +125,7 @@ function build() {
     if (st.auto && !st.user) {
       st.t0 += dt;
       const k = Math.min(1, st.t0 / 3.2), e = 1 - Math.pow(1 - k, 3);
-      st.lat = (12 + (TARGET.lat - 12) * e) * D2R; st.lon = (10 + (TARGET.lon - 10) * e) * D2R; st.dist = 4.6 - 1.9 * e;
+      st.lat = (12 + (target().lat - 12) * e) * D2R; st.lon = (10 + (target().lon - 10) * e) * D2R; st.dist = 4.6 - 1.9 * e;
       if (st.t0 > 4.2 && !st.entering) enter();
     } else if (!st.user && !st.anim) { st.lon += dt * 0.03; }
     if (st.anim) {
@@ -147,7 +155,7 @@ export function openGlobe(opts = {}, onEnter) {
     const { cv, ui, st } = G;
     if (st.open) return;
     st.open = true; st.entering = false; st.anim = null; st.user = false; st.auto = !!opts.auto; st.t0 = 0; st.last = 0; st.onEnter = onEnter || null;
-    if (!opts.auto) { st.lat = TARGET.lat * D2R; st.lon = TARGET.lon * D2R; st.dist = 1.5; st.user = true; st.anim = { t: 0, dur: 2.2, from: { lat: st.lat, lon: st.lon, dist: 1.15 }, to: { lat: 18 * D2R, lon: 60 * D2R, dist: 3.4 }, fade: true }; }
+    if (!opts.auto) { st.lat = target().lat * D2R; st.lon = target().lon * D2R; st.dist = 1.5; st.user = true; st.anim = { t: 0, dur: 2.2, from: { lat: st.lat, lon: st.lon, dist: 1.15 }, to: { lat: 18 * D2R, lon: 60 * D2R, dist: 3.4 }, fade: true }; }
     else { st.lat = 12 * D2R; st.lon = 10 * D2R; st.dist = 4.6; }
     cv.style.display = 'block'; ui.style.display = 'flex'; ui.style.opacity = '1';
     requestAnimationFrame(() => { cv.style.opacity = '1'; });

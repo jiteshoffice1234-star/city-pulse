@@ -1,4 +1,5 @@
 import * as THREE from './three.module.js';
+import { origin as geoOrigin, scale as geoScale } from './geo.js?v=4.9';
 
 export const CH = 500; // chunk size in metres
 const TCOL = { 2: [0xb7c4d4, 0xc3cdd8, 0xa9b9cc], 3: [0x9aa0a6, 0xa8a49a, 0x8e9aa3], 4: [0xf4efe6, 0xf2d9b6, 0xe9e3d3], 5: [0xf0e3a8, 0xe6d9a0, 0xd9e6b8] };
@@ -403,7 +404,8 @@ export function sampleAt(path, s, out) {
 // ground with large-scale tint variation so the plain land does not look like a flat sheet
 export function makeGroundMaterial() {
   const mat = new THREE.MeshLambertMaterial({ color: 0xc9c2a6, depthWrite: false });
-  mat.userData.sat = { uSat: { value: null }, uTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uOrg: { value: new THREE.Vector2(72.855, 19.295) }, uK: { value: new THREE.Vector2(105000, 110574) }, uOn: { value: 0 }, uTer: { value: 0 }, uAO: { value: null }, uAOBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uAOOn: { value: 0 }, uCreek: { value: null }, uCreekTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uCreekOn: { value: 0 }, uAtlas: { value: null }, uDetail: { value: 0 } };
+  const [gLat, gLon] = geoOrigin(); const [gKx, gKy] = geoScale(); // geo.js holds the one copy of the origin; loadSatellite() refreshes these on tile load
+  mat.userData.sat = { uSat: { value: null }, uTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uOrg: { value: new THREE.Vector2(gLon, gLat) }, uK: { value: new THREE.Vector2(gKx, gKy) }, uOn: { value: 0 }, uTer: { value: 0 }, uAO: { value: null }, uAOBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uAOOn: { value: 0 }, uCreek: { value: null }, uCreekTile: { value: new THREE.Vector4(0, 0, 1, 1) }, uCreekOn: { value: 0 }, uAtlas: { value: null }, uDetail: { value: 0 } };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, mat.userData.sat);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGp = position;');

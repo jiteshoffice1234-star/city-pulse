@@ -5,6 +5,7 @@ import { OrbitControls } from './OrbitControls.js';
 import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.9';
 import { createEnv, WEATHER } from './env.js?v=4.9';
 import { openGlobe, globeOpen } from './globe.js?v=4.9';
+import { setOrigin as geoSetOrigin, scale as geoScale, toLatLon as geoToLatLon, toXY as geoToXY } from './geo.js?v=4.9';
 
 const $ = (s) => document.querySelector(s);
 const errors = [];
@@ -98,6 +99,7 @@ async function load() {
   setProgress(3, 'Downloading map data');
   const res = await fetch('./city.json');
   DATA = await res.json();
+  geoSetOrigin(DATA.origin[0], DATA.origin[1]); // the one geographic anchor for the whole app
   try { TERR = { nx: 399, nz: 373, step: 24, x0: DATA.win[0], y0: DATA.win[1], data: new Int16Array(await (await fetch('./terrain.bin')).arrayBuffer()) }; } catch (e) { TERR = null; }
   try { RNAMES = await (await fetch('./roadnames.json')).json(); } catch (e) { RNAMES = []; }
   try { XINGS = await (await fetch('./crossings.json')).json(); } catch (e) { XINGS = []; }
@@ -108,7 +110,7 @@ async function load() {
   const groundMat = makeGroundMaterial();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2), groundMat);
   const satFade = []; layerRefs = { groundMat, satFade };
-  loadSatellite(groundMat, DATA.origin, DATA.win, [111320 * Math.cos((DATA.origin[0] * Math.PI) / 180), 110574], () => { satFade.forEach((mm, ix) => { mm.material.transparent = true; mm.material.opacity = ix >= 1 ? 0 : 0.32; mm.visible = ix < 1; mm.material.needsUpdate = true; }); });
+  loadSatellite(groundMat, DATA.origin, DATA.win, geoScale(), () => { satFade.forEach((mm, ix) => { mm.material.transparent = true; mm.material.opacity = ix >= 1 ? 0 : 0.32; mm.visible = ix < 1; mm.material.needsUpdate = true; }); });
   ground.receiveShadow = true;
   ground.renderOrder = -1; ground.position.y = 0; scene.add(ground);
   makeTerrain(groundMat);
@@ -723,8 +725,7 @@ function updateScaleHud() {
     $('#altitude').textContent = 'Camera ' + alt;
   }
   if (DATA) {
-    const la0 = DATA.origin[0], lo0 = DATA.origin[1];
-    const lat = la0 + (-controls.target.z) / 110574, lon = lo0 + controls.target.x / (111320 * Math.cos((la0 * Math.PI) / 180));
+    const [lat, lon] = geoToLatLon(controls.target.x, -controls.target.z);
     const ct = lat.toFixed(5) + ', ' + lon.toFixed(5);
     if (ct !== _hud.ct) { _hud.ct = ct; $('#coords').textContent = ct; }
   }
@@ -923,7 +924,7 @@ function showBuildingCard(x, y) {
   if (!hit) { cd.hidden = true; return; }
   const f = hit[2], n = f.length / 2; let a = 0;
   for (let i = 0; i < n; i++) { const j = (i + 1) % n; a += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
-  const lat = DATA.origin[0] + y / 110574, lon = DATA.origin[1] + x / (111320 * Math.cos(DATA.origin[0] * Math.PI / 180));
+  const [lat, lon] = geoToLatLon(x, y);
   $('#cardname').textContent = 'Building';
   $('#cardkind').style.textTransform = 'none';
   $('#cardkind').innerHTML = (hit[1] === 1 ? 'Height ' + hit[0].toFixed(1) + ' m (dataset value)' : 'Height ~' + hit[0].toFixed(1) + ' m (estimated, not measured)') +
@@ -1131,8 +1132,7 @@ $('#locbtn').onclick = () => {
   if (!navigator.geolocation) { toast('Location is not available on this device'); return; }
   toast('Finding you');
   navigator.geolocation.getCurrentPosition((p) => {
-    const [la0, lo0] = DATA.origin; const KX = 111320 * Math.cos((la0 * Math.PI) / 180);
-    const x = (p.coords.longitude - lo0) * KX, y = (p.coords.latitude - la0) * 110574;
+    const [x, y] = geoToXY(p.coords.latitude, p.coords.longitude);
     const [x0, y0, x1, y1] = DATA.win;
     if (x < x0 || x > x1 || y < y0 || y > y1) { toast('You are outside the Bhayander map'); return; }
     if (!meMarker) { meMarker = new THREE.Mesh(new THREE.SphereGeometry(6, 16, 12), new THREE.MeshBasicMaterial({ color: 0x2f8cff, fog: false })); meMarker.renderOrder = 9; scene.add(meMarker); }
