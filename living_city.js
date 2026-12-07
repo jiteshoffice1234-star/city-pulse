@@ -44,7 +44,8 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     g.position.set(z.x+(k?13:-13),0,-(z.y+9));g.rotation.y=k?Math.PI:0;benchGroup.add(g);
   }
   scene.add(benchGroup);
-  const npcCount=isTouch?145:300, npc=[], zonePathCache=new Map();
+  const npcCount=isTouch?180:420, npc=[], zonePathCache=new Map();
+  const stationZones=crowdZones.filter(z=>z.kind==='station'), marketZones=crowdZones.filter(z=>['marketplace','mall','cinema','cafe','hotel'].includes(z.kind));
   const skin=[0x9b684d,0xb77e5c,0xd09a75,0x81543e,0xe0b18d];
   const shirts=[0x2364aa,0xd64a3c,0x3c8658,0xe0b83f,0xede7dc,0x7b4c99,0x283846,0xd18b52,0x4e8791,0x9a4d58];
   const bodyGeo=new THREE.CapsuleGeometry(0.19,0.62,3,6);
@@ -55,7 +56,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   const dummy=new THREE.Object3D(), c=new THREE.Color();
   const ages=['adult','adult','adult','teen','child','elder']; const genders=['woman','man'];
   for(let i=0;i<npcCount;i++){
-    const z=crowdZones[i%Math.max(1,crowdZones.length)]||{x:0,y:0,radius:60,kind:'street'};
+    const z=(i<Math.ceil(npcCount*.2)&&stationZones.length?stationZones[i%stationZones.length]:i<Math.ceil(npcCount*.4)&&marketZones.length?marketZones[i%marketZones.length]:crowdZones[Math.floor(rand()*Math.max(1,crowdZones.length))])||{x:0,y:0,radius:60,kind:'street'};
     let near=zonePathCache.get(z); if(!near){near=nearestPath(z.x,z.y,activePaths);zonePathCache.set(z,near);}
     const age=ages[Math.floor(rand()*ages.length)], gender=genders[Math.floor(rand()*2)];
     const scale=age==='child'?0.58+rand()*0.12:age==='teen'?0.82+rand()*0.08:age==='elder'?0.86+rand()*0.08:0.92+rand()*0.2;
@@ -63,7 +64,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     if(near&&z.kind==='station'){const q=at(near.p,near.s+(rand()-.5)*40);x=q.x+(rand()-.5)*24;y=q.y+(rand()-.5)*24;}
     const p=near?near.p:(activePaths[i%Math.max(1,activePaths.length)]||null);
     const mode=(age==='adult'||age==='elder')&&(z.kind==='park'||z.kind==='station')&&rand()<0.13?'sit':(z.kind==='marketplace'||z.kind==='station')&&rand()<0.1?'talk':rand()<0.22?'idle':'walk';
-    if(mode==='sit'){x=z.x+(rand()-.5)*14;y=z.y+(rand()-.5)*12;}
+    if(mode==='sit'){const side=rand()<.5?-13:13;x=z.x+side;y=z.y+9;}
     npc.push({x,y,ox:x,oy:y,scale,age,gender,phase:rand()*6.28,speed:age==='child'?0.8+rand()*0.5:0.45+rand()*0.55,path:p,s:near?near.s:0,mode,idle:mode==='sit'?12+rand()*25:mode==='talk'?3+rand()*7:rand()*5,zone:z});
     dummy.position.set(x,0.98*scale,-y);dummy.scale.set(scale,scale,scale);dummy.rotation.y=rand()*6.28;dummy.updateMatrix();
     bodies.setMatrixAt(i,dummy.matrix);
@@ -88,7 +89,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   }
   for(const m of [animalMesh,animalHeads,animalLegs,animalEars,animalTails]){m.frustumCulled=false;m.renderOrder=8;scene.add(m);}
   // Road traffic: cars, autos, vans and buses are separate proportions, not one repeated cube.
-  const vehicleN=isTouch?38:82, vehicles=[];
+  const vehicleN=isTouch?70:180, vehicles=[];
   const carG=new THREE.BoxGeometry(1.9,1.15,4.25).translate(0,0.55,0), carCabG=new THREE.BoxGeometry(1.55,0.78,2.25).translate(0,0.72,-0.12);
   const autoG=new THREE.BoxGeometry(1.55,1.55,2.65).translate(0,0.78,0), busG=new THREE.BoxGeometry(2.55,3.05,10.5).translate(0,1.6,0), truckG=new THREE.BoxGeometry(2.5,2.2,7.2).translate(0,1.1,0);
   const carMesh=new THREE.InstancedMesh(carG,new THREE.MeshLambertMaterial({color:0xffffff}),vehicleN);
