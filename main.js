@@ -1,5 +1,5 @@
 import * as THREE from './three.module.js';
-import { createLivingCity } from './living_city.js?v=1.1';
+import { createLivingCity } from './living_city.js?v=2.0';
 import { GLTFLoader } from './GLTFLoader.js';
 import { OrbitControls } from './OrbitControls.js';
 import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.8';
