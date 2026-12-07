@@ -246,3 +246,9 @@ heights estimated, level-crossing positions derived from geometry (a crossing
 that is really a bridge may show a gate), hawker stalls and auto-rickshaw
 queues are synthetic placements near stations (not surveyed), people and
 vehicles are illustrative.
+
+## Tue Dec 8, 4:28 AM IST - Phase 2: labelled simulated train timetable
+- living_city.js exposes timetable(): per station (Bhayandar, Mira Road) the next up-to-3 arrivals from each active train's live position, speed and remaining dwell, with a boarding flag when a train is dwelling at that station. Intermediate-stop dwell (22 s est.) only applies when a rail serves more than two stops; with the current two-station geometry each station has exactly one stop per rail, so etas are travel time + remaining dwell only.
+- main.js renders a "Timetable (simulated)" panel in the side panel, refreshed every 30 frames, arrival clock times from the city clock (env.st.t) at its 0.12 h/s rate, and hides the panel body while Real data only is on (trains are simulated extras).
+- The panel is explicitly labelled simulated; the muted note says times follow the trains running in the scene, not a real-world schedule. No real IST timetable data is claimed anywhere.
+- Verified: node --check on living_city.js and main.js; node test of the estimator on a two-station rail (boarding flag, wrap case, remaining dwell added, sorted etas, 3-shown cap); tools/validate_city_data.mjs passed. Cache bumped 4.17 -> 4.18.

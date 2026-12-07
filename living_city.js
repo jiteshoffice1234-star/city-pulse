@@ -233,6 +233,26 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,trainWheels]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
   // Station coordinates are snapped to the closest real rail segment.
   const stops=stations.flatMap(st=>rails.map(p=>{let b=null;for(let s=0;s<p.len;s+=Math.max(5,p.len/180)){const q=at(p,s),d=(q.x-st.x)**2+(q.y-st.y)**2;if(!b||d<b.d)b={p,s,q,d};}return b&&b.d<250**2?b:null;})).filter(Boolean);
+
+  // Phase 2: simulated timetable. Next arrivals per station, estimated from each active train's live position, speed and remaining dwell. Simulated: not a real-world schedule.
+  const DWELL_EST=22;
+  const stationStops=stations.map(st=>stops.filter(s=>(s.q.x-st.x)**2+(s.q.y-st.y)**2<250**2));
+  function timetable(){
+    return stations.map((st,si)=>{
+      const mine=stationStops[si]||[],arrivals=[];
+      const other=stations.filter(x=>x!==st).map(x=>x.name)[0]||'terminus';
+      for(let ti=0;ti<activeTrainCount;ti++){
+        const tr=trains[ti],target=mine.find(s=>s.p===tr.p);if(!target)continue;
+        const L=tr.p.len,dist=tr.dir>0?(target.s-tr.s+L)%L:(tr.s-target.s+L)%L;
+        if(dist<25&&tr.stopTimer>0){arrivals.push({dest:other,eta:0,boarding:true});continue;}
+        let inter=0;
+        for(const o of mine){if(o.p!==tr.p)continue;const d=tr.dir>0?(o.s-tr.s+L)%L:(tr.s-o.s+L)%L;if(d>1&&d<dist-1)inter++;}
+        arrivals.push({dest:other,eta:dist/tr.speed+inter*DWELL_EST+(tr.stopTimer>0?tr.stopTimer:0)});
+      }
+      arrivals.sort((a,b)=>a.eta-b.eta);
+      return{name:st.name,arrivals:arrivals.slice(0,3)};
+    });
+  }
   const platformPeople=npc.filter(n=>n.zone.kind==='station').slice(0,Math.min(36,npc.length));
   // Train riders are visible silhouettes behind coach windows.
   const riderBodyGeo=new THREE.CapsuleGeometry(.14,.42,3,6), riderHeadGeo=new THREE.SphereGeometry(.11,7,6), riderBodyMesh=new THREE.InstancedMesh(riderBodyGeo,new THREE.MeshLambertMaterial({color:0xffffff}),coachCount*12), riderHeadMesh=new THREE.InstancedMesh(riderHeadGeo,new THREE.MeshLambertMaterial({color:0xffffff}),coachCount*12);
@@ -413,5 +433,5 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   function setQuality(q='high'){const cfg={low:{people:Math.min(npcCount,isTouch?55:85),animals:Math.min(animalN,8),vehicles:Math.min(vehicleN,18),trains:2,crows:4,pigeons:6},med:{people:Math.min(npcCount,isTouch?95:160),animals:Math.min(animalN,16),vehicles:Math.min(vehicleN,42),trains:Math.min(4,trains.length),crows:8,pigeons:12},high:{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length,crows:crowN,pigeons:pigeonN}}[q]||{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length,crows:crowN,pigeons:pigeonN};bodies.count=heads.count=legsA.count=legsB.count=armsA.count=armsB.count=hair.count=cfg.people;eyes.count=pupils.count=cfg.people*2;animalMesh.count=animalHeads.count=animalTails.count=cfg.animals;animalLegs.count=cfg.animals*4;animalEars.count=cfg.animals*2;carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=busWindows.count=autoWindows.count=cfg.vehicles;roadWheels.count=cfg.vehicles*6;activeTrainCount=Math.min(cfg.trains,trains.length,detailedTrainAvailable?detailedRakes.length:trains.length);trainBodies.count=trainRoofs.count=activeTrainCount*12;trainLowerWalls.count=trainUpperWalls.count=activeTrainCount*24;trainWindows.count=activeTrainCount*144;trainSeats.count=activeTrainCount*96;trainDoors.count=activeTrainCount*48;trainGlow.count=activeTrainCount*12;trainWheels.count=activeTrainCount*48;riderBodyMesh.count=riderHeadMesh.count=activeTrainCount*144;crowMesh.count=Math.min(cfg.crows||0,crows.length);pigeonMesh.count=Math.min(cfg.pigeons||0,pigeons.length);}
   setQuality(isTouch?'med':'high');
   function setVisible(visible){layerVisible=visible;for(const o of [benchGroup,bodies,heads,eyes,pupils,legsA,legsB,armsA,armsB,hair,animalMesh,animalHeads,animalLegs,animalEars,animalTails,carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows,roadWheels,sigPoleM,sigHeadM,sigLampR,sigLampA,sigLampGr,crowMesh,pigeonMesh,...passengerMeshes])o.visible=visible;for(const o of trainRenderMeshes)o.visible=visible&&!detailedTrainAvailable;for(const a of [...humanActors,...animalActors,...vehicleActors])a.model.visible=visible;for(const a of detailedRakes)a.model.visible=visible;}
-  return {update,setQuality,setVisible,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length,detailedTrain:detailedTrainAvailable,animatedHumans:humanActors.length,animatedAnimals:animalActors.length,detailedVehicles:vehicleActors.length,culled:cullStats,signals:junctions.length,birds:crowMesh.count+pigeonMesh.count})};
+  return {update,setQuality,setVisible,timetable,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length,detailedTrain:detailedTrainAvailable,animatedHumans:humanActors.length,animatedAnimals:animalActors.length,detailedVehicles:vehicleActors.length,culled:cullStats,signals:junctions.length,birds:crowMesh.count+pigeonMesh.count})};
 }
