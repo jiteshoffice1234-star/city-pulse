@@ -21,14 +21,18 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     for(let i=1;i<path.pts.length;i++){const a=path.pts[i-1],b=path.pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=l||i===path.pts.length-1){const t=l?d/l:0;return{x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t,dx:(b[0]-a[0])/(l||1),dy:(b[1]-a[1])/(l||1)};}d-=l;}
     return{x:0,y:0,dx:1,dy:0};
   }
+  let activePaths=[],activeRoadSamples=[];
   function nearestPath(x,y,list) {
-    let best=null; for(const p of list) for(let s=0;s<p.len;s+=Math.max(8,p.len/90)){const q=at(p,s),d=(q.x-x)**2+(q.y-y)**2;if(!best||d<best.d)best={p,s,q,d};}
+    let best=null;
+    if(list===activePaths){for(const sample of activeRoadSamples){const d=(sample.q.x-x)**2+(sample.q.y-y)**2;if(!best||d<best.d)best={...sample,d};}}
+    else for(const p of list) for(let s=0;s<p.len;s+=Math.max(20,Math.min(45,p.len/30))){const q=at(p,s),d=(q.x-x)**2+(q.y-y)**2;if(!best||d<best.d)best={p,s,q,d};}
     return best;
   }
   const stations=(DATA.pois||[]).filter(p=>p[1]==='station'&&/^(Bhayandar|Mira Road)$/i.test(p[0])).map(p=>({name:p[0],x:p[2],y:p[3]}));
   const crowdZones=[];
   for(const p of DATA.pois||[]) if((p[1]!=='station'||/^(Bhayandar|Mira Road)$/i.test(p[0]))&&['station','marketplace','mall','cinema','hospital','school','bus_station','park'].includes(p[1])) crowdZones.push({name:p[0],kind:p[1],x:p[2],y:p[3],radius:p[1]==='station'?95:p[1]==='marketplace'?48:30});
-  const activePaths=paths.filter(p=>p.kind<=3);
+  activePaths=paths.filter(p=>p.kind<=3);
+  for(const p of activePaths)for(let s=0;s<p.len;s+=Math.max(20,Math.min(45,p.len/30)))activeRoadSamples.push({p,s,q:at(p,s)});
   // Small public benches at mapped station/park nodes give sitting NPCs a believable anchor.
   const benchGroup=new THREE.Group(), benchSeatMat=new THREE.MeshLambertMaterial({color:0x79563c}), benchMetalMat=new THREE.MeshLambertMaterial({color:0x454b50});
   for(const z of crowdZones.filter(z=>z.kind==='station'||z.kind==='park')) for(let k=0;k<2;k++){
