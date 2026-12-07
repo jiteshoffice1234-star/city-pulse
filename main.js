@@ -1,12 +1,12 @@
 import * as THREE from './three.module.js';
-import { createLivingCity } from './living_city.js?v=4.12';
+import { createLivingCity } from './living_city.js?v=4.13';
 import { GLTFLoader } from './GLTFLoader.js';
 import { OrbitControls } from './OrbitControls.js';
-import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.12';
-import { createEnv, WEATHER } from './env.js?v=4.12';
-import { openGlobe, globeOpen } from './globe.js?v=4.12';
-import { setOrigin as geoSetOrigin, scale as geoScale, toLatLon as geoToLatLon, toXY as geoToXY } from './geo.js?v=4.12';
-import { classifyBuilding, ARCH_LABEL } from './archetypes.js?v=4.12';
+import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.13';
+import { createEnv, WEATHER } from './env.js?v=4.13';
+import { openGlobe, globeOpen } from './globe.js?v=4.13';
+import { setOrigin as geoSetOrigin, scale as geoScale, toLatLon as geoToLatLon, toXY as geoToXY } from './geo.js?v=4.13';
+import { classifyBuilding, ARCH_LABEL } from './archetypes.js?v=4.13';
 import { EffectComposer } from './post/postprocessing/EffectComposer.js';
 import { RenderPass } from './post/postprocessing/RenderPass.js';
 import { ShaderPass } from './post/postprocessing/ShaderPass.js';
@@ -172,14 +172,14 @@ async function load() {
   addFlat(flatPolys(DATA.w.filter((w) => w[0] === 1).map(([k, f]) => ({ f, k })), 0, (i) => WT[i.k]), 2, 0.1, waterMat);
   addFlat(flatPolys(DATA.sea.map((f) => ({ f, k: 0 })), 0, () => 0x3f82ad), 2, 0.12, waterMat);
   const RVW = [70, 25, 9, 600];
-  addFlat(buildLines(DATA.rv.filter(([k]) => k !== 0).map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15, waterMat);
+  addFlat(buildLines(DATA.rv.filter(([k]) => k !== 0).map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0, TERR ? terrainHAt : null), 3, 0.15, waterMat);
   // main creek in Map/Terrain modes: water mask classified from the Sentinel-2 imagery (smooth, grey-brown, large connected area)
-  new THREE.TextureLoader().load('./creek.png?v=4.12', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
+  new THREE.TextureLoader().load('./creek.png?v=4.13', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
 
   setProgress(35, 'Laying railway and roads');
   await tick();
-  addFlat(buildLines(DATA.rail.map(([k, b, f]) => ({ f, k, b })), (i) => (i.k === 0 ? 4.2 : 3), () => 0x3b3a3c, () => 0), 4, 0.4);
-  const roadChunks = buildRoads(DATA.r);
+  addFlat(buildLines(DATA.rail.map(([k, b, f]) => ({ f, k, b })), (i) => (i.k === 0 ? 4.2 : 3), () => 0x3b3a3c, () => 0, TERR ? terrainHAt : null), 4, 0.4);
+  const roadChunks = buildRoads(DATA.r, TERR ? terrainHAt : null); // Phase 1.5: drape roads on the relief
   const roadMat = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
   for (const c of roadChunks) { const m = new THREE.Mesh(c.geom, roadMat); m.renderOrder = 5; scene.add(m); layers.roads.push({ m, cx: c.cx, cz: c.cz }); }
   window.__roadMat = roadMat;
@@ -188,7 +188,7 @@ async function load() {
   await tick();
   const bm = makeBuildingMaterial(U); bm.userData.sat = groundMat.userData.sat;
   try { bakeAO(groundMat, DATA.b, DATA.win); } catch (e) { console.warn('AO bake skipped', e); }
-  const bc = buildBuildings(DATA.b);
+  const bc = buildBuildings(DATA.b, { hAt: TERR ? terrainHAt : null }); // Phase 1.5: raise buildings onto the relief in the hills
   for (const c of bc) { const m = new THREE.Mesh(c.geom, bm); m.renderOrder = 6; m.castShadow = true; m.receiveShadow = true; scene.add(m); layers.buildings.push({ m, cx: c.cx, cz: c.cz }); buildingMeshes.push(m); }
 
   setProgress(72, 'Street lights and traffic');
@@ -229,9 +229,9 @@ async function load() {
   async function loadDetail() {
     if (kitLoading || kitMeshes) return; kitLoading = true; dStat = 'loading'; showBuild();
     const u = layerRefs.groundMat.userData.sat;
-    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png?v=4.12', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
+    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png?v=4.13', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
     try {
-      const kit = await (await fetch('./roofkit.json?v=4.12')).json();
+      const kit = await (await fetch('./roofkit.json?v=4.13')).json();
       const geo = {};
       for (const [n, d] of Object.entries(kit)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(d.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(d.c, 3)); g.setIndex(d.i); g.computeBoundingSphere(); geo[n] = g; }
       const vc = new THREE.MeshLambertMaterial({ vertexColors: true });

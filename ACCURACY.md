@@ -28,6 +28,30 @@ brief is NOT claimed as met, because key metrics are unmeasured.
 | Count coverage | 97.9% | source-coverage (same OSM/Overture pipeline) |
 | Positional accuracy vs independent imagery | - | unmeasured |
 
+## Terrain / road / rail elevation alignment (added 2026-12-07, branch build)
+
+The 24 m elevation grid (`terrain.bin`, Mapzen Terrarium / Copernicus GLO-30,
+relief above a 20 m urban base) is now the height reference for roads, rail
+and buildings, not only trees:
+
+- Roads, their edge lines, sidewalks and centre dashes are draped on the
+  relief vertex by vertex (roads are painted on the surface, not cut-and-fill
+  terraces, so steep hillside stretches stay an approximation).
+- Rail lines drape the same way; on the real data the whole corridor sits at
+  0 m relief (the Western Railway line runs the coastal plain), so nothing
+  moves there.
+- Buildings sample the terrain at their centroid and four bbox corners and
+  embed 0.5 m into the highest sample; on the flat plain the behaviour is
+  byte-identical to before.
+
+Measured on the current data: 2,022 of 31,215 buildings (6.5%) get a raised
+base (max 93.3 m at the national-park edge), 748 of 31,351 road vertices sit
+above 1 m relief (max 44.1 m), and rail relief is 0.00 m everywhere. These
+are source-coverage numbers against the same elevation grid the render uses,
+not independent validation. Living-city actors (people, traffic) still move
+at plain level; the hilly east edge is parkland with little traffic, and
+actor terrain-following is left for a later phase.
+
 ## Building archetypes (inferred, added 2026-12-07, branch build)
 
 `archetypes.js` infers one of six archetypes for every building from geometry

@@ -1,5 +1,5 @@
 import * as THREE from './three.module.js';
-import { origin as geoOrigin, scale as geoScale } from './geo.js?v=4.12';
+import { origin as geoOrigin, scale as geoScale } from './geo.js?v=4.13';
 
 export const CH = 500; // chunk size in metres
 const TCOL = { 2: [0xb7c4d4, 0xc3cdd8, 0xa9b9cc], 3: [0x9aa0a6, 0xa8a49a, 0x8e9aa3], 4: [0xf4efe6, 0xf2d9b6, 0xe9e3d3], 5: [0xf0e3a8, 0xe6d9a0, 0xd9e6b8] };
@@ -8,7 +8,7 @@ const PAL = [0xe8dcc0, 0xd9c7a3, 0xcfd8dc, 0xe9c9c1, 0xc9d6c3, 0xbfc7d9, 0xe0b98
 const PAL_W = [0xe8dcc0, 0xd9c7a3, 0xe9c9c1, 0xe0b98f, 0xf0e6d2, 0xb9a99a, 0xdcae9a, 0xd9b8a0, 0xead0b0];
 const PAL_E = [0xcfd8dc, 0xc9d6c3, 0xbfc7d9, 0xd7d2cb, 0xf0e6d2, 0xa9bcc9, 0xdfe4d8, 0xc4d2c0];
 
-import { classifyBuilding, HUT_ROOFS } from './archetypes.js?v=4.12';
+import { classifyBuilding, HUT_ROOFS } from './archetypes.js?v=4.13';
 
 // small deterministic PRNG so the city looks the same on every load
 export function rng(seed) {
@@ -36,7 +36,8 @@ function triangulate(flat) {
 }
 
 // ---------- BUILDINGS (chunked, indexed, merged) ----------
-export function buildBuildings(list, onProgress) {
+export function buildBuildings(list, opts) {
+  const hAt = opts && opts.hAt; // Phase 1.5: terrain relief sampler (null on the flat plain)
   const chunks = new Map();
   const rand = rng(1234);
   for (let bi = 0; bi < list.length; bi++) {
@@ -49,6 +50,15 @@ export function buildBuildings(list, onProgress) {
     const ar0 = (maxx - minx) * (maxy - miny);
     const arch = classifyBuilding(h, ar0, maxx - minx, maxy - miny); // Phase 1.4: inferred from shape only
     const isHut = arch === 'hut';
+    // Phase 1.5: raise the building onto the terrain in hilly areas. Sample the
+    // centroid and the four bbox corners, embed 0.5 m into the highest sample,
+    // and keep the exact flat-plain behaviour when relief is negligible.
+    let yb = 0;
+    if (hAt) {
+      let mx = 0;
+      for (const [ex, ey] of [[cx, cy], [minx, miny], [maxx, miny], [minx, maxy], [maxx, maxy]]) { const eh = hAt(ex, ey); if (eh > mx) mx = eh; }
+      yb = Math.max(0, mx - 0.5);
+    }
     const key = Math.floor(cx / CH) + ',' + Math.floor(cy / CH);
     let c = chunks.get(key);
     if (!c) { c = { pos: [], nor: [], col: [], lit: [], idx: [], cx: (Math.floor(cx / CH) + 0.5) * CH, cy: (Math.floor(cy / CH) + 0.5) * CH }; chunks.set(key, c); }
@@ -74,7 +84,7 @@ export function buildBuildings(list, onProgress) {
       if (len < 0.05) continue;
       const nx = dy / len, nz = dx / len;
       const v0 = c.pos.length / 3;
-      c.pos.push(p.x, 0, -p.y, q.x, 0, -q.y, q.x, h, -q.y, p.x, h, -p.y);
+      c.pos.push(p.x, yb, -p.y, q.x, yb, -q.y, q.x, yb + h, -q.y, p.x, yb + h, -p.y);
       for (let k = 0; k < 4; k++) { c.nor.push(nx, 0, nz); c.col.push(base.r * wallShade, base.g * wallShade, base.b * wallShade); c.lit.push(litv); }
       c.idx.push(v0, v0 + 1, v0 + 3, v0 + 1, v0 + 2, v0 + 3);
     }
@@ -122,12 +132,12 @@ export function buildBuildings(list, onProgress) {
         for (const v of vs) { c.pos.push(v[0], v[1], v[2]); c.nor.push(nx, ny, nz); c.col.push(rcol.r, rcol.g, rcol.b); c.lit.push(0); }
         if (vs.length === 4) c.idx.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3); else c.idx.push(b0, b0 + 1, b0 + 2);
       };
-      face([w(E[0], h), w(E[1], h), w(R2, h + rise), w(R1, h + rise)], true);
-      face([w(E[3], h), w(R1, h + rise), w(R2, h + rise), w(E[2], h)], true);
-      face([w(E[0], h), w(R1, h + rise), w(E[3], h)], false);
-      face([w(E[1], h), w(E[2], h), w(R2, h + rise)], false);
+      face([w(E[0], yb + h), w(E[1], yb + h), w(R2, yb + h + rise), w(R1, yb + h + rise)], true);
+      face([w(E[3], yb + h), w(R1, yb + h + rise), w(R2, yb + h + rise), w(E[2], yb + h)], true);
+      face([w(E[0], yb + h), w(R1, yb + h + rise), w(E[3], yb + h)], false);
+      face([w(E[1], yb + h), w(E[2], yb + h), w(R2, yb + h + rise)], false);
     } else {
-    for (let i = 0; i < m; i++) { c.pos.push(contour[i].x, h, -contour[i].y); c.nor.push(0, 1, 0); c.col.push(roof.r, roof.g, roof.b); c.lit.push(0); }
+    for (let i = 0; i < m; i++) { c.pos.push(contour[i].x, yb + h, -contour[i].y); c.nor.push(0, 1, 0); c.col.push(roof.r, roof.g, roof.b); c.lit.push(0); }
     for (const t of tris) {
       const a = contour[t[0]], b = contour[t[1]], d = contour[t[2]];
       // map CCW stays CCW seen from +Y (Z=-y mirror cancels the top view), so it faces up
@@ -137,7 +147,7 @@ export function buildBuildings(list, onProgress) {
     }
     // cheap parapet: flat rim strip at h+0.7 around the footprint, plus an outer face on bigger roofs
     if (!gable && ar >= 55 && ty !== 4) { // Phase 1.4: towers and mid-rise terraces keep parapets too
-      const ph = h + 0.7, pout = 0.18, inn = 0.4;
+      const ph = yb + h + 0.7, pout = 0.18, inn = 0.4;
       const pcol = base.clone().multiplyScalar(shade * 0.8);
       for (let i = 0; i < m; i++) {
         const p = contour[i], q = contour[(i + 1) % m];
@@ -153,7 +163,7 @@ export function buildBuildings(list, onProgress) {
         if (cr2 > 0) c.idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); else c.idx.push(v0, v0 + 2, v0 + 1, v0, v0 + 3, v0 + 2);
         if (ar >= 180) {
           const v1 = c.pos.length / 3;
-          c.pos.push(p.x + ox * pout, h, -(p.y + oy * pout), q.x + ox * pout, h, -(q.y + oy * pout), q.x + ox * pout, ph, -(q.y + oy * pout), p.x + ox * pout, ph, -(p.y + oy * pout));
+          c.pos.push(p.x + ox * pout, yb + h, -(p.y + oy * pout), q.x + ox * pout, yb + h, -(q.y + oy * pout), q.x + ox * pout, ph, -(q.y + oy * pout), p.x + ox * pout, ph, -(p.y + oy * pout));
           for (let k = 0; k < 4; k++) { c.nor.push(ox, 0, oy); c.col.push(pcol.r, pcol.g, pcol.b); c.lit.push(0); }
           c.idx.push(v1, v1 + 1, v1 + 3, v1 + 1, v1 + 2, v1 + 3);
         }
@@ -280,19 +290,20 @@ export function flatPolys(items, y, colorOf) {
 }
 
 // ---------- RIBBONS (roads, rails, rivers) ----------
-function ribbonInto(o, flat, w, y, color) {
+function ribbonInto(o, flat, w, y, color, hAt) {
   const n = flat.length / 2;
   if (n < 2) return;
   const hw = w / 2;
   const base = o.pos.length / 3;
   for (let i = 0; i < n; i++) {
     const x = flat[2 * i], yy = flat[2 * i + 1];
+    const ye = hAt ? y + hAt(x, yy) : y; // Phase 1.5: drape on real terrain relief
     let tx = 0, ty = 0;
     if (i > 0) { const dx = x - flat[2 * i - 2], dy = yy - flat[2 * i - 1]; const l = Math.hypot(dx, dy) || 1; tx += dx / l; ty += dy / l; }
     if (i < n - 1) { const dx = flat[2 * i + 2] - x, dy = flat[2 * i + 3] - yy; const l = Math.hypot(dx, dy) || 1; tx += dx / l; ty += dy / l; }
     const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
     const nx = -ty, ny = tx;
-    o.pos.push(x + nx * hw, y, -(yy + ny * hw), x - nx * hw, y, -(yy - ny * hw));
+    o.pos.push(x + nx * hw, ye, -(yy + ny * hw), x - nx * hw, ye, -(yy - ny * hw));
     o.col.push(color.r, color.g, color.b, color.r, color.g, color.b);
   }
   for (let i = 0; i < n - 1; i++) {
@@ -326,10 +337,11 @@ function offsetFlat(flat, off) {
 }
 
 // dashed centre line: quads only for the on-portions of a dash cycle
-function dashInto(o, flat, w, y, color, dash, gap) {
+function dashInto(o, flat, w, y, color, dash, gap, hAt) {
   const n = flat.length / 2;
   if (n < 2) return;
   const cycle = dash + gap, hw = w / 2;
+  const yAt = (px, py) => (hAt ? y + hAt(px, py) : y);
   let acc = 0;
   for (let i = 0; i < n - 1; i++) {
     const x0 = flat[2 * i], y0 = flat[2 * i + 1], x1 = flat[2 * i + 2], y1 = flat[2 * i + 3];
@@ -344,7 +356,7 @@ function dashInto(o, flat, w, y, color, dash, gap) {
         const se = Math.min(e, s + (dash - ph));
         const ax = x0 + ux * s, ay = y0 + uy * s, bx = x0 + ux * se, by = y0 + uy * se;
         const bq = o.pos.length / 3;
-        o.pos.push(ax + nx * hw, y, -(ay + ny * hw), ax - nx * hw, y, -(ay - ny * hw), bx + nx * hw, y, -(by + ny * hw), bx - nx * hw, y, -(by - ny * hw));
+        o.pos.push(ax + nx * hw, yAt(ax, ay), -(ay + ny * hw), ax - nx * hw, yAt(ax, ay), -(ay - ny * hw), bx + nx * hw, yAt(bx, by), -(by + ny * hw), bx - nx * hw, yAt(bx, by), -(by - ny * hw));
         for (let q = 0; q < 4; q++) o.col.push(color.r, color.g, color.b);
         o.idx.push(bq, bq + 1, bq + 2, bq + 1, bq + 3, bq + 2);
       }
@@ -357,7 +369,7 @@ function dashInto(o, flat, w, y, color, dash, gap) {
 export const ROAD_W = [18, 15, 12, 9.5, 6.5, 3.8, 1.8];
 export const ROAD_C = [0x4b4f57, 0x50545c, 0x565a62, 0x5e6269, 0x6a6e74, 0x777b80, 0xa89f8c];
 
-export function buildRoads(roads) {
+export function buildRoads(roads, hAt) {
   const chunks = new Map();
   for (const [k, br, f] of roads) {
     const key = Math.floor(f[0] / CH) + ',' + Math.floor(f[1] / CH);
@@ -366,21 +378,21 @@ export function buildRoads(roads) {
     const w = ROAD_W[k];
     const col = new THREE.Color(ROAD_C[k]);
     const y = 0.3 + (6 - k) * 0.03 + (br ? 0.6 : 0);
-    ribbonInto(c, f, w, y, col);
+    ribbonInto(c, f, w, y, col, hAt);
     // dashed centre line on major roads, pale edge lines on the widest
-    if (k <= 3) dashInto(c, f, 0.28, y + 0.03, new THREE.Color(0xe6e0c2), 4.5, 5.5);
-    if (k <= 1) for (const s of [-1, 1]) ribbonInto(c, offsetFlat(f, s * (w / 2 - 0.5)), 0.26, y + 0.02, new THREE.Color(0xcac4ac));
+    if (k <= 3) dashInto(c, f, 0.28, y + 0.03, new THREE.Color(0xe6e0c2), 4.5, 5.5, hAt);
+    if (k <= 1) for (const s of [-1, 1]) ribbonInto(c, offsetFlat(f, s * (w / 2 - 0.5)), 0.26, y + 0.02, new THREE.Color(0xcac4ac), hAt);
     // sidewalks on the biggest roads
-    if (k <= 2) for (const s of [-1, 1]) ribbonInto(c, offsetFlat(f, s * (w / 2 + 1.3)), 2.4, y - 0.06, new THREE.Color(0xb5ae9e));
+    if (k <= 2) for (const s of [-1, 1]) ribbonInto(c, offsetFlat(f, s * (w / 2 + 1.3)), 2.4, y - 0.06, new THREE.Color(0xb5ae9e), hAt);
   }
   const out = [];
   for (const c of chunks.values()) out.push({ geom: finishRibbon(c), cx: c.cx, cz: -c.cy });
   return out;
 }
 
-export function buildLines(items, widthOf, colorOf, yOf) {
+export function buildLines(items, widthOf, colorOf, yOf, hAt) {
   const o = { pos: [], col: [], idx: [] };
-  for (const it of items) ribbonInto(o, it.f, widthOf(it), yOf(it), new THREE.Color(colorOf(it)));
+  for (const it of items) ribbonInto(o, it.f, widthOf(it), yOf(it), new THREE.Color(colorOf(it)), hAt);
   return finishRibbon(o);
 }
 
