@@ -164,7 +164,7 @@ async function load() {
   makeStations();
   tag(makeBoats);
   // Living-city layer replaces the old static crowd/traffic/train placeholders.
-  tag(() => { livingCity = createLivingCity({ THREE, scene, DATA, isTouch, GLTFLoader }); });
+  tag(() => { livingCity = createLivingCity({ THREE, scene, DATA, BUSSTOPS, isTouch, GLTFLoader }); });
   tag(makeAutoStands);
   makeLevelCrossings();
   makeBusStops();
