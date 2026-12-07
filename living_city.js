@@ -30,7 +30,9 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   }
   const stations=(DATA.pois||[]).filter(p=>p[1]==='station'&&/^(Bhayandar|Mira Road)$/i.test(p[0])).map(p=>({name:p[0],x:p[2],y:p[3]}));
   const crowdZones=[];
-  for(const p of DATA.pois||[]) if((p[1]!=='station'||/^(Bhayandar|Mira Road)$/i.test(p[0]))&&['station','marketplace','mall','cinema','hospital','school','bus_station','park'].includes(p[1])) crowdZones.push({name:p[0],kind:p[1],x:p[2],y:p[3],radius:p[1]==='station'?95:p[1]==='marketplace'?48:30});
+  const crowdKinds=['station','marketplace','mall','cinema','hospital','school','bus_station','park','bank','hotel','gym','temple','pharmacy','college','cafe','fuel','police','fire_station','place_of_worship','church','worship','theme_park','hostel'];
+  for(const p of [...(DATA.pois||[]),...(DATA.pois2||[])]) if(crowdZones.length<160&&(p[1]!=='station'||/^(Bhayandar|Mira Road)$/i.test(p[0]))&&crowdKinds.includes(p[1])) crowdZones.push({name:p[0],kind:p[1],x:p[2],y:p[3],radius:p[1]==='station'?95:p[1]==='marketplace'?48:p[1]==='school'?34:p[1]==='park'?40:p[1]==='cafe'?16:24});
+  for(const [x,y] of BUSSTOPS)crowdZones.push({name:'Bus stop',kind:'bus_stop',x,y,radius:12});
   activePaths=paths.filter(p=>p.kind<=3);
   for(const p of activePaths)for(let s=0;s<p.len;s+=Math.max(20,Math.min(45,p.len/30)))activeRoadSamples.push({p,s,q:at(p,s)});
   // Small public benches at mapped station/park nodes give sitting NPCs a believable anchor.
