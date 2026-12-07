@@ -187,7 +187,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       for(let i=0;i<Math.min(maxActors,animals.length);i++){
         const a=animals[i],gltf=templates[a.cat?'cat':'dog']||templates.dog||templates.cat;if(!gltf||!gltf.animations||!gltf.animations.length)continue;
         const model=cloneSkinned(gltf.scene),box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),target=(a.cat ? 0.55 : 0.9)*a.scale,scale=target/(Math.max(size.x,size.y,size.z)||1);
-        model.scale.setScalar(scale);model.position.set(a.x,-box.min.y*scale,-a.y);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(model);
+        model.scale.setScalar(scale);model.position.set(a.x,-box.min.y*scale,-a.y);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});model.visible=layerVisible;scene.add(model);
         const mixer=gltf.animations.length?new THREE.AnimationMixer(model):null,walk=gltf.animations.find(c=>/walk|run/i.test(c.name)),idle=gltf.animations.find(c=>/idle|stand/i.test(c.name));
         a.assetActor={model,mixer,scale,minY:box.min.y,walk,idle,action:null,current:null};animalActors.push(a.assetActor);
       }
