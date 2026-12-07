@@ -20,9 +20,9 @@ The runtime detects this file automatically, displays the detailed nine-coach mo
 
 Download the free Universal Base Characters models and compatible Universal Animation Library clips from Quaternius. Place the four base GLBs in `assets/source/humans/` and the matching-rig FBX/GLB animation clips in `assets/source/animations/`. Run:
 
-\`\`\`bash
+```bash
 blender -b --python blender_build_living_city_npcs.py
-\`\`\`
+```
 
 The script exports the four runtime filenames below. It transfers actions directly, so the source animations must use the same Universal Humanoid bone names. The runtime only uses these GLBs if they contain animation clips; otherwise the procedural animated NPCs remain visible.
 
