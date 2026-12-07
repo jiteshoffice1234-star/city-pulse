@@ -1235,7 +1235,7 @@ const fmt = (t) => { const h = Math.floor(t) % 24, m = Math.floor((t % 1) * 60);
 const qSel = $('#quality');
 function applyQuality(q) {
   quality = q; const Q = QUAL[q]; renderer.setPixelRatio(Q.pr); renderer.setSize(innerWidth, innerHeight);
-  if (cars) cars.count = Q.cars; qSel.value = q;
+  if (cars) cars.count = Q.cars; if (livingCity) livingCity.setQuality(q); qSel.value = q;
   if (treeMesh) treeMesh.count = Math.min(Q.trees, treeMesh.userData.total);
   env.st.shadows = Q.shadows;
 }
@@ -1275,7 +1275,7 @@ function loop() {
   }
 }
 
-window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length }), tagMode: (v) => { tagMode = v; } };
+window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
 
 load().then(() => {
   $('#loading').classList.add('done');
