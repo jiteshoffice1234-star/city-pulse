@@ -134,7 +134,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false, GLTFLoad
   const riderBodyGeo=new THREE.CapsuleGeometry(.14,.42,3,6), riderHeadGeo=new THREE.SphereGeometry(.11,7,6), riderBodyMesh=new THREE.InstancedMesh(riderBodyGeo,new THREE.MeshLambertMaterial({color:0xffffff}),coachCount*12), riderHeadMesh=new THREE.InstancedMesh(riderHeadGeo,new THREE.MeshLambertMaterial({color:0xffffff}),coachCount*12);
   riderBodyMesh.frustumCulled=riderHeadMesh.frustumCulled=false;riderBodyMesh.renderOrder=riderHeadMesh.renderOrder=9;scene.add(riderBodyMesh,riderHeadMesh);
   for(let i=0;i<coachCount*12;i++){c.set(shirts[i%shirts.length]);riderBodyMesh.setColorAt(i,c);c.set(skin[i%skin.length]);riderHeadMesh.setColorAt(i,c);}
-  const trainRenderMeshes=[trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,trainWheels,riderBodyMesh,riderHeadMesh];
+  const trainRenderMeshes=[trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,trainWheels], passengerMeshes=[riderBodyMesh,riderHeadMesh];
   let detailedTrainAvailable=false;const detailedRakes=[];const humanActors=[];const animalActors=[];const vehicleActors=[];
   const sharedLoader=GLTFLoader?new GLTFLoader():null;
   const loadOptionalGLB=url=>new Promise(resolve=>{if(!sharedLoader){resolve(null);return;}fetch(url,{method:'HEAD'}).then(res=>{if(!res.ok){resolve(null);return;}sharedLoader.load(url,resolve,undefined,()=>resolve(null));}).catch(()=>resolve(null));});
@@ -253,11 +253,11 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false, GLTFLoad
         apply(trainWindows,idx*12,12,j=>({x:(j<6?-1:1)*1.505,y:.42,z:-7.7+(j%6)*2.65}));
         apply(trainSeats,idx*8,8,j=>({x:(j%2?0.65:-0.65),y:-.45,z:-7.2+Math.floor(j/2)*3.4}));
         apply(trainDoors,idx*4,4,j=>({x:(j<2?-1:1)*1.53,y:-.12,z:-4.5+(j%2)*9+(tr.stopTimer>0?(j%2?0.6:-0.6):0)}));
-        for(let j=0;j<12;j++){const seated=j<8,x=seated?(j%2?0.65:-0.65):(j%2?0.45:-0.45),z=seated?-7.2+Math.floor(j/2)*3.4:[-6.7,-2.2,2.2,6.7][j-8],bodyLocal=new THREE.Matrix4().makeTranslation(x,seated?-.12:.22,z),headLocal=new THREE.Matrix4().makeTranslation(x,seated?.42:.92,z);riderBodyMesh.setMatrixAt(idx*12+j,coachM.clone().multiply(bodyLocal));riderHeadMesh.setMatrixAt(idx*12+j,coachM.clone().multiply(headLocal));}
+        for(let j=0;j<12;j++){const seated=j<8,x=seated?(j%2?0.65:-0.65):(j%2?0.45:-0.45),z=seated?-7.2+Math.floor(j/2)*3.4:[-6.7,-2.2,2.2,6.7][j-8],bodyLocal=new THREE.Matrix4().makeTranslation(x,seated?-.12:.22,z),headLocal=new THREE.Matrix4().makeTranslation(x,seated ? 0.42 : 0.92,z);riderBodyMesh.setMatrixAt(idx*12+j,coachM.clone().multiply(bodyLocal));riderHeadMesh.setMatrixAt(idx*12+j,coachM.clone().multiply(headLocal));}
         if(ci===0){trainGlow.setMatrixAt(tr.base/9*9+ci,dummy.matrix);}
       }
     }
-    for(const m of trainRenderMeshes)m.instanceMatrix.needsUpdate=true;
+    for(const m of [...trainRenderMeshes,...passengerMeshes])m.instanceMatrix.needsUpdate=true;
     if(detailedTrainAvailable){
       detailedRakes.forEach((entry,i)=>{const tr=entry.train;entry.model.visible=i<activeTrainCount;if(i>=activeTrainCount)return;const q=at(tr.p,tr.s-4*20.4*tr.dir);entry.model.position.set(q.x,0.02,-q.y);entry.model.rotation.set(0,Math.atan2(q.dx*tr.dir,-q.dy*tr.dir),0);entry.doors.forEach(d=>{d.obj.position.z=d.base.z+(tr.stopTimer>0?d.side*.48:0);});});
     }
