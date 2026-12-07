@@ -1,41 +1,40 @@
-# Living City asset shortlist
+# Living City asset shortlist and integration plan
 
-This is the candidate source list for replacing procedural placeholder meshes with recognisable, animated GLB assets. Do not download an entire catalogue blindly: preview each model, check its individual licence, scale, texture dependencies, triangle count and animation rig before bundling it.
+The map is geographically anchored to the existing City Pulse data. These are free asset sources for the visual simulation layer. The current code still uses procedural fallback geometry; assets are not described as integrated until their files are actually imported, optimized and tested in the browser.
 
-## Humans and NPC animation
+## Humanoid people
 
-- [Quaternius Ultimate Animated Character Pack](https://quaternius.com/packs/ultimatedanimatedcharacter.html) — 52 textured, animated character models, FBX/OBJ/Blend, pack page lists CC0. Includes varied humanoid silhouettes, but the pack is stylised rather than photoreal and its character rigs are not all one shared skeleton. Convert selected models to GLB in Blender and test clips before use.
-- [Quaternius Animated Women Pack](https://quaternius.com/packs/animatedwomen.html) — female character variants with their own animations; pack page lists CC0. Good for adding visibly distinct women rather than just recolouring one generic body.
-- [Verdagris 3D Asset Catalog](https://3d.verdagris.com/catalog) — web-ready, meshopt-compressed GLBs, Y-up/metres, open CORS; catalogue currently reports CC0 assets and includes character and animal categories. Verify the individual model's source card and animation status before bundling.
+- [Quaternius Universal Base Characters](https://quaternius.com/packs/universalbasecharacters) — official page lists CC0, glTF/FBX, six rigged male/female adult/teen/superhero proportions, 20 hairstyles, average 13k triangles, compatible with the Universal Animation Library. Use regular and teen male/female as the core NPC base. The official page says only a portion of the kit is free, so use only the free downloadable content and retain its included licence file.
+- [Quaternius Ultimate Animated Character Pack](https://quaternius.com/packs/ultimatedanimatedcharacter.html) — official page lists CC0 and 50+ animated, textured characters. Useful as animation/appearance variety, but each character has its own skeleton; retargeting and draw-call budgets need attention.
+- [Quaternius Universal Animation Library 2](https://quaternius.com/packs/universalanimationlibrary2.html) — use compatible locomotion/idle clips with the Universal Base humanoid rig. Check the current pack page and included licence at download time.
 
 ## Dogs and cats
 
-- [Verdagris catalog](https://3d.verdagris.com/catalog) — search the animal category for dog and cat models. Its catalogue exposes compact GLB assets; verify each asset card.
-- [Quaternius Ultimate Animated Animals](https://quaternius.com/packs/ultimateanimatedanimals.html) — animated animal pack; published pack details list CC0 and glTF among formats. Select dog/cat only if the current download contains them and verify the included licence file.
-- [Quaternius Farm Animal Pack](https://quaternius.com/packs/farmanimal.html) — seven animated animals, FBX/OBJ/Blend, CC0; useful for other street/edge-of-town animal variety, but not a substitute for dogs and cats.
+- [Quaternius Ultimate Animated Animal Pack](https://quaternius.com/packs/ultimateanimatedanimals.html) — official page lists CC0, 12 animated animals, glTF/FBX/Blend and 12+ animation types per animal. Inspect the actual pack contents and select dog/cat models if present; do not assume all 12 are street animals.
+- Keep lightweight procedural dog/cat silhouettes as the fallback when a suitable animal rig is unavailable.
 
-## Cars and road vehicles
+## Cars, buses and trains
 
-- [Kenney Car Kit](https://kenney.nl/assets/car-kit) — 45 low-poly vehicle assets; official page lists CC0. Includes different car/van/emergency-vehicle silhouettes. Great for distant traffic and mobile LOD, not close-up photoreal vehicles.
-- [Mint CC0 realistic car and road vehicle collection](https://mint.gg/free-3d-models/style/realistic/cars) — a large set of realistic-style GLBs, catalogue reports CC0 1.0. Inspect individual model pages and dimensions before selection.
-- [Mint CC0 bus collection](https://mint.gg/free-3d-models/collection/buses) — city buses, school buses, coaches and shuttles in GLB; catalogue reports CC0 1.0.
-- [Mint realistic bus collection](https://mint.gg/free-3d-models/collection/buses/realistic) — realistic-style city transit bus candidates in GLB; verify individual model metadata.
+- [Quaternius Cars Pack](https://quaternius.com/packs/cars.html) — official page lists CC0 and eight car models. Use as generic traffic models, not exact real-world brand replicas.
+- [Quaternius Public Transport Pack](https://quaternius.com/packs/publictransport.html) — official page lists CC0 and 12 public-transport models including a train and bus.
+- [Quaternius Modular Train Pack](https://quaternius.com/packs/modulartrain.html) — official page lists CC0 and 15 train pieces. Useful for a modular rail vehicle prototype.
+- For Bhayander, the final local-train model should be a custom coach-based Mumbai suburban EMU with separated coach bodies, doors, windows, bogies, roof equipment, seats, handrails and interior camera access. Generic train packs are not accurate Western Railway rolling stock.
 
-## Railway
+## City and street props
 
-- [Mint train and tram collection](https://mint.gg/free-3d-models/collection/trains) — commuter cars, metro cars, passenger coaches and trams in GLB; catalogue reports CC0 1.0.
-- [Mint realistic train collection](https://mint.gg/free-3d-models/style/realistic/trains-transit) — realistic-style rolling-stock candidates in GLB. These are generic train models, not an exact Mumbai suburban rake.
-- [Quaternius Train Kit via Codelove model collection](https://models.codelove.in/models/collection/train-kit/) — CC0 modular rail pieces and electric train parts, useful for prototyping; inspect exact model geometry and source credit.
+- [Quaternius Downtown City MegaKit](https://quaternius.com/packs/downtowncitymegakit.html) — official page lists CC0, 300+ modular urban pieces and glTF. It is a stylised Boston/NYC kit, so use only generic street furniture and small props, not its buildings as replacements for real Bhayander footprints.
+- [Kenney Car Kit](https://kenney.nl/assets/car-kit) — CC0 low-poly vehicles for distant/mobile LOD only.
 
-## Integration rules
+## Rules before importing
 
-1. Keep source URL, author, licence, download date and original licence file beside every bundled model.
-2. Prefer GLB/glTF with embedded textures. Convert FBX/Blend only when the animation rig and clips survive conversion.
-3. Create three LOD levels: detailed near camera, simplified mid-distance, billboard/instanced silhouette far away.
-4. Use instancing for static or non-rigged vehicles. Use a capped pool of animated rigs for close human/animal NPCs; do not run hundreds of full skeletons on a phone.
-5. Avoid branded vehicle badges and exact real-person likenesses. Use generic Mumbai-appropriate shapes and locally plausible colours.
-6. A train asset must be coach-based or separable into coaches, with door/window/interior geometry. A single whole-train GLB cannot support independent doors, boarding or interior camera access without modification.
+1. Download only the free version of each pack and retain the original licence/readme files.
+2. Record source URL, author, licence, download date and original archive hash in `assets/THIRD_PARTY_ASSETS.md`.
+3. Convert models to GLB with embedded textures, metre scale, consistent forward axis and compressed textures.
+4. Build LODs: detailed near camera, simplified mid-distance, instanced silhouettes far away.
+5. Keep a small pool of animated rigs near the camera and use instanced impostors for distant crowds. Do not run hundreds of independent skeletons on mobile.
+6. Do not use real-person likenesses, scraped personal images, or unlicensed branded vehicle models.
+7. Train doors, coach sections and seats must remain separate meshes. A single baked train mesh cannot support door movement, boarding or interior viewing.
 
 ## Current implementation status
 
-The first Living City PR uses procedural, lightweight placeholder geometry so the simulation can be integrated without adding large binary downloads. This asset shortlist is the next visual-quality pass. No third-party model files have been bundled yet, and no asset is described as integrated until it is actually imported and tested in the map.
+The Living City simulation currently creates procedural fallback geometry for people, animals, road vehicles and suburban trains. It includes walking/idle/sitting human states, station crowd movement, a simulated boarding/riding loop, train coach interiors, wheels, and adaptive mobile counts. Third-party model files have not yet been imported into this repository. The train timetable and station dwell are visual simulation, not a live railway feed.
