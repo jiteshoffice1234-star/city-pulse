@@ -5,6 +5,8 @@ on:
     paths:
       - "main.js"
       - "living_city.js"
+      - "city.json"
+      - "tools/validate_city_data.mjs"
       - ".github/workflows/living-city-check.yml"
   workflow_dispatch:
 
@@ -23,3 +25,4 @@ jobs:
         run: |
           node --input-type=module --check < main.js
           node --input-type=module --check < living_city.js
+          node tools/validate_city_data.mjs
