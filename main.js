@@ -1,11 +1,12 @@
 import * as THREE from './three.module.js';
-import { createLivingCity } from './living_city.js?v=4.11';
+import { createLivingCity } from './living_city.js?v=4.12';
 import { GLTFLoader } from './GLTFLoader.js';
 import { OrbitControls } from './OrbitControls.js';
-import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.11';
-import { createEnv, WEATHER } from './env.js?v=4.11';
-import { openGlobe, globeOpen } from './globe.js?v=4.11';
-import { setOrigin as geoSetOrigin, scale as geoScale, toLatLon as geoToLatLon, toXY as geoToXY } from './geo.js?v=4.11';
+import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.12';
+import { createEnv, WEATHER } from './env.js?v=4.12';
+import { openGlobe, globeOpen } from './globe.js?v=4.12';
+import { setOrigin as geoSetOrigin, scale as geoScale, toLatLon as geoToLatLon, toXY as geoToXY } from './geo.js?v=4.12';
+import { classifyBuilding, ARCH_LABEL } from './archetypes.js?v=4.12';
 import { EffectComposer } from './post/postprocessing/EffectComposer.js';
 import { RenderPass } from './post/postprocessing/RenderPass.js';
 import { ShaderPass } from './post/postprocessing/ShaderPass.js';
@@ -173,7 +174,7 @@ async function load() {
   const RVW = [70, 25, 9, 600];
   addFlat(buildLines(DATA.rv.filter(([k]) => k !== 0).map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15, waterMat);
   // main creek in Map/Terrain modes: water mask classified from the Sentinel-2 imagery (smooth, grey-brown, large connected area)
-  new THREE.TextureLoader().load('./creek.png?v=4.11', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
+  new THREE.TextureLoader().load('./creek.png?v=4.12', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
 
   setProgress(35, 'Laying railway and roads');
   await tick();
@@ -228,9 +229,9 @@ async function load() {
   async function loadDetail() {
     if (kitLoading || kitMeshes) return; kitLoading = true; dStat = 'loading'; showBuild();
     const u = layerRefs.groundMat.userData.sat;
-    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png?v=4.11', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
+    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png?v=4.12', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
     try {
-      const kit = await (await fetch('./roofkit.json?v=4.11')).json();
+      const kit = await (await fetch('./roofkit.json?v=4.12')).json();
       const geo = {};
       for (const [n, d] of Object.entries(kit)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(d.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(d.c, 3)); g.setIndex(d.i); g.computeBoundingSphere(); geo[n] = g; }
       const vc = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -956,12 +957,14 @@ function showBuildingCard(x, y) {
   }
   const cd = $('#card');
   if (!hit) { cd.hidden = true; return; }
-  const f = hit[2], n = f.length / 2; let a = 0;
+  const f = hit[2], n = f.length / 2; let a = 0, mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
+  for (let i = 0; i < n; i++) { const X = f[i * 2], Y = f[i * 2 + 1]; if (X < mnx) mnx = X; if (X > mxx) mxx = X; if (Y < mny) mny = Y; if (Y > mxy) mxy = Y; }
   for (let i = 0; i < n; i++) { const j = (i + 1) % n; a += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
   const [lat, lon] = geoToLatLon(x, y);
   $('#cardname').textContent = 'Building';
   $('#cardkind').style.textTransform = 'none';
-  $('#cardkind').innerHTML = (hit[1] === 1 ? 'Height ' + hit[0].toFixed(1) + ' m (dataset value)' : 'Height ~' + hit[0].toFixed(1) + ' m (estimated, not measured)') +
+  $('#cardkind').innerHTML = 'Likely type: ' + ARCH_LABEL[classifyBuilding(hit[0], Math.abs(a) / 2, mxx - mnx, mxy - mny)] + ' (inferred from shape, not a data field)' +
+    '<br>' + (hit[1] === 1 ? 'Height ' + hit[0].toFixed(1) + ' m (dataset value)' : 'Height ~' + hit[0].toFixed(1) + ' m (estimated, not measured)') +
     '<br>Footprint ~' + Math.round(Math.abs(a) / 2) + ' m\u00b2<br>' + lat.toFixed(5) + ', ' + lon.toFixed(5) +
     '<br>Source: OSM / Google Open Buildings / Microsoft via Overture. Many dataset heights are level defaults.';
   cd.hidden = false;

@@ -28,6 +28,27 @@ brief is NOT claimed as met, because key metrics are unmeasured.
 | Count coverage | 97.9% | source-coverage (same OSM/Overture pipeline) |
 | Positional accuracy vs independent imagery | - | unmeasured |
 
+## Building archetypes (inferred, added 2026-12-07, branch build)
+
+`archetypes.js` infers one of six archetypes for every building from geometry
+only (height, footprint area, elongation): high-rise tower, high-rise slab
+block, mid-rise block, walk-up building, low-rise building, small
+sheet-roofed structure. This is an inference for rendering and the info card,
+not a data field: the source datasets do not carry a per-building land-use
+type into city.json, and every place it is shown says "inferred from shape,
+not a data field".
+
+Distribution on the current data (31,215 buildings): low-rise 21,736,
+walk-up 3,697, small sheet-roofed 3,679, mid-rise 2,028, high-rise slab 63,
+high-rise tower 12. The small tall-building counts follow from the data
+itself: most dataset heights are low level defaults (see Building heights
+above), so few buildings reach the >=24 m tower threshold.
+
+Rendering changes driven by the archetype: small structures get corrugated
+steel / rust sheet roofs instead of tile colours and read slightly darker;
+parapet terraces now extend to tall and mid-rise blocks, not only buildings
+under 14 m. The info card shows the archetype with the inference caveat.
+
 ## Cross-source overlap check (added 2026-12-07, branch build)
 
 `node tools/compare_geo.mjs city.json` indexes every footprint on a 64 m grid,

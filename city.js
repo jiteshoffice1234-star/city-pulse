@@ -1,5 +1,5 @@
 import * as THREE from './three.module.js';
-import { origin as geoOrigin, scale as geoScale } from './geo.js?v=4.11';
+import { origin as geoOrigin, scale as geoScale } from './geo.js?v=4.12';
 
 export const CH = 500; // chunk size in metres
 const TCOL = { 2: [0xb7c4d4, 0xc3cdd8, 0xa9b9cc], 3: [0x9aa0a6, 0xa8a49a, 0x8e9aa3], 4: [0xf4efe6, 0xf2d9b6, 0xe9e3d3], 5: [0xf0e3a8, 0xe6d9a0, 0xd9e6b8] };
@@ -7,6 +7,8 @@ const PAL = [0xe8dcc0, 0xd9c7a3, 0xcfd8dc, 0xe9c9c1, 0xc9d6c3, 0xbfc7d9, 0xe0b98
 // west (older) streets lean warm cream/ochre/pink; east (newer) leans cool pastel
 const PAL_W = [0xe8dcc0, 0xd9c7a3, 0xe9c9c1, 0xe0b98f, 0xf0e6d2, 0xb9a99a, 0xdcae9a, 0xd9b8a0, 0xead0b0];
 const PAL_E = [0xcfd8dc, 0xc9d6c3, 0xbfc7d9, 0xd7d2cb, 0xf0e6d2, 0xa9bcc9, 0xdfe4d8, 0xc4d2c0];
+
+import { classifyBuilding, HUT_ROOFS } from './archetypes.js?v=4.12';
 
 // small deterministic PRNG so the city looks the same on every load
 export function rng(seed) {
@@ -41,9 +43,12 @@ export function buildBuildings(list, onProgress) {
     const [h, known, flat, ty] = list[bi];
     const n = flat.length / 2;
     if (n < 3) continue;
-    let cx = 0, cy = 0;
-    for (let i = 0; i < flat.length; i += 2) { cx += flat[i]; cy += flat[i + 1]; }
+    let cx = 0, cy = 0, minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
+    for (let i = 0; i < flat.length; i += 2) { cx += flat[i]; cy += flat[i + 1]; if (flat[i] < minx) minx = flat[i]; if (flat[i] > maxx) maxx = flat[i]; if (flat[i + 1] < miny) miny = flat[i + 1]; if (flat[i + 1] > maxy) maxy = flat[i + 1]; }
     cx /= n; cy /= n;
+    const ar0 = (maxx - minx) * (maxy - miny);
+    const arch = classifyBuilding(h, ar0, maxx - minx, maxy - miny); // Phase 1.4: inferred from shape only
+    const isHut = arch === 'hut';
     const key = Math.floor(cx / CH) + ',' + Math.floor(cy / CH);
     let c = chunks.get(key);
     if (!c) { c = { pos: [], nor: [], col: [], lit: [], idx: [], cx: (Math.floor(cx / CH) + 0.5) * CH, cy: (Math.floor(cy / CH) + 0.5) * CH }; chunks.set(key, c); }
@@ -57,6 +62,7 @@ export function buildBuildings(list, onProgress) {
     else if (ty === 4) base.set(TCOL[4][Math.floor(rand() * TCOL[4].length)]);
     else if (ty === 5) base.set(TCOL[5][Math.floor(rand() * TCOL[5].length)]);
     const shade = 0.88 + rand() * 0.18;
+    const wallShade = isHut ? shade * 0.86 : shade; // huts weather darker
     const litv = rand() < 0.68 ? 0.5 + rand() * 0.5 : 0;
     const { contour, tris } = triangulate(flat);
     const m = contour.length;
@@ -69,7 +75,7 @@ export function buildBuildings(list, onProgress) {
       const nx = dy / len, nz = dx / len;
       const v0 = c.pos.length / 3;
       c.pos.push(p.x, 0, -p.y, q.x, 0, -q.y, q.x, h, -q.y, p.x, h, -p.y);
-      for (let k = 0; k < 4; k++) { c.nor.push(nx, 0, nz); c.col.push(base.r * shade, base.g * shade, base.b * shade); c.lit.push(litv); }
+      for (let k = 0; k < 4; k++) { c.nor.push(nx, 0, nz); c.col.push(base.r * wallShade, base.g * wallShade, base.b * wallShade); c.lit.push(litv); }
       c.idx.push(v0, v0 + 1, v0 + 3, v0 + 1, v0 + 2, v0 + 3);
     }
     // roof
@@ -77,7 +83,10 @@ export function buildBuildings(list, onProgress) {
     let roof = base.clone().multiplyScalar(0.8 + rand() * 0.15);
     let ar = 0; for (let i = 0; i < m; i++) { const q = contour[(i + 1) % m]; ar += contour[i].x * q.y - q.x * contour[i].y; } ar = Math.abs(ar) / 2;
     const gable = h < 7 && ar < 110 && ar >= 25 && ty !== 4 && rand() < 0.45;
-    if (h < 7 && ar < 110 && ty !== 4) {
+    if (isHut) {
+      // sheet-roofed small structures: corrugated steel / rust tones
+      roof = new THREE.Color(HUT_ROOFS[Math.floor(rand() * HUT_ROOFS.length)]).multiplyScalar(0.85 + rand() * 0.25);
+    } else if (h < 7 && ar < 110 && ty !== 4) {
       const rr = rand();
       roof = new THREE.Color(rr < 0.34 ? 0x9b4f38 : rr < 0.5 ? 0x3f6ea8 : rr < 0.7 ? 0x8d9296 : rr < 0.85 ? 0xb29a84 : 0x6f7a6a).multiplyScalar(0.85 + rand() * 0.25);
     } else if (h >= 7) roof = new THREE.Color(0x8f9497).lerp(base, 0.25).multiplyScalar(0.85 + rand() * 0.2);
@@ -127,7 +136,7 @@ export function buildBuildings(list, onProgress) {
     }
     }
     // cheap parapet: flat rim strip at h+0.7 around the footprint, plus an outer face on bigger roofs
-    if (!gable && h <= 14 && ar >= 55 && ty !== 4) {
+    if (!gable && ar >= 55 && ty !== 4) { // Phase 1.4: towers and mid-rise terraces keep parapets too
       const ph = h + 0.7, pout = 0.18, inn = 0.4;
       const pcol = base.clone().multiplyScalar(shade * 0.8);
       for (let i = 0; i < m; i++) {
