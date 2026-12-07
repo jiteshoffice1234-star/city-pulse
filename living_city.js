@@ -175,7 +175,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
         if(ci===0){trainGlow.setMatrixAt(tr.base/9*9+ci,dummy.matrix);}
       }
     }
-    for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow])m.instanceMatrix.needsUpdate=true;
+    for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,riders])m.instanceMatrix.needsUpdate=true;
     // Boarding crowd: station pedestrians cluster at platforms during dwell, then disperse after departure.
     platformPeople.forEach((n,i)=>{const tr=trains[i%Math.max(1,trains.length)];if(!tr||!stops.length||n.riding)return;const st=stops[i%stops.length],q=at(st.p,st.s+((i%5)-2)*5);if(tr.stopTimer>0){n.x+=(q.x-n.x)*Math.min(1,dt*.45);n.y+=(q.y+14-n.y)*Math.min(1,dt*.45);n.boardTimer=(n.boardTimer||0)+dt;if(n.boardTimer>6){n.riding=true;n.rideTrain=tr;n.rideCoach=i%8;n.rideSide=(i%2?0.45:-0.45);n.rideTime=0;n.boardTimer=0;}} });
   }
