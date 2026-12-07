@@ -28,6 +28,15 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
   const crowdZones=[];
   for(const p of DATA.pois||[]) if((p[1]!=='station'||/^(Bhayandar|Mira Road)$/i.test(p[0]))&&['station','marketplace','mall','cinema','hospital','school','bus_station','park'].includes(p[1])) crowdZones.push({name:p[0],kind:p[1],x:p[2],y:p[3],radius:p[1]==='station'?95:p[1]==='marketplace'?48:30});
   const activePaths=paths.filter(p=>p.kind<=3);
+  // Small public benches at mapped station/park nodes give sitting NPCs a believable anchor.
+  const benchGroup=new THREE.Group(), benchSeatMat=new THREE.MeshLambertMaterial({color:0x79563c}), benchMetalMat=new THREE.MeshLambertMaterial({color:0x454b50});
+  for(const z of crowdZones.filter(z=>z.kind==='station'||z.kind==='park')) for(let k=0;k<2;k++){
+    const g=new THREE.Group(); const seat=new THREE.Mesh(new THREE.BoxGeometry(2.4,.16,.58),benchSeatMat);seat.position.y=.52;g.add(seat);
+    const back=new THREE.Mesh(new THREE.BoxGeometry(2.4,.72,.13),benchSeatMat);back.position.set(0,.91,.23);g.add(back);
+    for(const x of [-1,1])for(const zz of [-.2,.2]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,.52,.12),benchMetalMat);leg.position.set(x,.26,zz);g.add(leg);}
+    g.position.set(z.x+(k?13:-13),0,-(z.y+9));g.rotation.y=k?Math.PI:0;benchGroup.add(g);
+  }
+  scene.add(benchGroup);
   const npcCount=isTouch?145:300, npc=[], zonePathCache=new Map();
   const skin=[0x9b684d,0xb77e5c,0xd09a75,0x81543e,0xe0b18d];
   const shirts=[0x2364aa,0xd64a3c,0x3c8658,0xe0b83f,0xede7dc,0x7b4c99,0x283846,0xd18b52,0x4e8791,0x9a4d58];
@@ -47,7 +56,8 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     if(near&&z.kind==='station'){const q=at(near.p,near.s+(rand()-.5)*40);x=q.x+(rand()-.5)*24;y=q.y+(rand()-.5)*24;}
     const p=near?near.p:(activePaths[i%Math.max(1,activePaths.length)]||null);
     const mode=(age==='adult'||age==='elder')&&(z.kind==='park'||z.kind==='station')&&rand()<0.13?'sit':rand()<0.22?'idle':'walk';
-    npc.push({x,y,ox:x,oy:y,scale,age,gender,phase:rand()*6.28,speed:age==='child'?0.8+rand()*0.5:0.45+rand()*0.55,path:p,s:near?near.s:0,mode,idle:rand()*5,zone:z});
+    if(mode==='sit'){x=z.x+(rand()-.5)*14;y=z.y+(rand()-.5)*12;}
+    npc.push({x,y,ox:x,oy:y,scale,age,gender,phase:rand()*6.28,speed:age==='child'?0.8+rand()*0.5:0.45+rand()*0.55,path:p,s:near?near.s:0,mode,idle:mode==='sit'?12+rand()*25:rand()*5,zone:z});
     dummy.position.set(x,0.98*scale,-y);dummy.scale.set(scale,scale,scale);dummy.rotation.y=rand()*6.28;dummy.updateMatrix();
     bodies.setMatrixAt(i,dummy.matrix);
     dummy.position.y=1.57*scale;dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);
@@ -125,6 +135,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     for(let i=0;i<bodies.count;i++){
       const n=npc[i];n.phase+=dt*(n.mode==='walk'?n.speed*4:0.4);
       if(n.riding){const rt=n.rideTrain, q=at(rt.p,rt.s-n.rideCoach*20.2*rt.dir);n.x=q.x+(n.rideSide||0);n.y=q.y+1.0;n.worldY=3.35;n.rideTime+=dt;if(n.rideTime>34){n.riding=false;n.worldY=0;n.x=stations.length?stations[(Math.floor(rand()*stations.length))].x:q.x;n.y=stations.length?stations[(Math.floor(rand()*stations.length))].y:q.y;n.mode='idle';n.idle=5;}}
+      else if(n.mode==='sit'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
       else if(n.mode==='idle'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
       else if(n.path&&n.path.len>0){n.s+=dt*n.speed*(n.age==='child'?1.1:1);const q=at(n.path,n.s);n.x=q.x+Math.sin(n.phase*.35)*2;n.y=q.y+Math.cos(n.phase*.35)*2;if(n.s>n.path.len-5){n.s=0;n.mode=rand()<.18?'idle':'walk';n.idle=2+rand()*5;}}
       else {n.x+=Math.cos(n.phase)*dt*n.speed;n.y+=Math.sin(n.phase)*dt*n.speed;}
