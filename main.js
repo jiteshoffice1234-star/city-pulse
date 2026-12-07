@@ -1,10 +1,10 @@
 import * as THREE from './three.module.js';
-import { createLivingCity } from './living_city.js?v=2.0';
+import { createLivingCity } from './living_city.js?v=4.9';
 import { GLTFLoader } from './GLTFLoader.js';
 import { OrbitControls } from './OrbitControls.js';
-import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.8';
-import { createEnv, WEATHER } from './env.js?v=4.8';
-import { openGlobe, globeOpen } from './globe.js?v=4.8';
+import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.9';
+import { createEnv, WEATHER } from './env.js?v=4.9';
+import { openGlobe, globeOpen } from './globe.js?v=4.9';
 
 const $ = (s) => document.querySelector(s);
 const errors = [];
@@ -137,7 +137,7 @@ async function load() {
   const RVW = [70, 25, 9, 600];
   addFlat(buildLines(DATA.rv.filter(([k]) => k !== 0).map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15, waterMat);
   // main creek in Map/Terrain modes: water mask classified from the Sentinel-2 imagery (smooth, grey-brown, large connected area)
-  new THREE.TextureLoader().load('./creek.png?v=4.8', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
+  new THREE.TextureLoader().load('./creek.png?v=4.9', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
 
   setProgress(35, 'Laying railway and roads');
   await tick();
@@ -192,9 +192,9 @@ async function load() {
   async function loadDetail() {
     if (kitLoading || kitMeshes) return; kitLoading = true; dStat = 'loading'; showBuild();
     const u = layerRefs.groundMat.userData.sat;
-    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png?v=4.8', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
+    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png?v=4.9', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
     try {
-      const kit = await (await fetch('./roofkit.json?v=4.8')).json();
+      const kit = await (await fetch('./roofkit.json?v=4.9')).json();
       const geo = {};
       for (const [n, d] of Object.entries(kit)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(d.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(d.c, 3)); g.setIndex(d.i); g.computeBoundingSphere(); geo[n] = g; }
       const vc = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -395,36 +395,6 @@ function updateBoats(t) {
   boatMesh.instanceMatrix.needsUpdate = true;
 }
 
-function makePersonGeometry() {
-  const body = new THREE.CylinderGeometry(0.17, 0.2, 1.05, 5); body.translate(0, 0.72, 0);
-  const head = new THREE.SphereGeometry(0.14, 6, 5); head.translate(0, 1.42, 0);
-  paintGeom(body, 0xf2f0ec); paintGeom(head, 0xc89a78);
-  return mergeGeoms([body, head]);
-}
-function makePeople() {
-  const r = rng(913);
-  const pts = [];
-  for (const [n, k, sx, sy] of DATA.pois) {
-    if (k === 'station' && ['Bhayandar', 'Mira Road', 'Mira Road Station East'].includes(n)) {
-      for (let i = 0; i < 55; i++) pts.push([sx + (r() - 0.5) * 170, sy + (r() - 0.5) * 70]);
-    } else if (k === 'marketplace' || k === 'mall' || k === 'cinema' || k === 'hospital') {
-      for (let i = 0; i < 4; i++) pts.push([sx + (r() - 0.5) * 34, sy + (r() - 0.5) * 34]);
-    }
-  }
-  if (!pts.length) return;
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const mesh = new THREE.InstancedMesh(makePersonGeometry(), mat, pts.length);
-  const d = new THREE.Object3D(), col = new THREE.Color();
-  const cols = [0xd84f3a, 0x2e6fb0, 0x3f9e4d, 0xe8c34a, 0xf0ede6, 0xc75b93, 0x7a4fc7, 0x35424e, 0xd9973b];
-  pts.forEach(([x, y], i) => {
-    const s = 0.88 + r() * 0.22;
-    d.position.set(x, 0, -y); d.scale.set(s, s, s); d.rotation.y = r() * 6.28; d.updateMatrix();
-    mesh.setMatrixAt(i, d.matrix);
-    col.set(cols[(r() * cols.length) | 0]).multiplyScalar(0.8 + r() * 0.35); mesh.setColorAt(i, col);
-  });
-  mesh.renderOrder = 7; mesh.frustumCulled = false;
-  scene.add(mesh);
-}
 
 function makeTrees() {
   const list = treePositions(DATA, QUAL.high.trees);
@@ -441,67 +411,7 @@ function makeTrees() {
 
 // ---------- traffic ----------
 let cars = null;
-function makeTraffic() {
-  const paths = [];
-  for (const [k, , f] of DATA.r) {
-    if (k > 4) continue;
-    const p = makePath(f);
-    if (p.len < (k <= 3 ? 80 : 160)) continue;
-    p.k = k; paths.push(p);
-  }
-  const weights = paths.map((p) => p.len * (p.k <= 1 ? 3 : p.k <= 3 ? 2 : 0.7));
-  const tot = weights.reduce((a, b) => a + b, 0);
-  const N = QUAL.high.cars, r = rng(42);
-  const list = [];
-  for (let i = 0; i < N; i++) {
-    let x = r() * tot, j = 0; while (j < weights.length - 1 && x > weights[j]) { x -= weights[j]; j++; }
-    const p = paths[j];
-    list.push({ p, s: r() * p.len, dir: r() < 0.5 ? 1 : -1, v: 5 + r() * 7 + (p.k <= 1 ? 3 : 0), seg: 0, o: {}, auto: r() < 0.3 });
-  }
-  const geo = new THREE.BoxGeometry(1.9, 1.5, 4.4); geo.translate(0, 0.95, 0);
-  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const body = new THREE.InstancedMesh(geo, mat, N);
-  const cc = [0xf2f2f2, 0xd9d9d9, 0x2d3a52, 0xb22d2d, 0xe8c34a, 0x222222, 0x8a9aa8, 0x2f7d4f, 0xf5f0e0, 0x0b0b0b];
-  const col = new THREE.Color();
-  for (let i = 0; i < N; i++) body.setColorAt(i, col.set(cc[(r() * cc.length) | 0]));
-  const cg = new THREE.BoxGeometry(1.7, 0.85, 2.3); cg.translate(0, 1.75, -0.25);
-  const cab = new THREE.InstancedMesh(cg, new THREE.MeshLambertMaterial({ color: 0xffffff }), N);
-  list.forEach((c, i) => cab.setColorAt(i, col.set(c.auto ? 0xe8c34a : 0x151d28)));
-  const hg = new THREE.BoxGeometry(1.6, 0.35, 0.3);
-  const head = new THREE.InstancedMesh(hg, new THREE.MeshBasicMaterial({ color: 0xfff1c0, fog: false }), N);
-  const tail = new THREE.InstancedMesh(hg, new THREE.MeshBasicMaterial({ color: 0xff2a1a, fog: false }), N);
-  for (const m of [body, cab, head, tail]) { m.frustumCulled = false; m.renderOrder = 7; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); }
-  cars = { list, body, cab, head, tail, count: QUAL[quality].cars };
-}
-const dummy = new THREE.Object3D(), dummy2 = new THREE.Object3D();
-function updateTraffic(dt, night) {
-  if (!cars) return;
-  const n = cars.count;
-  const slow = WEATHER[env.st.weather].rain > 0 ? 0.75 : 1;
-  for (let i = 0; i < n; i++) {
-    const c = cars.list[i];
-    c.s += c.v * dt * slow * c.dir;
-    if (c.s > c.p.len) c.s -= c.p.len; else if (c.s < 0) c.s += c.p.len;
-    sampleAt(c.p, c.s, c.o);
-    const o = c.o, hx = o.dx * c.dir, hy = o.dy * c.dir;
-    const lane = 2.6; // drive on the left: left of travel in map = (-hy, hx)
-    const x = o.x - hy * lane, y = o.y + hx * lane;
-    dummy.position.set(x, 0.35, -y);
-    dummy.rotation.set(0, Math.atan2(hx, -hy), 0);
-    dummy.scale.set(c.auto ? 0.82 : 1, c.auto ? 0.9 : 1, c.auto ? 0.58 : 1);
-    dummy.updateMatrix();
-    cars.body.setMatrixAt(i, dummy.matrix);
-    cars.cab.setMatrixAt(i, dummy.matrix);
-    dummy.scale.set(1, 1, 1);
-    const nose = c.auto ? 1.35 : 2.15;
-    dummy2.position.set(x + hx * nose, 0.85, -(y + hy * nose)); dummy2.rotation.copy(dummy.rotation); dummy2.updateMatrix();
-    cars.head.setMatrixAt(i, dummy2.matrix);
-    dummy2.position.set(x - hx * nose, 0.85, -(y - hy * nose)); dummy2.updateMatrix();
-    cars.tail.setMatrixAt(i, dummy2.matrix);
-  }
-  for (const m of [cars.body, cars.cab, cars.head, cars.tail]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
-  cars.head.visible = cars.tail.visible = night > 0.15 || WEATHER[env.st.weather].grey > 0.5;
-}
+const dummy = new THREE.Object3D(); // shared dummy; traffic superseded by the living city
 
 // ---------- auto-rickshaw stands at stations ----------
 function makeAutoStands() {

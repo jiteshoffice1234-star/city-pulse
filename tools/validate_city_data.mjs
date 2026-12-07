@@ -50,7 +50,7 @@ assert(invalidRailLines === 0, `${invalidRailLines} invalid rail centrelines in 
 
 let invalidRailGeometry = 0;
 for (const row of data.rail) {
-  if (!Array.isArray(row) || !finite(row[0]) || !finite(row[1]) || !Array.isArray(row[2]) || row[2].length < 6 || row[2].length % 2 || !row[2].every(finite)) invalidRailGeometry++;
+  if (!Array.isArray(row) || !finite(row[0]) || !finite(row[1]) || !Array.isArray(row[2]) || row[2].length < 4 || row[2].length % 2 || !row[2].every(finite) || pathLength(row[2]) <= 0) invalidRailGeometry++;
 }
 assert(invalidRailGeometry === 0, `${invalidRailGeometry} invalid rail geometry segments in DATA.rail`);
 
