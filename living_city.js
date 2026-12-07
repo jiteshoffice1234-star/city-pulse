@@ -98,10 +98,10 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
   for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh]){m.frustumCulled=false;m.renderOrder=7;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
   // Trains: nine-coach suburban sets with open-looking window bands, seats and sliding door panels.
   const trainSets=[];
-  const coachBodyG=new THREE.BoxGeometry(3.0,0.35,19.5).translate(0,-1.55,0), roofG=new THREE.BoxGeometry(3.0,0.3,19.5).translate(0,1.58,0), lowerWallG=new THREE.BoxGeometry(0.12,1.55,19.5).translate(0,-0.95,0), upperWallG=new THREE.BoxGeometry(0.12,0.72,19.5).translate(0,1.35,0), windowG=new THREE.BoxGeometry(0.045,1.05,1.55), seatG=new THREE.BoxGeometry(0.65,0.5,1.1), doorG=new THREE.BoxGeometry(0.08,2.15,1.1);
+  const coachBodyG=new THREE.BoxGeometry(3.0,0.35,19.5).translate(0,-1.55,0), roofG=new THREE.BoxGeometry(3.0,0.3,19.5).translate(0,1.58,0), lowerWallG=new THREE.BoxGeometry(0.12,1.55,19.5), upperWallG=new THREE.BoxGeometry(0.12,0.72,19.5), windowG=new THREE.BoxGeometry(0.045,1.05,1.55), seatG=new THREE.BoxGeometry(0.65,0.5,1.1), doorG=new THREE.BoxGeometry(0.08,2.15,1.1);
   const coachBodyMat=new THREE.MeshLambertMaterial({color:0xe7e7e3}), windowMat=new THREE.MeshLambertMaterial({color:0x263d54,transparent:true,opacity:0.82}), seatMat=new THREE.MeshLambertMaterial({color:0x244d82}), doorMat=new THREE.MeshLambertMaterial({color:0xd3d6d4});
   const coachCount=Math.max(1,rails.length*2)*9, trainBodies=new THREE.InstancedMesh(coachBodyG,coachBodyMat,coachCount), trainRoofs=new THREE.InstancedMesh(roofG,coachBodyMat,coachCount), trainLowerWalls=new THREE.InstancedMesh(lowerWallG,coachBodyMat,coachCount*2), trainUpperWalls=new THREE.InstancedMesh(upperWallG,coachBodyMat,coachCount*2), trainWindows=new THREE.InstancedMesh(windowG,windowMat,coachCount*12), trainSeats=new THREE.InstancedMesh(seatG,seatMat,coachCount*8), trainDoors=new THREE.InstancedMesh(doorG,doorMat,coachCount*4);
-  const trainGlow=new THREE.InstancedMesh(new THREE.BoxGeometry(0.18,0.18,0.18),new THREE.MeshBasicMaterial({color:0xfff2c0}),coachCount);
+  const trainGlow=new THREE.InstancedMesh(new THREE.BoxGeometry(0.18,0.18,0.18),new THREE.MeshBasicMaterial({color:0xfff2c0}),coachCount), trainWheels=new THREE.InstancedMesh(new THREE.CylinderGeometry(.38,.38,.18,10).rotateZ(Math.PI/2),new THREE.MeshLambertMaterial({color:0x25282b}),coachCount*4);
   const trains=[];
   rails.forEach((p,li)=>{
     for(const dir of [1,-1]) trains.push({p,dir,s:(p.len*(0.18+li*.17+(dir<0?.45:0)))%p.len,speed:15+li*1.5,phase:rand()*60,stopAt:-1,stopTimer:0,base:trains.length*9});
@@ -121,7 +121,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
       trainDummy.position.set(side*1.53,-0.12,-4.5+d*9);trainDummy.updateMatrix();trainDoors.setMatrixAt(doorIndex++,trainDummy.matrix);
     }
   }
-  for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
+  for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,trainWheels]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
   // Station coordinates are snapped to the closest real rail segment.
   const stops=stations.flatMap(st=>rails.map(p=>{let b=null;for(let s=0;s<p.len;s+=Math.max(5,p.len/180)){const q=at(p,s),d=(q.x-st.x)**2+(q.y-st.y)**2;if(!b||d<b.d)b={p,s,q,d};}return b&&b.d<250**2?b:null;})).filter(Boolean);
   const platformPeople=npc.filter(n=>n.zone.kind==='station').slice(0,Math.min(36,npc.length));
@@ -175,7 +175,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh])m.instanceMatrix.needsUpdate=true;
     const counts={car:0,auto:0,bus:0,truck:0};
     vehicles.forEach(v=>{if(v)counts[v.type]++;});
-    for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,riders])m.visible=true;
+    for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,trainWheels,riders])m.visible=true;
     for(const tr of trains){
       const near=stops.filter(s=>s.p===tr.p).map(s=>({s,d:Math.abs(s.s-tr.s)})).sort((a,b)=>a.d-b.d)[0];
       if(tr.stopTimer>0)tr.stopTimer-=dt;
@@ -185,7 +185,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
         const s=tr.s-ci*20.2*tr.dir,q=at(tr.p,s),yaw=Math.atan2(q.dx*tr.dir,-q.dy*tr.dir),idx=tr.base+ci;
         dummy.position.set(q.x,2.0,-q.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();trainBodies.setMatrixAt(idx,dummy.matrix);
         // windows, seats and door panels use the same coach transform with side offsets
-        const coachM=dummy.matrix.clone();trainRoofs.setMatrixAt(idx,coachM);for(let side=0;side<2;side++){const x=side===0?-1.46:1.46;const low=coachM.clone().multiply(new THREE.Matrix4().makeTranslation(x,-.95,0));const high=coachM.clone().multiply(new THREE.Matrix4().makeTranslation(x,1.35,0));trainLowerWalls.setMatrixAt(idx*2+side,low);trainUpperWalls.setMatrixAt(idx*2+side,high);}const apply=(mesh,base,count,offset)=>{for(let j=0;j<count;j++){const local=new THREE.Matrix4().makeTranslation(offset(j).x,offset(j).y,offset(j).z);mesh.setMatrixAt(base+j,coachM.clone().multiply(local));}};
+        const coachM=dummy.matrix.clone();trainRoofs.setMatrixAt(idx,coachM);for(let w=0;w<4;w++){const wm=coachM.clone().multiply(new THREE.Matrix4().makeTranslation(w%2?1.12:-1.12,-1.58,w<2?-6.6:6.6));trainWheels.setMatrixAt(idx*4+w,wm);}for(let side=0;side<2;side++){const x=side===0?-1.46:1.46;const low=coachM.clone().multiply(new THREE.Matrix4().makeTranslation(x,-.95,0));const high=coachM.clone().multiply(new THREE.Matrix4().makeTranslation(x,1.35,0));trainLowerWalls.setMatrixAt(idx*2+side,low);trainUpperWalls.setMatrixAt(idx*2+side,high);}const apply=(mesh,base,count,offset)=>{for(let j=0;j<count;j++){const local=new THREE.Matrix4().makeTranslation(offset(j).x,offset(j).y,offset(j).z);mesh.setMatrixAt(base+j,coachM.clone().multiply(local));}};
         apply(trainWindows,idx*12,12,j=>({x:(j<6?-1:1)*1.505,y:.42,z:-7.7+(j%6)*2.65}));
         apply(trainSeats,idx*8,8,j=>({x:(j%2?0.65:-0.65),y:-.45,z:-7.2+Math.floor(j/2)*3.4}));
         apply(trainDoors,idx*4,4,j=>({x:(j<2?-1:1)*1.53,y:-.12,z:-4.5+(j%2)*9+(tr.stopTimer>0?(j%2?0.6:-0.6):0)}));
@@ -193,7 +193,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
         if(ci===0){trainGlow.setMatrixAt(tr.base/9*9+ci,dummy.matrix);}
       }
     }
-    for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,riders])m.instanceMatrix.needsUpdate=true;
+    for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,trainWheels,riders])m.instanceMatrix.needsUpdate=true;
     // Boarding crowd: station pedestrians cluster at platforms during dwell, then disperse after departure.
     platformPeople.forEach((n,i)=>{const tr=trains[i%Math.max(1,trains.length)];if(!tr||!stops.length||n.riding)return;const st=stops[i%stops.length],q=at(st.p,st.s+((i%5)-2)*5);if(tr.stopTimer>0){n.x+=(q.x-n.x)*Math.min(1,dt*.45);n.y+=(q.y+14-n.y)*Math.min(1,dt*.45);n.boardTimer=(n.boardTimer||0)+dt;if(n.boardTimer>6){n.riding=true;n.rideTrain=tr;n.rideCoach=i%8;n.rideSide=(i%2?0.45:-0.45);n.rideTime=0;n.boardTimer=0;}} });
   }
