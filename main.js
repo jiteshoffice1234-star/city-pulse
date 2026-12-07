@@ -1218,8 +1218,7 @@ function loop() {
     if (gradePass) gradePass.uniforms.uNight.value = U.night.value;
     composer.render();
   } else renderer.render(scene, camera);
-  // adaptive quality
- (first 20 s and then occasionally)
+  // adaptive quality (first 20 s and then occasionally)
   fpsAcc += dt; fpsN++;
   if (fpsAcc > 3) {
     fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; $('#fps').textContent = Math.round(fps) + ' fps';
