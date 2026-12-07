@@ -131,6 +131,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
       const walking=n.mode==='walk', bob=walking?Math.abs(Math.sin(n.phase))*0.06:Math.sin(t+n.phase)*0.012;
       dummy.position.set(n.x,(n.worldY||0)+0.98*n.scale+bob,-n.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(n.scale,n.scale,n.scale);dummy.updateMatrix();bodies.setMatrixAt(i,dummy.matrix);
       dummy.position.set(n.x,(n.worldY||0)+1.58*n.scale+bob,-n.y);dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);
+      if(n.gender==='woman'){dummy.position.set(n.x,(n.worldY||0)+1.67*n.scale+bob,-n.y);dummy.scale.set(n.scale,1.15*n.scale,n.scale);}else{dummy.scale.set(0,0,0);}dummy.updateMatrix();hair.setMatrixAt(i,dummy.matrix);dummy.scale.set(1,1,1);
       const swing=walking?Math.sin(n.phase)*0.32:0;
       dummy.position.set(n.x+Math.sin(swing)*.16,(n.worldY||0)+.42*n.scale,-n.y+Math.cos(swing)*.1);dummy.rotation.set(swing, yaw, 0);dummy.updateMatrix();legsA.setMatrixAt(i,dummy.matrix);
       dummy.position.set(n.x-Math.sin(swing)*.16,(n.worldY||0)+.42*n.scale,-n.y-Math.cos(swing)*.1);dummy.rotation.set(-swing,yaw,0);dummy.updateMatrix();legsB.setMatrixAt(i,dummy.matrix);
