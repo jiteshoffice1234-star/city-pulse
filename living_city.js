@@ -123,7 +123,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
   }
   for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
   // Station coordinates are snapped to the closest real rail segment.
-  const stops=stations.map(st=>{let b=null;for(const p of rails){for(let s=0;s<p.len;s+=Math.max(5,p.len/150)){const q=at(p,s),d=(q.x-st.x)**2+(q.y-st.y)**2;if(!b||d<b.d)b={p,s,q,d};}}return b&&b.d<180**2?b:null;}).filter(Boolean);
+  const stops=stations.flatMap(st=>rails.map(p=>{let b=null;for(let s=0;s<p.len;s+=Math.max(5,p.len/180)){const q=at(p,s),d=(q.x-st.x)**2+(q.y-st.y)**2;if(!b||d<b.d)b={p,s,q,d};}return b&&b.d<250**2?b:null;})).filter(Boolean);
   const platformPeople=npc.filter(n=>n.zone.kind==='station').slice(0,Math.min(36,npc.length));
   // Train riders are visible silhouettes behind coach windows.
   const riderGeo=new THREE.SphereGeometry(0.19,6,5), riders=new THREE.InstancedMesh(riderGeo,new THREE.MeshLambertMaterial({color:0xb98b6b}),coachCount*12);
@@ -157,7 +157,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
       dummy.position.set(a.x,.28*a.scale+Math.abs(Math.sin(a.phase))*0.04,-a.y);dummy.rotation.set(0,Math.atan2(a.dx,a.dy),0);dummy.scale.set(a.scale,a.scale,a.scale);dummy.updateMatrix();animalMesh.setMatrixAt(i,dummy.matrix);
       dummy.position.set(a.x,.43*a.scale,-a.y-.39*a.scale);dummy.updateMatrix();animalHeads.setMatrixAt(i,dummy.matrix);
       for(let leg=0;leg<4;leg++){dummy.position.set(a.x+(leg%2?.13:-.13)*a.scale,.05*a.scale+Math.abs(Math.sin(a.phase+leg))*0.035,-a.y+(leg<2?-.25:.25)*a.scale);dummy.scale.set(a.scale,a.scale,a.scale);dummy.rotation.set(0,Math.atan2(a.dx,a.dy),0);dummy.updateMatrix();animalLegs.setMatrixAt(i*4+leg,dummy.matrix);}
-      for(let ear=0;ear<2;ear++){dummy.position.set(a.x+(ear?.12:-.12)*a.scale,.62*a.scale,-a.y-.48*a.scale);dummy.scale.set(a.cat?.9:0.55,a.cat?1.1:.65,a.cat?.9:0.55);dummy.updateMatrix();animalEars.setMatrixAt(i*2+ear,dummy.matrix);}
+      for(let ear=0;ear<2;ear++){dummy.position.set(a.x+(ear?.12:-.12)*a.scale,.62*a.scale,-a.y-.48*a.scale);dummy.scale.set(a.cat ? 0.9 : 0.55,a.cat ? 1.1 : 0.65,a.cat ? 0.9 : 0.55);dummy.updateMatrix();animalEars.setMatrixAt(i*2+ear,dummy.matrix);}
       dummy.position.set(a.x,.45*a.scale,-a.y+.43*a.scale);dummy.rotation.set(Math.PI*.38,Math.atan2(a.dx,a.dy),Math.sin(a.phase)*.2);dummy.scale.set(a.scale,a.scale,a.scale);dummy.updateMatrix();animalTails.setMatrixAt(i,dummy.matrix);
     }
     for(const m of [animalMesh,animalHeads,animalLegs,animalEars,animalTails])m.instanceMatrix.needsUpdate=true;
