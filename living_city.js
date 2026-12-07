@@ -121,7 +121,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
   // Walk animation / traffic / train schedule.
   function update(dt, simTime, dayTime=12) {
     const t=simTime||0;
-    for(let i=0;i<npc.length;i++){
+    for(let i=0;i<bodies.count;i++){
       const n=npc[i];n.phase+=dt*(n.mode==='walk'?n.speed*4:0.4);
       if(n.riding){const rt=n.rideTrain, q=at(rt.p,rt.s-n.rideCoach*20.2*rt.dir);n.x=q.x+(n.rideSide||0);n.y=q.y+1.0;n.worldY=3.35;n.rideTime+=dt;if(n.rideTime>34){n.riding=false;n.worldY=0;n.x=stations.length?stations[(Math.floor(rand()*stations.length))].x:q.x;n.y=stations.length?stations[(Math.floor(rand()*stations.length))].y:q.y;n.mode='idle';n.idle=5;}}
       else if(n.mode==='idle'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
@@ -136,7 +136,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
       dummy.position.set(n.x-Math.sin(swing)*.16,(n.worldY||0)+.42*n.scale,-n.y-Math.cos(swing)*.1);dummy.rotation.set(-swing,yaw,0);dummy.updateMatrix();legsB.setMatrixAt(i,dummy.matrix);
     }
     for(const m of [bodies,heads,legsA,legsB,hair])m.instanceMatrix.needsUpdate=true;
-    for(let i=0;i<animals.length;i++){
+    for(let i=0;i<animalMesh.count;i++){
       const a=animals[i];a.phase+=dt*a.speed; if(Math.sin(a.phase*.13)>0.995){a.dx=rand()-.5;a.dy=rand()-.5;}
       a.x+=a.dx*dt*a.speed*2;a.y+=a.dy*dt*a.speed*2;
       dummy.position.set(a.x,.28*a.scale+Math.abs(Math.sin(a.phase))*0.04,-a.y);dummy.rotation.set(0,Math.atan2(a.dx,a.dy),0);dummy.scale.set(a.scale,a.scale,a.scale);dummy.updateMatrix();animalMesh.setMatrixAt(i,dummy.matrix);
@@ -144,8 +144,8 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     }
     animalMesh.instanceMatrix.needsUpdate=animalHeads.instanceMatrix.needsUpdate=true;
     const vis={car:0,auto:0,bus:0,truck:0};
-    vehicles.forEach((v,i)=>{
-      if(!v.p)return;v.s=(v.s+v.speed*dt*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;
+    for(let i=0;i<carMesh.count;i++){
+      const v=vehicles[i]; if(!v||!v.p)continue;v.s=(v.s+v.speed*dt*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;
       const q=at(v.p,v.s),yaw=Math.atan2(q.dx,-q.dy);dummy.position.set(q.x,.2,-q.y);dummy.rotation.set(0,yaw,0);
       const set=(mesh,scale)=>{dummy.scale.set(...scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);};
       set(carMesh,v.type==='car'?[1,1,1]:[0,0,0]);set(cabMesh,v.type==='car'?[1,1,1]:[0,0,0]);
@@ -153,7 +153,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
       set(busMesh,v.type==='bus'?[1,1,1]:[0,0,0]);
       set(truckMesh,v.type==='truck'?[1,1,1]:[0,0,0]);
       vis[v.type]++;
-    });
+    }
     for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh])m.instanceMatrix.needsUpdate=true;
     const counts={car:0,auto:0,bus:0,truck:0};
     vehicles.forEach(v=>counts[v.type]++);
@@ -179,5 +179,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     // Boarding crowd: station pedestrians cluster at platforms during dwell, then disperse after departure.
     platformPeople.forEach((n,i)=>{const tr=trains[i%Math.max(1,trains.length)];if(!tr||!stops.length||n.riding)return;const st=stops[i%stops.length],q=at(st.p,st.s+((i%5)-2)*5);if(tr.stopTimer>0){n.x+=(q.x-n.x)*Math.min(1,dt*.45);n.y+=(q.y+14-n.y)*Math.min(1,dt*.45);n.boardTimer=(n.boardTimer||0)+dt;if(n.boardTimer>6){n.riding=true;n.rideTrain=tr;n.rideCoach=i%8;n.rideSide=(i%2?0.45:-0.45);n.rideTime=0;n.boardTimer=0;}} });
   }
-  return {update,stats:()=>({pedestrians:npc.length,animals:animals.length,vehicles:vehicles.length,trains:trains.length,stops:stops.length})};
+  function setQuality(q='high'){const cfg={low:{people:Math.min(npcCount,isTouch?55:85),animals:Math.min(animalN,8),vehicles:Math.min(vehicleN,18)},med:{people:Math.min(npcCount,isTouch?95:160),animals:Math.min(animalN,16),vehicles:Math.min(vehicleN,42)},high:{people:npcCount,animals:animalN,vehicles:vehicleN}}[q]||{people:npcCount,animals:animalN,vehicles:vehicleN};bodies.count=heads.count=legsA.count=legsB.count=hair.count=cfg.people;animalMesh.count=animalHeads.count=cfg.animals;carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=cfg.vehicles;}
+  setQuality(isTouch?'med':'high');
+  return {update,setQuality,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:trains.length,stops:stops.length})};
 }
