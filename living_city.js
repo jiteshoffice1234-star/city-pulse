@@ -135,10 +135,22 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false, GLTFLoad
   riders.frustumCulled=false;riders.renderOrder=9;scene.add(riders);
   let riderCount=0;for(let i=0;i<coachCount*12;i++){trainDummy.position.set((i%3-1)*0.55,0.38,((i/3)|0)%4*3.2-5);trainDummy.updateMatrix();riders.setMatrixAt(i,trainDummy.matrix);riderCount++;}
   const trainRenderMeshes=[trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,trainWheels,riders];
-  let detailedTrainAvailable=false;const detailedRakes=[];const humanActors=[];const animalActors=[];
+  let detailedTrainAvailable=false;const detailedRakes=[];const humanActors=[];const animalActors=[];const vehicleActors=[];
   const sharedLoader=GLTFLoader?new GLTFLoader():null;
   const loadOptionalGLB=url=>new Promise(resolve=>{if(!sharedLoader){resolve(null);return;}fetch(url,{method:'HEAD'}).then(res=>{if(!res.ok){resolve(null);return;}sharedLoader.load(url,resolve,undefined,()=>resolve(null));}).catch(()=>resolve(null));});
   if(sharedLoader){
+    const vehicleFiles=['car_01','car_02','car_03','auto','bus','truck'];
+    Promise.all(vehicleFiles.map(name=>loadOptionalGLB('./assets/living_city/'+name+'.glb'))).then(models=>{
+      const templates={};vehicleFiles.forEach((name,i)=>{if(models[i])templates[name]=models[i];});if(!Object.keys(templates).length)return;
+      const maxModels=isTouch?3:9;
+      for(let i=0;i<Math.min(maxModels,vehicles.length);i++){
+        const v=vehicles[i],key=v.type==='car'?['car_01','car_02','car_03'].filter(k=>templates[k])[i%Math.max(1,Object.keys(templates).filter(k=>k.startsWith('car_')).length)]||'car_01':v.type;
+        const gltf=templates[key]||templates.car_01||Object.values(templates)[0];if(!gltf)continue;
+        const model=cloneSkinned(gltf.scene),box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),length=Math.max(size.x,size.z)||1,target=v.type==='bus'?10.5:v.type==='truck'?7.2:v.type==='auto'?2.65:4.25,scale=target/length;
+        model.scale.setScalar(scale);model.position.y=-box.min.y*scale;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(model);
+        v.assetActor={model,scale,minY:box.min.y};vehicleActors.push(v.assetActor);
+      }
+    });
     loadOptionalGLB('./assets/living_city/western_suburban_rake.glb').then(gltf=>{if(!gltf)return;
       for(let i=0;i<trains.length;i++){
         const model=gltf.scene.clone(true);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(model);
@@ -209,7 +221,9 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false, GLTFLoad
     const vis={car:0,auto:0,bus:0,truck:0};
     for(let i=0;i<carMesh.count;i++){
       const v=vehicles[i]; if(!v||!v.p)continue;v.s=(v.s+v.speed*dt*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;
-      const q=at(v.p,v.s),yaw=Math.atan2(q.dx,-q.dy);dummy.position.set(q.x,.2,-q.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();const vehicleM=dummy.matrix.clone();
+      const q=at(v.p,v.s),yaw=Math.atan2(q.dx,-q.dy);
+      if(v.assetActor){const a=v.assetActor;a.model.position.set(q.x,-a.minY*a.scale,-q.y);a.model.rotation.y=yaw;dummy.position.set(0,0,0);dummy.scale.set(0,0,0);dummy.updateMatrix();for(const mesh of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows])mesh.setMatrixAt(i,dummy.matrix);for(let wi=0;wi<6;wi++)roadWheels.setMatrixAt(i*6+wi,dummy.matrix);continue;}
+      dummy.position.set(q.x,.2,-q.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();const vehicleM=dummy.matrix.clone();
       const set=(mesh,scale)=>{dummy.scale.set(...scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);};
       set(carMesh,v.type==='car'?[1,1,1]:[0,0,0]);set(cabMesh,v.type==='car'?[1,1,1]:[0,0,0]);
       set(autoMesh,v.type==='auto'?[1,1,1]:[0,0,0]);
@@ -252,5 +266,5 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false, GLTFLoad
   }
   function setQuality(q='high'){const cfg={low:{people:Math.min(npcCount,isTouch?55:85),animals:Math.min(animalN,8),vehicles:Math.min(vehicleN,18),trains:2},med:{people:Math.min(npcCount,isTouch?95:160),animals:Math.min(animalN,16),vehicles:Math.min(vehicleN,42),trains:Math.min(4,trains.length)},high:{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length}}[q]||{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length};bodies.count=heads.count=legsA.count=legsB.count=armsA.count=armsB.count=hair.count=cfg.people;animalMesh.count=animalHeads.count=animalTails.count=cfg.animals;animalLegs.count=cfg.animals*4;animalEars.count=cfg.animals*2;carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=busWindows.count=autoWindows.count=cfg.vehicles;roadWheels.count=cfg.vehicles*6;activeTrainCount=Math.min(cfg.trains,trains.length);trainBodies.count=trainRoofs.count=activeTrainCount*9;trainLowerWalls.count=trainUpperWalls.count=activeTrainCount*18;trainWindows.count=activeTrainCount*108;trainSeats.count=activeTrainCount*72;trainDoors.count=activeTrainCount*36;trainGlow.count=activeTrainCount*9;trainWheels.count=activeTrainCount*36;riders.count=activeTrainCount*108;}
   setQuality(isTouch?'med':'high');
-  return {update,setQuality,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length,detailedTrain:detailedTrainAvailable,animatedHumans:humanActors.length,animatedAnimals:animalActors.length})};
+  return {update,setQuality,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length,detailedTrain:detailedTrainAvailable,animatedHumans:humanActors.length,animatedAnimals:animalActors.length,detailedVehicles:vehicleActors.length})};
 }
