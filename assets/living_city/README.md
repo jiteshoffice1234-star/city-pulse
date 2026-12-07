@@ -25,8 +25,9 @@ The next asset stage can add:
 - `human_teen_f.glb`
 - `dog.glb`
 - `cat.glb`
-- `car.glb`
+- `car_01.glb`, `car_02.glb`, `car_03.glb`
 - `auto.glb`
 - `bus.glb`
+- `truck.glb`
 
-Only use the free downloadable files and their included licence files. See the repository's `LIVING_CITY_ASSETS.md` for official CC0 sources and licence notes. Do not add paid source-kit files or assume an asset is CC0 without checking its actual download.
+For road vehicles, export with the vehicle's forward direction along local +Z, origin near the ground centre, and dimensions in metres. Only use the free downloadable files and their included licence files. See the repository's `LIVING_CITY_ASSETS.md` for official CC0 sources and licence notes. Do not add paid source-kit files or assume an asset is CC0 without checking its actual download.
