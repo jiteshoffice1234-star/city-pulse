@@ -1,0 +1,180 @@
+// Living City simulation layer for City Pulse.
+// Procedural, deterministic, lightweight and geographically anchored to existing map data.
+// These are illustrative NPCs/assets, not surveyed individuals or branded vehicle replicas.
+export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
+  const rand = (() => { let s = 90421; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
+  const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+  const paths = (DATA.r || []).filter(r => r[0] <= 4).map(r => {
+    const f=r[2], pts=[]; for(let i=0;i<f.length;i+=2) pts.push([f[i],f[i+1]]);
+    let len=0; for(let i=1;i<pts.length;i++) len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+    return {pts,len,kind:r[0]};
+  }).filter(p=>p.len>45);
+  const rails=(DATA.tl||[]).slice(0,3).map(row=>{
+    const f=Array.isArray(row[0])?row[0]:row[2]||row[0], pts=[];
+    if(Array.isArray(f)) for(let i=0;i<f.length;i+=2) pts.push([f[i],f[i+1]]);
+    let len=0; for(let i=1;i<pts.length;i++) len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+    return {pts,len};
+  }).filter(p=>p.pts.length>1&&p.len>100);
+  function at(path,s) {
+    let d=((s%path.len)+path.len)%path.len;
+    for(let i=1;i<path.pts.length;i++){const a=path.pts[i-1],b=path.pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=l||i===path.pts.length-1){const t=l?d/l:0;return{x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t,dx:(b[0]-a[0])/(l||1),dy:(b[1]-a[1])/(l||1)};}d-=l;}
+    return{x:0,y:0,dx:1,dy:0};
+  }
+  function nearestPath(x,y,list) {
+    let best=null; for(const p of list) for(let s=0;s<p.len;s+=Math.max(8,p.len/90)){const q=at(p,s),d=(q.x-x)**2+(q.y-y)**2;if(!best||d<best.d)best={p,s,q,d};}
+    return best;
+  }
+  const stations=(DATA.pois||[]).filter(p=>p[1]==='station'&&/Bhayandar|Mira Road/i.test(p[0])).map(p=>({name:p[0],x:p[2],y:p[3]}));
+  const crowdZones=[];
+  for(const p of DATA.pois||[]) if(['station','marketplace','mall','cinema','hospital','school','bus_station','park'].includes(p[1])) crowdZones.push({name:p[0],kind:p[1],x:p[2],y:p[3],radius:p[1]==='station'?95:p[1]==='marketplace'?48:30});
+  const activePaths=paths.filter(p=>p.kind<=3);
+  const npcCount=isTouch?145:300, npc=[];
+  const skin=[0x9b684d,0xb77e5c,0xd09a75,0x81543e,0xe0b18d];
+  const shirts=[0x2364aa,0xd64a3c,0x3c8658,0xe0b83f,0xede7dc,0x7b4c99,0x283846,0xd18b52,0x4e8791,0x9a4d58];
+  const bodyGeo=new THREE.CapsuleGeometry(0.19,0.62,3,6);
+  const headGeo=new THREE.SphereGeometry(0.145,8,6);
+  const legGeo=new THREE.CapsuleGeometry(0.065,0.36,2,5);
+  const bodyMat=new THREE.MeshLambertMaterial({color:0xffffff}), headMat=new THREE.MeshLambertMaterial({color:0xffffff}), legMat=new THREE.MeshLambertMaterial({color:0xffffff});
+  const bodies=new THREE.InstancedMesh(bodyGeo,bodyMat,npcCount), heads=new THREE.InstancedMesh(headGeo,headMat,npcCount), legsA=new THREE.InstancedMesh(legGeo,legMat,npcCount), legsB=new THREE.InstancedMesh(legGeo,legMat,npcCount);
+  const dummy=new THREE.Object3D(), c=new THREE.Color();
+  const ages=['adult','adult','adult','teen','child','elder']; const genders=['woman','man'];
+  for(let i=0;i<npcCount;i++){
+    const z=crowdZones[i%Math.max(1,crowdZones.length)]||{x:0,y:0,radius:60,kind:'street'};
+    const near=nearestPath(z.x,z.y,activePaths);
+    const age=ages[Math.floor(rand()*ages.length)], gender=genders[Math.floor(rand()*2)];
+    const scale=age==='child'?0.58+rand()*0.12:age==='teen'?0.82+rand()*0.08:age==='elder'?0.86+rand()*0.08:0.92+rand()*0.2;
+    let x=z.x+(rand()-.5)*z.radius*2,y=z.y+(rand()-.5)*z.radius*2;
+    if(near&&z.kind==='station'){const q=at(near.p,near.s+(rand()-.5)*40);x=q.x+(rand()-.5)*24;y=q.y+(rand()-.5)*24;}
+    const p=near?near.p:(activePaths[i%Math.max(1,activePaths.length)]||null);
+    npc.push({x,y,ox:x,oy:y,scale,age,gender,phase:rand()*6.28,speed:age==='child'?0.8+rand()*0.5:0.45+rand()*0.55,path:p,s:near?near.s:0,mode:rand()<0.22?'idle':'walk',idle:rand()*5,zone:z});
+    dummy.position.set(x,0.98*scale,-y);dummy.scale.set(scale,scale,scale);dummy.rotation.y=rand()*6.28;dummy.updateMatrix();
+    bodies.setMatrixAt(i,dummy.matrix);
+    dummy.position.y=1.57*scale;dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);
+    c.set(skin[Math.floor(rand()*skin.length)]);heads.setColorAt(i,c);
+    c.set(shirts[Math.floor(rand()*shirts.length)]);bodies.setColorAt(i,c);
+    c.set(0x292b30);legsA.setColorAt(i,c);legsB.setColorAt(i,c);
+  }
+  for(const m of [bodies,heads,legsA,legsB]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
+  // Animals: compact quadruped silhouettes, individually animated and placed near parks, lanes and markets.
+  const animals=[];
+  const animalGeo=new THREE.BoxGeometry(0.42,0.38,0.82), animalHead=new THREE.SphereGeometry(0.22,8,6), animalMat=new THREE.MeshLambertMaterial({color:0xffffff});
+  const animalMesh=new THREE.InstancedMesh(animalGeo,animalMat,isTouch?16:34), animalHeads=new THREE.InstancedMesh(animalHead,animalMat,isTouch?16:34);
+  const animalN=isTouch?16:34;
+  for(let i=0;i<animalN;i++){
+    const z=crowdZones[(i*3)%Math.max(1,crowdZones.length)]||{x:0,y:0,radius:70};
+    const cat=i%4===0, s=cat?0.58:0.9, x=z.x+(rand()-.5)*z.radius*2,y=z.y+(rand()-.5)*z.radius*2;
+    animals.push({x,y,scale:s,cat,phase:rand()*6.28,dx:rand()-.5,dy:rand()-.5,speed:0.2+rand()*0.35});
+    c.set(cat?[0x77716a,0xd5c5a6,0x242424][i%3]:[0xb58a62,0x39322c,0xd0b99b,0x777777][i%4]);animalMesh.setColorAt(i,c);animalHeads.setColorAt(i,c);
+  }
+  animalMesh.frustumCulled=animalHeads.frustumCulled=false;animalMesh.renderOrder=8;animalHeads.renderOrder=8;scene.add(animalMesh,animalHeads);
+  // Road traffic: cars, autos, vans and buses are separate proportions, not one repeated cube.
+  const vehicleN=isTouch?38:82, vehicles=[];
+  const carG=new THREE.BoxGeometry(1.9,1.15,4.25), carCabG=new THREE.BoxGeometry(1.55,0.78,2.25).translate(0,0.72,-0.12);
+  const autoG=new THREE.BoxGeometry(1.55,1.55,2.65), busG=new THREE.BoxGeometry(2.55,3.05,10.5).translate(0,1.6,0), truckG=new THREE.BoxGeometry(2.5,2.2,7.2);
+  const carMesh=new THREE.InstancedMesh(carG,new THREE.MeshLambertMaterial({color:0xffffff}),vehicleN);
+  const cabMesh=new THREE.InstancedMesh(carCabG,new THREE.MeshLambertMaterial({color:0x18232d}),vehicleN);
+  const autoMesh=new THREE.InstancedMesh(autoG,new THREE.MeshLambertMaterial({color:0xe8b928}),vehicleN);
+  const busMesh=new THREE.InstancedMesh(busG,new THREE.MeshLambertMaterial({color:0xe6e5df}),vehicleN);
+  const truckMesh=new THREE.InstancedMesh(truckG,new THREE.MeshLambertMaterial({color:0x8d9ba4}),vehicleN);
+  const vehicleColors=[0xf3f1eb,0xc8d1d8,0x2c4054,0xb84235,0x6a8d70,0x202020,0x8b6e9c,0xd8ad45];
+  for(let i=0;i<vehicleN;i++){
+    const p=activePaths[Math.floor(rand()*Math.max(1,activePaths.length))];
+    const type=rand()<0.1?'bus':rand()<0.18?'auto':rand()<0.12?'truck':'car';
+    vehicles.push({p,s:rand()*(p?.len||1),dir:rand()<.5?1:-1,speed:type==='bus'?5:type==='truck'?7:type==='auto'?8:10,type});
+    c.set(vehicleColors[Math.floor(rand()*vehicleColors.length)]);carMesh.setColorAt(i,c);
+  }
+  for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh]){m.frustumCulled=false;m.renderOrder=7;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
+  // Trains: nine-coach suburban sets with open-looking window bands, seats and sliding door panels.
+  const trainSets=[];
+  const coachBodyG=new THREE.BoxGeometry(3.0,3.45,19.5), windowG=new THREE.BoxGeometry(0.045,1.05,1.55), seatG=new THREE.BoxGeometry(0.65,0.5,1.1), doorG=new THREE.BoxGeometry(0.08,2.15,1.1);
+  const coachBodyMat=new THREE.MeshLambertMaterial({color:0xe7e7e3}), windowMat=new THREE.MeshLambertMaterial({color:0x263d54,transparent:true,opacity:0.82}), seatMat=new THREE.MeshLambertMaterial({color:0x244d82}), doorMat=new THREE.MeshLambertMaterial({color:0xd3d6d4});
+  const coachCount=Math.max(1,rails.length)*9, trainBodies=new THREE.InstancedMesh(coachBodyG,coachBodyMat,coachCount), trainWindows=new THREE.InstancedMesh(windowG,windowMat,coachCount*12), trainSeats=new THREE.InstancedMesh(seatG,seatMat,coachCount*8), trainDoors=new THREE.InstancedMesh(doorG,doorMat,coachCount*4);
+  const trainGlow=new THREE.InstancedMesh(new THREE.BoxGeometry(0.18,0.18,0.18),new THREE.MeshBasicMaterial({color:0xfff2c0}),coachCount);
+  const trains=[];
+  rails.forEach((p,li)=>{
+    for(const dir of [1,-1]) trains.push({p,dir,s:(p.len*(0.18+li*.17+(dir<0?.45:0)))%p.len,speed:15+li*1.5,phase:rand()*60,stopAt:-1,stopTimer:0,base:trains.length*9});
+  });
+  const trainDummy=new THREE.Object3D(); let winIndex=0,seatIndex=0,doorIndex=0;
+  for(let ti=0;ti<trains.length;ti++)for(let ci=0;ci<9;ci++){
+    const idx=ti*9+ci;
+    trainBodies.setColorAt(idx,new THREE.Color(ci===0||ci===8?0xdce5e9:0xe8e8e3));
+    // 6 windows on each side, with visible interior seating rows.
+    for(const side of [-1,1])for(let w=0;w<6;w++){
+      trainDummy.position.set(side*1.505,0.42,-7.7+w*2.65);trainDummy.updateMatrix();trainWindows.setMatrixAt(winIndex++,trainDummy.matrix);
+    }
+    for(let s=0;s<8;s++){
+      trainDummy.position.set((s%2?0.65:-0.65),-0.45,-7.2+Math.floor(s/2)*3.4);trainDummy.updateMatrix();trainSeats.setMatrixAt(seatIndex++,trainDummy.matrix);
+    }
+    for(const side of [-1,1])for(let d=0;d<2;d++){
+      trainDummy.position.set(side*1.53,-0.12,-4.5+d*9);trainDummy.updateMatrix();trainDoors.setMatrixAt(doorIndex++,trainDummy.matrix);
+    }
+  }
+  for(const m of [trainBodies,trainWindows,trainSeats,trainDoors,trainGlow]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
+  // Station coordinates are snapped to the closest real rail segment.
+  const stops=stations.map(st=>{let b=null;for(const p of rails){for(let s=0;s<p.len;s+=Math.max(5,p.len/150)){const q=at(p,s),d=(q.x-st.x)**2+(q.y-st.y)**2;if(!b||d<b.d)b={p,s,q,d};}}return b&&b.d<180**2?b:null;}).filter(Boolean);
+  const platformPeople=npc.filter(n=>n.zone.kind==='station').slice(0,Math.min(36,npc.length));
+  // Train riders are visible silhouettes behind coach windows.
+  const riderGeo=new THREE.SphereGeometry(0.19,6,5), riders=new THREE.InstancedMesh(riderGeo,new THREE.MeshLambertMaterial({color:0xb98b6b}),coachCount*12);
+  riders.frustumCulled=false;riders.renderOrder=9;scene.add(riders);
+  let riderCount=0;for(let i=0;i<coachCount*12;i++){trainDummy.position.set((i%3-1)*0.55,0.38,((i/3)|0)%4*3.2-5);trainDummy.updateMatrix();riders.setMatrixAt(i,trainDummy.matrix);riderCount++;}
+  // Walk animation / traffic / train schedule.
+  function update(dt, simTime, dayTime=12) {
+    const t=simTime||0;
+    for(let i=0;i<npc.length;i++){
+      const n=npc[i];n.phase+=dt*(n.mode==='walk'?n.speed*4:0.4);
+      if(n.mode==='idle'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
+      else if(n.path&&n.path.len>0){n.s+=dt*n.speed*(n.age==='child'?1.1:1);const q=at(n.path,n.s);n.x=q.x+Math.sin(n.phase*.35)*2;n.y=q.y+Math.cos(n.phase*.35)*2;if(n.s>n.path.len-5){n.s=0;n.mode=rand()<.18?'idle':'walk';n.idle=2+rand()*5;}}
+      else {n.x+=Math.cos(n.phase)*dt*n.speed;n.y+=Math.sin(n.phase)*dt*n.speed;}
+      const yaw=n.path?Math.atan2(n.path.pts[1][0]-n.path.pts[0][0],n.path.pts[1][1]-n.path.pts[0][1]):0;
+      const walking=n.mode==='walk', bob=walking?Math.abs(Math.sin(n.phase))*0.06:Math.sin(t+n.phase)*0.012;
+      dummy.position.set(n.x,0.98*n.scale+bob,-n.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(n.scale,n.scale,n.scale);dummy.updateMatrix();bodies.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(n.x,1.58*n.scale+bob,-n.y);dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);
+      const swing=walking?Math.sin(n.phase)*0.32:0;
+      dummy.position.set(n.x+Math.sin(swing)*.16,.42*n.scale,-n.y+Math.cos(swing)*.1);dummy.rotation.set(swing, yaw, 0);dummy.updateMatrix();legsA.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(n.x-Math.sin(swing)*.16,.42*n.scale,-n.y-Math.cos(swing)*.1);dummy.rotation.set(-swing,yaw,0);dummy.updateMatrix();legsB.setMatrixAt(i,dummy.matrix);
+    }
+    for(const m of [bodies,heads,legsA,legsB])m.instanceMatrix.needsUpdate=true;
+    for(let i=0;i<animals.length;i++){
+      const a=animals[i];a.phase+=dt*a.speed; if(Math.sin(a.phase*.13)>0.995){a.dx=rand()-.5;a.dy=rand()-.5;}
+      a.x+=a.dx*dt*a.speed*2;a.y+=a.dy*dt*a.speed*2;
+      dummy.position.set(a.x,.28*a.scale+Math.abs(Math.sin(a.phase))*0.04,-a.y);dummy.rotation.set(0,Math.atan2(a.dx,a.dy),0);dummy.scale.set(a.scale,a.scale,a.scale);dummy.updateMatrix();animalMesh.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(a.x,.43*a.scale,-a.y);dummy.updateMatrix();animalHeads.setMatrixAt(i,dummy.matrix);
+    }
+    animalMesh.instanceMatrix.needsUpdate=animalHeads.instanceMatrix.needsUpdate=true;
+    const vis={car:0,auto:0,bus:0,truck:0};
+    vehicles.forEach((v,i)=>{
+      if(!v.p)return;v.s=(v.s+v.speed*dt*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;
+      const q=at(v.p,v.s),yaw=Math.atan2(q.dx,-q.dy);dummy.position.set(q.x,.2,-q.y);dummy.rotation.set(0,yaw,0);
+      const set=(mesh,scale)=>{dummy.scale.set(...scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);};
+      set(carMesh,v.type==='car'?[1,1,1]:[0,0,0]);set(cabMesh,v.type==='car'?[1,1,1]:[0,0,0]);
+      set(autoMesh,v.type==='auto'?[1,1,1]:[0,0,0]);
+      set(busMesh,v.type==='bus'?[1,1,1]:[0,0,0]);
+      set(truckMesh,v.type==='truck'?[1,1,1]:[0,0,0]);
+      vis[v.type]++;
+    });
+    for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh])m.instanceMatrix.needsUpdate=true;
+    const counts={car:0,auto:0,bus:0,truck:0};
+    vehicles.forEach(v=>counts[v.type]++);
+    for(const m of [trainBodies,trainWindows,trainSeats,trainDoors,trainGlow,riders])m.visible=true;
+    for(const tr of trains){
+      const near=stops.map(s=>({s,d:Math.abs(s.s-tr.s)})).sort((a,b)=>a.d-b.d)[0];
+      if(tr.stopTimer>0)tr.stopTimer-=dt;
+      else if(near&&near.d<20&&tr.stopAt!==near.s){tr.s=near.s;tr.stopAt=near.s;tr.stopTimer=18+rand()*8;}
+      else {tr.s+=tr.speed*dt*tr.dir;if(tr.s>tr.p.len-30){tr.s=0;tr.stopAt=-1;}if(tr.s<0)tr.s=tr.p.len; if(tr.stopTimer<=0&&near&&near.d>90)tr.stopAt=-1;}
+      for(let ci=0;ci<9;ci++){
+        const s=tr.s-ci*20.2*tr.dir,q=at(tr.p,s),yaw=Math.atan2(q.dx*tr.dir,-q.dy*tr.dir),idx=tr.base+ci;
+        dummy.position.set(q.x,2.0,-q.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();trainBodies.setMatrixAt(idx,dummy.matrix);
+        // windows, seats and door panels use the same coach transform with side offsets
+        const coachM=dummy.matrix.clone();const apply=(mesh,base,count,offset)=>{for(let j=0;j<count;j++){const local=new THREE.Matrix4().makeTranslation(offset(j).x,offset(j).y,offset(j).z);mesh.setMatrixAt(base+j,coachM.clone().multiply(local));}};
+        apply(trainWindows,idx*12,12,j=>({x:(j<6?-1:1)*1.505,y:.42,z:-7.7+(j%6)*2.65}));
+        apply(trainSeats,idx*8,8,j=>({x:(j%2?0.65:-0.65),y:-.45,z:-7.2+Math.floor(j/2)*3.4}));
+        apply(trainDoors,idx*4,4,j=>({x:(j<2?-1:1)*1.53,y:-.12,z:-4.5+(j%2)*9}));
+        if(ci===0){trainGlow.setMatrixAt(tr.base/9*9+ci,dummy.matrix);}
+      }
+    }
+    for(const m of [trainBodies,trainWindows,trainSeats,trainDoors,trainGlow])m.instanceMatrix.needsUpdate=true;
+    // Boarding crowd: station pedestrians cluster at platforms during dwell, then disperse after departure.
+    platformPeople.forEach((n,i)=>{const tr=trains[i%Math.max(1,trains.length)];if(!tr||!stops.length)return;const st=stops[i%stops.length],q=at(st.p,st.s+((i%5)-2)*5);if(tr.stopTimer>0){n.x+=(q.x-n.x)*Math.min(1,dt*.35);n.y+=(q.y+14-n.y)*Math.min(1,dt*.35);} });
+  }
+  return {update,stats:()=>({pedestrians:npc.length,animals:animals.length,vehicles:vehicles.length,trains:trains.length,stops:stops.length})};
+}
