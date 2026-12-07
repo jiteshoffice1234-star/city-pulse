@@ -16,6 +16,7 @@ A live, Google Earth-style 3D digital twin of **Bhayander East and West** (Mira-
 - **Weather**: clear, rain, monsoon (with lightning).
 - **Real geography**: 31,215 building footprints, 597 km of roads, 59 km of railway with moving Western Railway trains and overhead catenary, creek, wetlands, salt pans, 1,016 named places, 59 real bus stops, 57 railway level crossings, and real terrain elevation (hills up to ~215 m at the national-park edge).
 - **Search** stations, areas, hospitals, schools, banks and more, with category chips (Stations, Hospitals, Pharmacies, Banks, Schools, Hotels, Worship, Parks) that list the nearest matches with distance.
+- **Living City simulation:** varied walking NPCs, children/teens/adults/elderly proportions, street dogs and cats, cars, autos, buses and trucks, plus nine-coach suburban train sets with visible windows, seats and riders. Trains are simulated to dwell at mapped Bhayandar/Mira Road station locations.
 - Works on phones (adaptive quality) and desktop.
 
 ## Architecture
@@ -63,7 +64,7 @@ Branches: `main` is live. `dev` is for development. `backup-v3.3` is a rollback 
 - Imagery is a 2016 Sentinel-2 mosaic at ~10 m/px: new construction since 2016 is not visible and fine detail is soft.
 - ~49% of building heights are estimates; many dataset heights are level-count defaults, not measurements.
 - Level-crossing positions are derived from road/track intersections; a crossing that is really a bridge may show a gate.
-- Hawker stalls, auto-rickshaw queues, people and vehicles are illustrative, not surveyed.
+- Hawker stalls, auto-rickshaw queues, pedestrians, animals, vehicles and train operations are illustrative procedural simulations, not surveyed people, live traffic feeds or official railway timetables. Vehicle shapes are generic archetypes, not exact branded models.
 - No Street View or photoreal 3D mesh: Google's Photorealistic 3D Tiles require an API key and billing, which this project deliberately avoids.
 - Mobile is tested in a desktop test browser at a phone profile, not yet on a physical phone.
 
