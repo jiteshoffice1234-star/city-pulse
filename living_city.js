@@ -1,7 +1,7 @@
 // Living City simulation layer for City Pulse.
 // Procedural, deterministic, lightweight and geographically anchored to existing map data.
 // These are illustrative NPCs/assets, not surveyed individuals or branded vehicle replicas.
-export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
+export function createLivingCity({ THREE, scene, DATA, isTouch = false, GLTFLoader = null }) {
   const rand = (() => { let s = 90421; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
   const paths = (DATA.r || []).filter(r => r[0] <= 4).map(r => {
@@ -133,6 +133,19 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
   const riderGeo=new THREE.SphereGeometry(0.19,6,5), riders=new THREE.InstancedMesh(riderGeo,new THREE.MeshLambertMaterial({color:0xb98b6b}),coachCount*12);
   riders.frustumCulled=false;riders.renderOrder=9;scene.add(riders);
   let riderCount=0;for(let i=0;i<coachCount*12;i++){trainDummy.position.set((i%3-1)*0.55,0.38,((i/3)|0)%4*3.2-5);trainDummy.updateMatrix();riders.setMatrixAt(i,trainDummy.matrix);riderCount++;}
+  const trainRenderMeshes=[trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,trainWheels,riders];
+  let detailedTrainAvailable=false;const detailedRakes=[];
+  if(GLTFLoader){
+    const loader=new GLTFLoader();
+    fetch('./assets/living_city/western_suburban_rake.glb',{method:'HEAD'}).then(res=>{if(!res.ok)return;loader.load('./assets/living_city/western_suburban_rake.glb',gltf=>{
+      for(let i=0;i<trains.length;i++){
+        const model=gltf.scene.clone(true);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(model);
+        const doors=[];model.traverse(o=>{if(o.name.startsWith('Door_'))doors.push({obj:o,base:o.position.clone(),side:o.name.includes('_L_')?-1:1});});
+        detailedRakes.push({model,train:trains[i],doors});
+      }
+      detailedTrainAvailable=true;trainRenderMeshes.forEach(m=>m.visible=false);
+    },undefined,()=>{});}).catch(()=>{});
+  }
   // Walk animation / traffic / train schedule.
   function update(dt, simTime, dayTime=12) {
     const t=simTime||0;
@@ -202,11 +215,14 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
         if(ci===0){trainGlow.setMatrixAt(tr.base/9*9+ci,dummy.matrix);}
       }
     }
-    for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,trainWheels,riders])m.instanceMatrix.needsUpdate=true;
+    for(const m of trainRenderMeshes)m.instanceMatrix.needsUpdate=true;
+    if(detailedTrainAvailable){
+      detailedRakes.forEach((entry,i)=>{const tr=entry.train;entry.model.visible=i<activeTrainCount;if(i>=activeTrainCount)return;const q=at(tr.p,tr.s-4*20.4*tr.dir);entry.model.position.set(q.x,0.02,-q.y);entry.model.rotation.set(0,Math.atan2(q.dx*tr.dir,-q.dy*tr.dir),0);entry.doors.forEach(d=>{d.obj.position.z=d.base.z+(tr.stopTimer>0?d.side*.48:0);});});
+    }
     // Boarding crowd: station pedestrians cluster at platforms during dwell, then disperse after departure.
     platformPeople.forEach((n,i)=>{const tr=trains[i%Math.max(1,trains.length)];if(!tr||!stops.length||n.riding)return;const st=stops[i%stops.length],q=at(st.p,st.s+((i%5)-2)*5);if(tr.stopTimer>0){n.x+=(q.x-n.x)*Math.min(1,dt*.45);n.y+=(q.y+14-n.y)*Math.min(1,dt*.45);n.boardTimer=(n.boardTimer||0)+dt;if(n.boardTimer>6){n.riding=true;n.rideTrain=tr;n.rideCoach=i%8;n.rideSide=(i%2?0.45:-0.45);n.rideTime=0;n.boardTimer=0;}} });
   }
   function setQuality(q='high'){const cfg={low:{people:Math.min(npcCount,isTouch?55:85),animals:Math.min(animalN,8),vehicles:Math.min(vehicleN,18),trains:2},med:{people:Math.min(npcCount,isTouch?95:160),animals:Math.min(animalN,16),vehicles:Math.min(vehicleN,42),trains:Math.min(4,trains.length)},high:{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length}}[q]||{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length};bodies.count=heads.count=legsA.count=legsB.count=armsA.count=armsB.count=hair.count=cfg.people;animalMesh.count=animalHeads.count=animalTails.count=cfg.animals;animalLegs.count=cfg.animals*4;animalEars.count=cfg.animals*2;carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=busWindows.count=autoWindows.count=cfg.vehicles;roadWheels.count=cfg.vehicles*6;activeTrainCount=Math.min(cfg.trains,trains.length);trainBodies.count=trainRoofs.count=activeTrainCount*9;trainLowerWalls.count=trainUpperWalls.count=activeTrainCount*18;trainWindows.count=activeTrainCount*108;trainSeats.count=activeTrainCount*72;trainDoors.count=activeTrainCount*36;trainGlow.count=activeTrainCount*9;trainWheels.count=activeTrainCount*36;riders.count=activeTrainCount*108;}
   setQuality(isTouch?'med':'high');
-  return {update,setQuality,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length})};
+  return {update,setQuality,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length,detailedTrain:detailedTrainAvailable})};
 }
