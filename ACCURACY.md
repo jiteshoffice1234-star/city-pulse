@@ -49,6 +49,21 @@ Added in this pass, both measurable GPU-cost cuts:
   distant tall building can throw a long shadow; the 1,700 m window is
   deliberately generous about that.)
 
+Third pass, Mon night 8 Dec: traffic signals and junction behaviour.
+Major-road junctions are detected from the shared-vertex data of road
+classes 0-2 (131 junctions on the current data), each with a two-phase
+signal cycle (44 s: green 17 s, amber 3 s, all-red 2 s, staggered per
+junction). Signal state is a pure function of simulated time, so every
+viewer sees the same phase. Vehicles precompute which junctions lie on
+their path (417 path-junction crossings across 230 of the 2,291 drivable
+paths) and hold or ease down approaching a red or amber light, clearing the
+box if they are already in it. The phase logic was verified conflict-free
+(opposite axes never both green) over four simulated cycles in a node run.
+Signal geometry is instanced (pole, two heads, three lamps per head) and
+lamp states refresh once per second of simulated time. Known limits: no
+car-following yet, so stopped vehicles can overlap, and signals sit at the
+junction centre rather than on corners.
+
 Second pass, same day: the living-city layer distance-culls its actors.
 Every simulated person, animal and vehicle more than 2,600 m (map distance)
 from the camera skips its per-frame pose and animation work and renders as
