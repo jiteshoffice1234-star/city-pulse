@@ -174,9 +174,9 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
       set(busMesh,v.type==='bus'?[1,1,1]:[0,0,0]);
       set(truckMesh,v.type==='truck'?[1,1,1]:[0,0,0]);
       set(busWindows,v.type==='bus'?[1,1,1]:[0,0,0]);set(autoWindows,v.type==='auto'?[1,1,1]:[0,0,0]);
-      const wheelScale=v.type==='bus'||v.type==='truck'?1.25:v.type==='auto'?.78:1;
+      const wheelScale=v.type==='bus'||v.type==='truck'?1.25:v.type==='auto' ? 0.78 : 1;
       const wp=v.type==='bus'||v.type==='truck'?[[1.1,-3.7],[-1.1,-3.7],[1.1,0],[-1.1,0],[1.1,3.7],[-1.1,3.7]]:v.type==='auto'?[[0,.9],[.62,-.55],[-.62,-.55]]:[[.82,-1.3],[-.82,-1.3],[.82,1.3],[-.82,1.3]];
-      for(let wi=0;wi<6;wi++){const p=wp[wi]||[0,0],wm=vehicleM.clone().multiply(new THREE.Matrix4().makeTranslation(p[0],-.05,p[1]));if(wi>=wp.length)wm.multiply(new THREE.Matrix4().makeScale(0,0,0));else wm.multiply(new THREE.Matrix4().makeScale(wheelScale,wheelScale,wheelScale));roadWheels.setMatrixAt(i*6+wi,wm);}
+      for(let wi=0;wi<6;wi++){const p=wp[wi]||[0,0],wm=vehicleM.clone().multiply(new THREE.Matrix4().makeTranslation(p[0],.2,p[1]));if(wi>=wp.length)wm.multiply(new THREE.Matrix4().makeScale(0,0,0));else wm.multiply(new THREE.Matrix4().makeScale(wheelScale,wheelScale,wheelScale));roadWheels.setMatrixAt(i*6+wi,wm);}
       vis[v.type]++;
     }
     for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows,roadWheels])m.instanceMatrix.needsUpdate=true;
