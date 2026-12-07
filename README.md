@@ -89,6 +89,8 @@ python tools/compare_overture_candidates.py
 
 The comparison writes `data-refresh/overture/review/candidate_comparison.csv` and `summary.json`. It classifies candidates by footprint intersection-over-union (IoU) and nearby-centroid distance. These are triage hints, not proof of accuracy: inspect likely additions and conflicts against suitable imagery or authoritative local references before considering any production merge. Neither script overwrites `city.json`.
 
+The GitHub Actions workflow `.github/workflows/overture-review.yml` also runs this review on relevant pull-request changes and uploads the generated summaries and CSV as a 14-day workflow artifact. It is read-only with respect to the repository: it does not commit generated data or alter `city.json`.
+
 ## Credits
 
 - Map data: © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright). Please keep this credit if you reuse `city.json`.
