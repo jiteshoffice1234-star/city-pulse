@@ -199,7 +199,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     const t=simTime||0;
     for(let i=0;i<bodies.count;i++){
       const n=npc[i];n.phase+=dt*(n.mode==='walk'?n.speed*4:0.4);
-      if(n.riding){const rt=n.rideTrain, q=at(rt.p,rt.s-n.rideCoach*20.2*rt.dir);n.x=q.x+(n.rideSide||0);n.y=q.y+1.0;n.worldY=0.45;n.rideTime+=dt;if(n.rideTime>34){n.riding=false;n.worldY=0;n.x=stations.length?stations[(Math.floor(rand()*stations.length))].x:q.x;n.y=stations.length?stations[(Math.floor(rand()*stations.length))].y:q.y;n.mode='idle';n.idle=5;}}
+      if(n.riding){const rt=n.rideTrain, q=at(rt.p,rt.s-n.rideCoach*20.2*rt.dir);n.x=q.x+(n.rideSide||0);n.y=q.y+1.0;n.worldY=0.45;n.rideTime+=dt;if(n.rideTime>34){n.riding=false;n.worldY=0;const destination=stations.length?stations[Math.floor(rand()*stations.length)]:null;n.x=destination?destination.x:q.x;n.y=destination?destination.y:q.y;const exitPath=nearestPath(n.x,n.y,activePaths);if(exitPath){n.path=exitPath.p;n.s=exitPath.s;}n.mode='idle';n.idle=5;}}
       else if(n.mode==='sit'||n.mode==='talk'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
       else if(n.mode==='idle'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
       else if(n.path&&n.path.len>0){n.s+=dt*n.speed*(n.age==='child'?1.1:1);const q=at(n.path,n.s);n.yaw=Math.atan2(q.dx,-q.dy);n.x=q.x+Math.sin(n.phase*.35)*2;n.y=q.y+Math.cos(n.phase*.35)*2;if(n.s>n.path.len-5){n.s=0;n.mode=rand()<.18?'idle':'walk';n.idle=2+rand()*5;}}
