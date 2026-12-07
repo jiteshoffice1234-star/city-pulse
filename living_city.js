@@ -172,7 +172,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       if(!Object.keys(templates).length)return;
       const maxActors=isTouch?6:18;
       for(let i=0;i<Math.min(maxActors,npc.length);i++){
-        const n=npc[i],key=(n.age==='teen'||n.age==='child'?'human_teen_':'human_regular_')+(n.gender==='woman'?'f':'m'),gltf=templates[key]||templates['human_regular_'+(n.gender==='woman'?'f':'m')]||Object.values(templates)[0];
+        const n=npc[i],key=(n.age==='teen'||n.age==='child'?'human_teen_':'human_regular_')+(n.gender==='woman'?'f':'m'),gltf=templates[key]||templates['human_regular_'+(n.gender==='woman'?'f':'m')]||Object.values(templates)[0];if(!gltf.animations||!gltf.animations.length)continue;
         const model=cloneSkinned(gltf.scene),box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),scale=1.72*n.scale/(size.y||1);
         model.scale.setScalar(scale);model.position.set(n.x,-box.min.y*scale,-n.y);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(model);
         const mixer=gltf.animations.length?new THREE.AnimationMixer(model):null,findClip=re=>gltf.animations.find(c=>re.test(c.name)),clips={walk:findClip(/walk|run/i),idle:findClip(/idle|stand/i),sit:findClip(/sit|bench/i)};
@@ -183,7 +183,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       const templates={dog:models[0],cat:models[1]};if(!templates.dog&&!templates.cat)return;
       const maxActors=isTouch?4:10;
       for(let i=0;i<Math.min(maxActors,animals.length);i++){
-        const a=animals[i],gltf=templates[a.cat?'cat':'dog']||templates.dog||templates.cat;if(!gltf)continue;
+        const a=animals[i],gltf=templates[a.cat?'cat':'dog']||templates.dog||templates.cat;if(!gltf||!gltf.animations||!gltf.animations.length)continue;
         const model=cloneSkinned(gltf.scene),box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),target=(a.cat ? 0.55 : 0.9)*a.scale,scale=target/(Math.max(size.x,size.y,size.z)||1);
         model.scale.setScalar(scale);model.position.set(a.x,-box.min.y*scale,-a.y);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(model);
         const mixer=gltf.animations.length?new THREE.AnimationMixer(model):null,walk=gltf.animations.find(c=>/walk|run/i.test(c.name)),idle=gltf.animations.find(c=>/idle|stand/i.test(c.name));
