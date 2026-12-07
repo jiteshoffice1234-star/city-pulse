@@ -49,6 +49,20 @@ Added in this pass, both measurable GPU-cost cuts:
   distant tall building can throw a long shadow; the 1,700 m window is
   deliberately generous about that.)
 
+Fourth pass, Tue 8 Dec early hours: birds join the living city.
+Twelve crows (7 on touch) circle overhead by day on wandering orbits
+14-32 m up, and as night falls each eases down to a tight low roost at the
+nearest park (day factor blends orbit radius, height and flap rate, so the
+transition is continuous). Twenty pigeons (12 on touch) work the market,
+station and park forecourts: they walk within their zone, steer back at the
+edge, and every 8-18 s hop into a short flight with a smooth rise-and-fall
+arc peaking around 3.2 m, verified in a node run (arc 0.05 -> 3.25 -> 0.05
+m, state machine returns to walk). Birds are two instanced meshes sharing a
+4-triangle swept-wing geometry whose Y-flap is driven per instance; quality
+tiers set crow and pigeon counts, stats() reports the bird total. Limits:
+crows are always airborne in silhouette terms (no perched pose) and pigeons
+do not startle from passing traffic yet.
+
 Third pass, Mon night 8 Dec: traffic signals and junction behaviour.
 Major-road junctions are detected from the shared-vertex data of road
 classes 0-2 (131 junctions on the current data), each with a two-phase
