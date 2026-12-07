@@ -10,7 +10,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     return {pts,len,kind:r[0]};
   }).filter(p=>p.len>45);
   const rails=(DATA.tl||[]).slice(0,3).map(row=>{
-    const f=Array.isArray(row[0])?row[0]:row[2]||row[0], pts=[];
+    const f=row, pts=[];
     if(Array.isArray(f)) for(let i=0;i<f.length;i+=2) pts.push([f[i],f[i+1]]);
     let len=0; for(let i=1;i<pts.length;i++) len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
     return {pts,len};
@@ -169,6 +169,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
         apply(trainWindows,idx*12,12,j=>({x:(j<6?-1:1)*1.505,y:.42,z:-7.7+(j%6)*2.65}));
         apply(trainSeats,idx*8,8,j=>({x:(j%2?0.65:-0.65),y:-.45,z:-7.2+Math.floor(j/2)*3.4}));
         apply(trainDoors,idx*4,4,j=>({x:(j<2?-1:1)*1.53,y:-.12,z:-4.5+(j%2)*9}));
+        for(let j=0;j<12;j++){const local=new THREE.Matrix4().makeTranslation((j%3-1)*.48,.42,-6.2+Math.floor(j/3)*3.2);riders.setMatrixAt(idx*12+j,coachM.clone().multiply(local));}
         if(ci===0){trainGlow.setMatrixAt(tr.base/9*9+ci,dummy.matrix);}
       }
     }
