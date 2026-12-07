@@ -108,7 +108,7 @@ def main():
             best_iou = 0.0
             best_distance = float("inf")
             best_index = ""
-            for hit in tree.query(candidate):
+            for hit in tree.query(candidate.buffer(args.near_metres)):
                 hit_index = int(hit)
                 current = existing[hit_index]
                 inter = candidate.intersection(current).area
