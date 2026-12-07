@@ -10,8 +10,10 @@ The map is geographically anchored to the existing City Pulse data. These are fr
 
 ## Dogs and cats
 
-- [Quaternius Ultimate Animated Animal Pack](https://quaternius.com/packs/ultimateanimatedanimals.html) — official page lists CC0, 12 animated animals, glTF/FBX/Blend and 12+ animation types per animal. Inspect the actual pack contents and select dog/cat models if present; do not assume all 12 are street animals.
-- Keep lightweight procedural dog/cat silhouettes as the fallback when a suitable animal rig is unavailable.
+- [Quaternius Ultimate Animated Animal Pack](https://quaternius.com/packs/ultimateanimatedanimals.html) — official page lists CC0, 12 animated animals, glTF/FBX/Blend and 12+ animation types per animal. The pack catalogue includes Husky, Shiba Inu and Doge-style dogs. Use one of these as the animated dog model.
+- [Vinish.Dev animated cats](https://vinish.dev/free-3d-models/cats) — 12 rigged cats with Idle, Walk, Trot, Run, Sit and Meow clips, GLB/glTF, free under CC BY 4.0. Keep the required creator credit in the project credits.
+- [Mint CC0 cats](https://mint.gg/free-3d-models/collection/cats) — static GLB cats under CC0 if a no-attribution fallback is preferred; use only a few close-up copies because the models are around 19k triangles each.
+- Keep lightweight procedural dog/cat silhouettes as the fallback when a suitable rigged model is unavailable.
 
 ## Cars, buses and trains
 
