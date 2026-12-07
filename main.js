@@ -1,4 +1,6 @@
 import * as THREE from './three.module.js';
+import { createLivingCity } from './living_city.js?v=2.0';
+import { GLTFLoader } from './GLTFLoader.js';
 import { OrbitControls } from './OrbitControls.js';
 import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.8';
 import { createEnv, WEATHER } from './env.js?v=4.8';
@@ -43,7 +45,7 @@ controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
 let mode = 'init';
 const layers = { buildings: [], roads: [] };
-let DATA = null, RNAMES = [], XINGS = [], BUSSTOPS = [], labels = [], tagMeshes = new THREE.Group(), tags = [], waterMat = null;
+let DATA = null, RNAMES = [], XINGS = [], BUSSTOPS = [], labels = [], tagMeshes = new THREE.Group(), tags = [], waterMat = null, livingCity = null;
 // real elevation (Mapzen Terrarium / Copernicus GLO-30, AWS Open Data), relief above a 20 m urban base
 let TERR = null;
 function terrainHAt(mx, my) {
@@ -161,21 +163,21 @@ async function load() {
   tag(makeRoofProps);
   makeStations();
   tag(makeBoats);
-  tag(makePeople);
+  // Living-city layer replaces the old static crowd/traffic/train placeholders.
+  tag(() => { livingCity = createLivingCity({ THREE, scene, DATA, BUSSTOPS, isTouch, GLTFLoader }); });
   tag(makeAutoStands);
   makeLevelCrossings();
   makeBusStops();
   tag(makeHawkers);
-  tag(makeTraffic);
-  tag(makeTrains);
+
   makeCatenary();
   const realChk = $('#realonly');
-  const applyReal = () => { const on = realChk.checked; for (const o of synth) o.visible = !on; try { localStorage.setItem('cp_real', on ? '1' : '0'); } catch (e) {} };
-  realChk.checked = (() => { try { return localStorage.getItem('cp_real') !== '0'; } catch (e) { return true; } })();
+  const applyReal = () => { const on = realChk.checked; for (const o of synth) o.visible = !on; if (livingCity) livingCity.setVisible(!on); try { localStorage.setItem('cp_real', on ? '1' : '0'); } catch (e) {} };
+  realChk.checked = (() => { try { return localStorage.getItem('cp_real') === '1'; } catch (e) { return false; } })();
   realChk.onchange = () => { applyReal(); applyDetail(); }; applyReal();
   // Detail look: opt-in, stylized. Facade tiles and roof kit were modelled and rendered in Blender (see /blender), not measured.
   const detChk = $('#detail');
-  const BUILD = '4.8'; let dStat = 'off';
+  const BUILD = '4.9'; let dStat = 'off';
   const showBuild = () => { const e = document.getElementById('build'); if (e) e.textContent = 'Build ' + BUILD + ' \u00b7 Detail ' + dStat; const s = document.getElementById('detailstat'); if (s) s.textContent = 'Build ' + BUILD + '. Detail status: ' + dStat + '.'; };
   showBuild();
   let kitMeshes = null, kitLoading = false;
@@ -1234,7 +1236,7 @@ const fmt = (t) => { const h = Math.floor(t) % 24, m = Math.floor((t % 1) * 60);
 const qSel = $('#quality');
 function applyQuality(q) {
   quality = q; const Q = QUAL[q]; renderer.setPixelRatio(Q.pr); renderer.setSize(innerWidth, innerHeight);
-  if (cars) cars.count = Q.cars; qSel.value = q;
+  if (cars) cars.count = Q.cars; if (livingCity) livingCity.setQuality(q); qSel.value = q;
   if (treeMesh) treeMesh.count = Math.min(Q.trees, treeMesh.userData.total);
   env.st.shadows = Q.shadows;
 }
@@ -1261,7 +1263,8 @@ function loop() {
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   if (lightPts) { lightPts.material.opacity = Math.min(1, U.night.value * 1.1); lightPts.visible = U.night.value > 0.02; lightPts.geometry.setDrawRange(0, Math.min(Q.lights, lightPts.userData.total)); lightPts.material.size = 22; }
-  updateTraffic(dt, U.night.value); updateTrains(dt, U.night.value); updateBoats(T);
+  if (livingCity) livingCity.update(dt, T, env.st.t);
+  updateBoats(T);
   if (frame % 2 === 0) updateLabels();
   updateScaleHud();
   renderer.render(scene, camera);
@@ -1273,7 +1276,7 @@ function loop() {
   }
 }
 
-window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length }), tagMode: (v) => { tagMode = v; } };
+window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
 
 load().then(() => {
   $('#loading').classList.add('done');
