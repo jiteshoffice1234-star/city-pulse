@@ -1,4 +1,5 @@
 import * as THREE from './three.module.js';
+import { createLivingCity } from './living_city.js?v=1.0';
 import { OrbitControls } from './OrbitControls.js';
 import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.8';
 import { createEnv, WEATHER } from './env.js?v=4.8';
@@ -43,7 +44,7 @@ controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
 let mode = 'init';
 const layers = { buildings: [], roads: [] };
-let DATA = null, RNAMES = [], XINGS = [], BUSSTOPS = [], labels = [], tagMeshes = new THREE.Group(), tags = [], waterMat = null;
+let DATA = null, RNAMES = [], XINGS = [], BUSSTOPS = [], labels = [], tagMeshes = new THREE.Group(), tags = [], waterMat = null, livingCity = null;
 // real elevation (Mapzen Terrarium / Copernicus GLO-30, AWS Open Data), relief above a 20 m urban base
 let TERR = null;
 function terrainHAt(mx, my) {
@@ -161,13 +162,13 @@ async function load() {
   tag(makeRoofProps);
   makeStations();
   tag(makeBoats);
-  tag(makePeople);
+  // Living-city layer replaces the old static crowd/traffic/train placeholders.
+  tag(() => { livingCity = createLivingCity({ THREE, scene, DATA, isTouch }); });
   tag(makeAutoStands);
   makeLevelCrossings();
   makeBusStops();
   tag(makeHawkers);
-  tag(makeTraffic);
-  tag(makeTrains);
+
   makeCatenary();
   const realChk = $('#realonly');
   const applyReal = () => { const on = realChk.checked; for (const o of synth) o.visible = !on; try { localStorage.setItem('cp_real', on ? '1' : '0'); } catch (e) {} };
@@ -1261,6 +1262,7 @@ function loop() {
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   if (lightPts) { lightPts.material.opacity = Math.min(1, U.night.value * 1.1); lightPts.visible = U.night.value > 0.02; lightPts.geometry.setDrawRange(0, Math.min(Q.lights, lightPts.userData.total)); lightPts.material.size = 22; }
+  if (livingCity) livingCity.update(dt, T, env.st.t);
   updateTraffic(dt, U.night.value); updateTrains(dt, U.night.value); updateBoats(T);
   if (frame % 2 === 0) updateLabels();
   updateScaleHud();
