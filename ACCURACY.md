@@ -28,6 +28,31 @@ brief is NOT claimed as met, because key metrics are unmeasured.
 | Count coverage | 97.9% | source-coverage (same OSM/Overture pipeline) |
 | Positional accuracy vs independent imagery | - | unmeasured |
 
+## Performance architecture (Phase 1.6, started 2026-12-07, branch build)
+
+What was already in place before this phase: per-chunk distance culling for
+buildings and roads (visible within the quality's cull radius + 500 m),
+frustum culling on chunk meshes with computed bounding spheres, instanced
+meshes for trees, boats, street furniture, train rakes and the living-city
+crowd and traffic, per-quality caps on trees/lights/vehicles/people, and an
+adaptive quality drop when measured fps falls below 26.
+
+Added in this pass, both measurable GPU-cost cuts:
+
+- The night bloom pass runs its mip chain at half canvas resolution. Bloom
+  is a blur, so the visual result is unchanged while the pass costs roughly
+  a quarter of the pixels it did.
+- Shadow-caster windowing: building chunks more than 1,700 m from the
+  camera stop casting shadows each frame. The sun's shadow camera covers
+  about +/-520 m around the focus point, so far chunks were being prepared
+  for a shadow pass that could not include them. (At very low sun angles a
+  distant tall building can throw a long shadow; the 1,700 m window is
+  deliberately generous about that.)
+
+Numbers: the only fps figures on file are from browser spot checks and are
+device-dependent, so this file records the mechanism, not a claimed speedup.
+Living-city actors and traffic counts are already capped per quality tier.
+
 ## Terrain / road / rail elevation alignment (added 2026-12-07, branch build)
 
 The 24 m elevation grid (`terrain.bin`, Mapzen Terrarium / Copernicus GLO-30,
