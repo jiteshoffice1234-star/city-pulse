@@ -33,9 +33,9 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
   const shirts=[0x2364aa,0xd64a3c,0x3c8658,0xe0b83f,0xede7dc,0x7b4c99,0x283846,0xd18b52,0x4e8791,0x9a4d58];
   const bodyGeo=new THREE.CapsuleGeometry(0.19,0.62,3,6);
   const headGeo=new THREE.SphereGeometry(0.145,8,6);
-  const legGeo=new THREE.CapsuleGeometry(0.065,0.36,2,5);
+  const legGeo=new THREE.CapsuleGeometry(0.065,0.36,2,5), hairGeo=new THREE.SphereGeometry(0.17,7,5);
   const bodyMat=new THREE.MeshLambertMaterial({color:0xffffff}), headMat=new THREE.MeshLambertMaterial({color:0xffffff}), legMat=new THREE.MeshLambertMaterial({color:0xffffff});
-  const bodies=new THREE.InstancedMesh(bodyGeo,bodyMat,npcCount), heads=new THREE.InstancedMesh(headGeo,headMat,npcCount), legsA=new THREE.InstancedMesh(legGeo,legMat,npcCount), legsB=new THREE.InstancedMesh(legGeo,legMat,npcCount);
+  const bodies=new THREE.InstancedMesh(bodyGeo,bodyMat,npcCount), heads=new THREE.InstancedMesh(headGeo,headMat,npcCount), legsA=new THREE.InstancedMesh(legGeo,legMat,npcCount), legsB=new THREE.InstancedMesh(legGeo,legMat,npcCount), hair=new THREE.InstancedMesh(hairGeo,new THREE.MeshLambertMaterial({color:0x29211d}),npcCount);
   const dummy=new THREE.Object3D(), c=new THREE.Color();
   const ages=['adult','adult','adult','teen','child','elder']; const genders=['woman','man'];
   for(let i=0;i<npcCount;i++){
@@ -52,9 +52,10 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     dummy.position.y=1.57*scale;dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);
     c.set(skin[Math.floor(rand()*skin.length)]);heads.setColorAt(i,c);
     c.set(shirts[Math.floor(rand()*shirts.length)]);bodies.setColorAt(i,c);
+    if(gender==='woman'){dummy.position.set(x,1.67*scale,-y);dummy.scale.set(scale,1.15*scale,scale);dummy.updateMatrix();hair.setMatrixAt(i,dummy.matrix);c.set([0x241b17,0x493326,0x171717][Math.floor(rand()*3)]);hair.setColorAt(i,c);}else{dummy.scale.set(0,0,0);dummy.updateMatrix();hair.setMatrixAt(i,dummy.matrix);}
     c.set(0x292b30);legsA.setColorAt(i,c);legsB.setColorAt(i,c);
   }
-  for(const m of [bodies,heads,legsA,legsB]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
+  for(const m of [bodies,heads,legsA,legsB,hair]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
   // Animals: compact quadruped silhouettes, individually animated and placed near parks, lanes and markets.
   const animals=[];
   const animalGeo=new THREE.BoxGeometry(0.42,0.38,0.82), animalHead=new THREE.SphereGeometry(0.22,8,6), animalMat=new THREE.MeshLambertMaterial({color:0xffffff});
@@ -122,18 +123,19 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     const t=simTime||0;
     for(let i=0;i<npc.length;i++){
       const n=npc[i];n.phase+=dt*(n.mode==='walk'?n.speed*4:0.4);
-      if(n.mode==='idle'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
+      if(n.riding){const rt=n.rideTrain, q=at(rt.p,rt.s-n.rideCoach*20.2*rt.dir);n.x=q.x+(n.rideSide||0);n.y=q.y+1.0;n.worldY=3.35;n.rideTime+=dt;if(n.rideTime>34){n.riding=false;n.worldY=0;n.x=stations.length?stations[(Math.floor(rand()*stations.length))].x:q.x;n.y=stations.length?stations[(Math.floor(rand()*stations.length))].y:q.y;n.mode='idle';n.idle=5;}}
+      else if(n.mode==='idle'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
       else if(n.path&&n.path.len>0){n.s+=dt*n.speed*(n.age==='child'?1.1:1);const q=at(n.path,n.s);n.x=q.x+Math.sin(n.phase*.35)*2;n.y=q.y+Math.cos(n.phase*.35)*2;if(n.s>n.path.len-5){n.s=0;n.mode=rand()<.18?'idle':'walk';n.idle=2+rand()*5;}}
       else {n.x+=Math.cos(n.phase)*dt*n.speed;n.y+=Math.sin(n.phase)*dt*n.speed;}
       const yaw=n.path?Math.atan2(n.path.pts[1][0]-n.path.pts[0][0],n.path.pts[1][1]-n.path.pts[0][1]):0;
       const walking=n.mode==='walk', bob=walking?Math.abs(Math.sin(n.phase))*0.06:Math.sin(t+n.phase)*0.012;
-      dummy.position.set(n.x,0.98*n.scale+bob,-n.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(n.scale,n.scale,n.scale);dummy.updateMatrix();bodies.setMatrixAt(i,dummy.matrix);
-      dummy.position.set(n.x,1.58*n.scale+bob,-n.y);dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(n.x,(n.worldY||0)+0.98*n.scale+bob,-n.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(n.scale,n.scale,n.scale);dummy.updateMatrix();bodies.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(n.x,(n.worldY||0)+1.58*n.scale+bob,-n.y);dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);
       const swing=walking?Math.sin(n.phase)*0.32:0;
-      dummy.position.set(n.x+Math.sin(swing)*.16,.42*n.scale,-n.y+Math.cos(swing)*.1);dummy.rotation.set(swing, yaw, 0);dummy.updateMatrix();legsA.setMatrixAt(i,dummy.matrix);
-      dummy.position.set(n.x-Math.sin(swing)*.16,.42*n.scale,-n.y-Math.cos(swing)*.1);dummy.rotation.set(-swing,yaw,0);dummy.updateMatrix();legsB.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(n.x+Math.sin(swing)*.16,(n.worldY||0)+.42*n.scale,-n.y+Math.cos(swing)*.1);dummy.rotation.set(swing, yaw, 0);dummy.updateMatrix();legsA.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(n.x-Math.sin(swing)*.16,(n.worldY||0)+.42*n.scale,-n.y-Math.cos(swing)*.1);dummy.rotation.set(-swing,yaw,0);dummy.updateMatrix();legsB.setMatrixAt(i,dummy.matrix);
     }
-    for(const m of [bodies,heads,legsA,legsB])m.instanceMatrix.needsUpdate=true;
+    for(const m of [bodies,heads,legsA,legsB,hair])m.instanceMatrix.needsUpdate=true;
     for(let i=0;i<animals.length;i++){
       const a=animals[i];a.phase+=dt*a.speed; if(Math.sin(a.phase*.13)>0.995){a.dx=rand()-.5;a.dy=rand()-.5;}
       a.x+=a.dx*dt*a.speed*2;a.y+=a.dy*dt*a.speed*2;
@@ -168,14 +170,14 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
         const coachM=dummy.matrix.clone();const apply=(mesh,base,count,offset)=>{for(let j=0;j<count;j++){const local=new THREE.Matrix4().makeTranslation(offset(j).x,offset(j).y,offset(j).z);mesh.setMatrixAt(base+j,coachM.clone().multiply(local));}};
         apply(trainWindows,idx*12,12,j=>({x:(j<6?-1:1)*1.505,y:.42,z:-7.7+(j%6)*2.65}));
         apply(trainSeats,idx*8,8,j=>({x:(j%2?0.65:-0.65),y:-.45,z:-7.2+Math.floor(j/2)*3.4}));
-        apply(trainDoors,idx*4,4,j=>({x:(j<2?-1:1)*1.53,y:-.12,z:-4.5+(j%2)*9}));
+        apply(trainDoors,idx*4,4,j=>({x:(j<2?-1:1)*1.53,y:-.12,z:-4.5+(j%2)*9+(tr.stopTimer>0?(j%2?0.6:-0.6):0)}));
         for(let j=0;j<12;j++){const local=new THREE.Matrix4().makeTranslation((j%3-1)*.48,.42,-6.2+Math.floor(j/3)*3.2);riders.setMatrixAt(idx*12+j,coachM.clone().multiply(local));}
         if(ci===0){trainGlow.setMatrixAt(tr.base/9*9+ci,dummy.matrix);}
       }
     }
     for(const m of [trainBodies,trainWindows,trainSeats,trainDoors,trainGlow])m.instanceMatrix.needsUpdate=true;
     // Boarding crowd: station pedestrians cluster at platforms during dwell, then disperse after departure.
-    platformPeople.forEach((n,i)=>{const tr=trains[i%Math.max(1,trains.length)];if(!tr||!stops.length)return;const st=stops[i%stops.length],q=at(st.p,st.s+((i%5)-2)*5);if(tr.stopTimer>0){n.x+=(q.x-n.x)*Math.min(1,dt*.35);n.y+=(q.y+14-n.y)*Math.min(1,dt*.35);} });
+    platformPeople.forEach((n,i)=>{const tr=trains[i%Math.max(1,trains.length)];if(!tr||!stops.length||n.riding)return;const st=stops[i%stops.length],q=at(st.p,st.s+((i%5)-2)*5);if(tr.stopTimer>0){n.x+=(q.x-n.x)*Math.min(1,dt*.45);n.y+=(q.y+14-n.y)*Math.min(1,dt*.45);n.boardTimer=(n.boardTimer||0)+dt;if(n.boardTimer>6){n.riding=true;n.rideTrain=tr;n.rideCoach=i%8;n.rideSide=(i%2?0.45:-0.45);n.rideTime=0;n.boardTimer=0;}} });
   }
   return {update,stats:()=>({pedestrians:npc.length,animals:animals.length,vehicles:vehicles.length,trains:trains.length,stops:stops.length})};
 }
