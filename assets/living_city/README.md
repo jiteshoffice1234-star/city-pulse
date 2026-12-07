@@ -16,6 +16,16 @@ This exports:
 
 The runtime detects this file automatically, displays the detailed nine-coach model, and slides the separate coach door meshes open during simulated station dwell. The generated model includes an interior with seats, grab poles, ceiling lights, fans, windows, bogies, wheels and roof equipment.
 
+## Rigged human NPCs
+
+Download the free Universal Base Characters models and compatible Universal Animation Library clips from Quaternius. Place the four base GLBs in `assets/source/humans/` and the matching-rig FBX/GLB animation clips in `assets/source/animations/`. Run:
+
+\`\`\`bash
+blender -b --python blender_build_living_city_npcs.py
+\`\`\`
+
+The script exports the four runtime filenames below. It transfers actions directly, so the source animations must use the same Universal Humanoid bone names. The runtime only uses these GLBs if they contain animation clips; otherwise the procedural animated NPCs remain visible.
+
 ## Optional third-party character / animal / road vehicle models
 
 The next asset stage can add:
