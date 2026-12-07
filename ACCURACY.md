@@ -49,6 +49,16 @@ Added in this pass, both measurable GPU-cost cuts:
   distant tall building can throw a long shadow; the 1,700 m window is
   deliberately generous about that.)
 
+Second pass, same day: the living-city layer distance-culls its actors.
+Every simulated person, animal and vehicle more than 2,600 m (map distance)
+from the camera skips its per-frame pose and animation work and renders as
+nothing; simulation (walking, bus stops, train rides) keeps running so
+actors resume exactly where they were when the camera comes back. The page
+stats readout now reports how many actors were culled last frame, so the
+number is verifiable in the browser console, not estimated. Far actors were
+previously still paying full matrix-update cost each frame even though they
+are sub-pixel from that distance.
+
 Numbers: the only fps figures on file are from browser spot checks and are
 device-dependent, so this file records the mechanism, not a claimed speedup.
 Living-city actors and traffic counts are already capped per quality tier.
