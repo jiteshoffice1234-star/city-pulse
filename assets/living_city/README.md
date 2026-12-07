@@ -4,7 +4,7 @@ Place optional GLB models in this folder. The runtime keeps procedural fallbacks
 
 ## Detailed suburban train
 
-Generate the nine-coach Mumbai-style commuter rake with Blender 4.x:
+Generate the 12-coach Mumbai-style commuter rake with Blender 4.x:
 
 ```bash
 blender -b --python blender_western_suburban_rake.py
@@ -14,7 +14,7 @@ This exports:
 
 - `western_suburban_rake.glb`
 
-The runtime detects this file automatically, displays the detailed nine-coach model, and slides the separate coach door meshes open during simulated station dwell. The generated model includes an interior with seats, grab poles, ceiling lights, fans, windows, bogies, wheels and roof equipment.
+The runtime detects this file automatically, displays the detailed 12-coach model, and slides the separate coach door meshes open during simulated station dwell. The generated model includes an interior with seats, grab poles, ceiling lights, fans, windows, bogies, wheels and roof equipment.
 
 ## Rigged human NPCs
 
