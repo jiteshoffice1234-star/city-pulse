@@ -88,6 +88,9 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
   const autoMesh=new THREE.InstancedMesh(autoG,new THREE.MeshLambertMaterial({color:0xe8b928}),vehicleN);
   const busMesh=new THREE.InstancedMesh(busG,new THREE.MeshLambertMaterial({color:0xe6e5df}),vehicleN);
   const truckMesh=new THREE.InstancedMesh(truckG,new THREE.MeshLambertMaterial({color:0x8d9ba4}),vehicleN);
+  const busWindows=new THREE.InstancedMesh(new THREE.BoxGeometry(2.42,.86,8.4).translate(0,2.25,0),new THREE.MeshLambertMaterial({color:0x203447}),vehicleN);
+  const autoWindows=new THREE.InstancedMesh(new THREE.BoxGeometry(1.42,.58,1.75).translate(0,1.08,-.12),new THREE.MeshLambertMaterial({color:0x273b4a}),vehicleN);
+  const roadWheels=new THREE.InstancedMesh(new THREE.CylinderGeometry(.34,.34,.2,10).rotateZ(Math.PI/2),new THREE.MeshLambertMaterial({color:0x202225}),vehicleN*6);
   const vehicleColors=[0xf3f1eb,0xc8d1d8,0x2c4054,0xb84235,0x6a8d70,0x202020,0x8b6e9c,0xd8ad45];
   for(let i=0;i<vehicleN;i++){
     const p=activePaths[Math.floor(rand()*Math.max(1,activePaths.length))];
@@ -95,7 +98,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     vehicles.push({p,s:rand()*(p?.len||1),dir:rand()<.5?1:-1,speed:type==='bus'?5:type==='truck'?7:type==='auto'?8:10,type});
     c.set(vehicleColors[Math.floor(rand()*vehicleColors.length)]);carMesh.setColorAt(i,c);
   }
-  for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh]){m.frustumCulled=false;m.renderOrder=7;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
+  for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows,roadWheels]){m.frustumCulled=false;m.renderOrder=7;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
   // Trains: nine-coach suburban sets with open-looking window bands, seats and sliding door panels.
   const trainSets=[];
   const coachBodyG=new THREE.BoxGeometry(3.0,0.35,19.5).translate(0,-1.55,0), roofG=new THREE.BoxGeometry(3.0,0.3,19.5).translate(0,1.58,0), lowerWallG=new THREE.BoxGeometry(0.12,1.55,19.5), upperWallG=new THREE.BoxGeometry(0.12,0.72,19.5), windowG=new THREE.BoxGeometry(0.045,1.05,1.55), seatG=new THREE.BoxGeometry(0.65,0.5,1.1), doorG=new THREE.BoxGeometry(0.08,2.15,1.1);
@@ -164,15 +167,19 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     const vis={car:0,auto:0,bus:0,truck:0};
     for(let i=0;i<carMesh.count;i++){
       const v=vehicles[i]; if(!v||!v.p)continue;v.s=(v.s+v.speed*dt*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;
-      const q=at(v.p,v.s),yaw=Math.atan2(q.dx,-q.dy);dummy.position.set(q.x,.2,-q.y);dummy.rotation.set(0,yaw,0);
+      const q=at(v.p,v.s),yaw=Math.atan2(q.dx,-q.dy);dummy.position.set(q.x,.2,-q.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();const vehicleM=dummy.matrix.clone();
       const set=(mesh,scale)=>{dummy.scale.set(...scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);};
       set(carMesh,v.type==='car'?[1,1,1]:[0,0,0]);set(cabMesh,v.type==='car'?[1,1,1]:[0,0,0]);
       set(autoMesh,v.type==='auto'?[1,1,1]:[0,0,0]);
       set(busMesh,v.type==='bus'?[1,1,1]:[0,0,0]);
       set(truckMesh,v.type==='truck'?[1,1,1]:[0,0,0]);
+      set(busWindows,v.type==='bus'?[1,1,1]:[0,0,0]);set(autoWindows,v.type==='auto'?[1,1,1]:[0,0,0]);
+      const wheelScale=v.type==='bus'||v.type==='truck'?1.25:v.type==='auto'?.78:1;
+      const wp=v.type==='bus'||v.type==='truck'?[[1.1,-3.7],[-1.1,-3.7],[1.1,0],[-1.1,0],[1.1,3.7],[-1.1,3.7]]:v.type==='auto'?[[0,.9],[.62,-.55],[-.62,-.55]]:[[.82,-1.3],[-.82,-1.3],[.82,1.3],[-.82,1.3]];
+      for(let wi=0;wi<6;wi++){const p=wp[wi]||[0,0],wm=vehicleM.clone().multiply(new THREE.Matrix4().makeTranslation(p[0],-.05,p[1]));if(wi>=wp.length)wm.multiply(new THREE.Matrix4().makeScale(0,0,0));else wm.multiply(new THREE.Matrix4().makeScale(wheelScale,wheelScale,wheelScale));roadWheels.setMatrixAt(i*6+wi,wm);}
       vis[v.type]++;
     }
-    for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh])m.instanceMatrix.needsUpdate=true;
+    for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows,roadWheels])m.instanceMatrix.needsUpdate=true;
     const counts={car:0,auto:0,bus:0,truck:0};
     vehicles.forEach(v=>{if(v)counts[v.type]++;});
     for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,trainWheels,riders])m.visible=true;
@@ -197,7 +204,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     // Boarding crowd: station pedestrians cluster at platforms during dwell, then disperse after departure.
     platformPeople.forEach((n,i)=>{const tr=trains[i%Math.max(1,trains.length)];if(!tr||!stops.length||n.riding)return;const st=stops[i%stops.length],q=at(st.p,st.s+((i%5)-2)*5);if(tr.stopTimer>0){n.x+=(q.x-n.x)*Math.min(1,dt*.45);n.y+=(q.y+14-n.y)*Math.min(1,dt*.45);n.boardTimer=(n.boardTimer||0)+dt;if(n.boardTimer>6){n.riding=true;n.rideTrain=tr;n.rideCoach=i%8;n.rideSide=(i%2?0.45:-0.45);n.rideTime=0;n.boardTimer=0;}} });
   }
-  function setQuality(q='high'){const cfg={low:{people:Math.min(npcCount,isTouch?55:85),animals:Math.min(animalN,8),vehicles:Math.min(vehicleN,18)},med:{people:Math.min(npcCount,isTouch?95:160),animals:Math.min(animalN,16),vehicles:Math.min(vehicleN,42)},high:{people:npcCount,animals:animalN,vehicles:vehicleN}}[q]||{people:npcCount,animals:animalN,vehicles:vehicleN};bodies.count=heads.count=legsA.count=legsB.count=armsA.count=armsB.count=hair.count=cfg.people;animalMesh.count=animalHeads.count=animalTails.count=cfg.animals;animalLegs.count=cfg.animals*4;animalEars.count=cfg.animals*2;carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=cfg.vehicles;}
+  function setQuality(q='high'){const cfg={low:{people:Math.min(npcCount,isTouch?55:85),animals:Math.min(animalN,8),vehicles:Math.min(vehicleN,18)},med:{people:Math.min(npcCount,isTouch?95:160),animals:Math.min(animalN,16),vehicles:Math.min(vehicleN,42)},high:{people:npcCount,animals:animalN,vehicles:vehicleN}}[q]||{people:npcCount,animals:animalN,vehicles:vehicleN};bodies.count=heads.count=legsA.count=legsB.count=armsA.count=armsB.count=hair.count=cfg.people;animalMesh.count=animalHeads.count=animalTails.count=cfg.animals;animalLegs.count=cfg.animals*4;animalEars.count=cfg.animals*2;carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=busWindows.count=autoWindows.count=cfg.vehicles;roadWheels.count=cfg.vehicles*6;}
   setQuality(isTouch?'med':'high');
   return {update,setQuality,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:trains.length,stops:stops.length})};
 }
