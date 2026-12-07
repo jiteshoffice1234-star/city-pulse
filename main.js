@@ -1,5 +1,6 @@
 import * as THREE from './three.module.js';
-import { createLivingCity } from './living_city.js?v=1.0';
+import { createLivingCity } from './living_city.js?v=1.1';
+import { GLTFLoader } from './GLTFLoader.js';
 import { OrbitControls } from './OrbitControls.js';
 import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.8';
 import { createEnv, WEATHER } from './env.js?v=4.8';
@@ -163,7 +164,7 @@ async function load() {
   makeStations();
   tag(makeBoats);
   // Living-city layer replaces the old static crowd/traffic/train placeholders.
-  tag(() => { livingCity = createLivingCity({ THREE, scene, DATA, isTouch }); });
+  tag(() => { livingCity = createLivingCity({ THREE, scene, DATA, isTouch, GLTFLoader }); });
   tag(makeAutoStands);
   makeLevelCrossings();
   makeBusStops();
@@ -176,7 +177,7 @@ async function load() {
   realChk.onchange = () => { applyReal(); applyDetail(); }; applyReal();
   // Detail look: opt-in, stylized. Facade tiles and roof kit were modelled and rendered in Blender (see /blender), not measured.
   const detChk = $('#detail');
-  const BUILD = '4.8'; let dStat = 'off';
+  const BUILD = '4.9'; let dStat = 'off';
   const showBuild = () => { const e = document.getElementById('build'); if (e) e.textContent = 'Build ' + BUILD + ' \u00b7 Detail ' + dStat; const s = document.getElementById('detailstat'); if (s) s.textContent = 'Build ' + BUILD + '. Detail status: ' + dStat + '.'; };
   showBuild();
   let kitMeshes = null, kitLoading = false;
@@ -1263,7 +1264,7 @@ function loop() {
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   if (lightPts) { lightPts.material.opacity = Math.min(1, U.night.value * 1.1); lightPts.visible = U.night.value > 0.02; lightPts.geometry.setDrawRange(0, Math.min(Q.lights, lightPts.userData.total)); lightPts.material.size = 22; }
   if (livingCity) livingCity.update(dt, T, env.st.t);
-  updateTraffic(dt, U.night.value); updateTrains(dt, U.night.value); updateBoats(T);
+  updateBoats(T);
   if (frame % 2 === 0) updateLabels();
   updateScaleHud();
   renderer.render(scene, camera);
