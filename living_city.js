@@ -88,7 +88,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
   const trainSets=[];
   const coachBodyG=new THREE.BoxGeometry(3.0,3.45,19.5), windowG=new THREE.BoxGeometry(0.045,1.05,1.55), seatG=new THREE.BoxGeometry(0.65,0.5,1.1), doorG=new THREE.BoxGeometry(0.08,2.15,1.1);
   const coachBodyMat=new THREE.MeshLambertMaterial({color:0xe7e7e3}), windowMat=new THREE.MeshLambertMaterial({color:0x263d54,transparent:true,opacity:0.82}), seatMat=new THREE.MeshLambertMaterial({color:0x244d82}), doorMat=new THREE.MeshLambertMaterial({color:0xd3d6d4});
-  const coachCount=Math.max(1,rails.length)*9, trainBodies=new THREE.InstancedMesh(coachBodyG,coachBodyMat,coachCount), trainWindows=new THREE.InstancedMesh(windowG,windowMat,coachCount*12), trainSeats=new THREE.InstancedMesh(seatG,seatMat,coachCount*8), trainDoors=new THREE.InstancedMesh(doorG,doorMat,coachCount*4);
+  const coachCount=Math.max(1,rails.length*2)*9, trainBodies=new THREE.InstancedMesh(coachBodyG,coachBodyMat,coachCount), trainWindows=new THREE.InstancedMesh(windowG,windowMat,coachCount*12), trainSeats=new THREE.InstancedMesh(seatG,seatMat,coachCount*8), trainDoors=new THREE.InstancedMesh(doorG,doorMat,coachCount*4);
   const trainGlow=new THREE.InstancedMesh(new THREE.BoxGeometry(0.18,0.18,0.18),new THREE.MeshBasicMaterial({color:0xfff2c0}),coachCount);
   const trains=[];
   rails.forEach((p,li)=>{
