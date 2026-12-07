@@ -6,6 +6,7 @@ A live, Google Earth-style 3D digital twin of **Bhayander East and West** (Mira-
 **Accuracy report:** [ACCURACY.md](ACCURACY.md)  
 **Living City asset shortlist:** [LIVING_CITY_ASSETS.md](LIVING_CITY_ASSETS.md)  
 **Train model generator:** [blender_western_suburban_rake.py](blender_western_suburban_rake.py)  
+**NPC animation baker:** [blender_build_living_city_npcs.py](blender_build_living_city_npcs.py)  
 **Optional model folder:** [assets/living_city/README.md](assets/living_city/README.md)  
 **Third-party notices:** [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 **Datasets and options considered:** [DATASETS.md](DATASETS.md)  
