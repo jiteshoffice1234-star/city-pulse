@@ -1,0 +1,32 @@
+# Living City model assets
+
+Place optional GLB models in this folder. The runtime keeps procedural fallbacks when a file is absent.
+
+## Detailed suburban train
+
+Generate the nine-coach Mumbai-style commuter rake with Blender 4.x:
+
+```bash
+blender -b --python blender_western_suburban_rake.py
+```
+
+This exports:
+
+- `western_suburban_rake.glb`
+
+The runtime detects this file automatically, displays the detailed nine-coach model, and slides the separate coach door meshes open during simulated station dwell. The generated model includes an interior with seats, grab poles, ceiling lights, fans, windows, bogies, wheels and roof equipment.
+
+## Optional third-party character / animal / road vehicle models
+
+The next asset stage can add:
+- `human_regular_m.glb`
+- `human_regular_f.glb`
+- `human_teen_m.glb`
+- `human_teen_f.glb`
+- `dog.glb`
+- `cat.glb`
+- `car.glb`
+- `auto.glb`
+- `bus.glb`
+
+Only use the free downloadable files and their included licence files. See the repository's `LIVING_CITY_ASSETS.md` for official CC0 sources and licence notes. Do not add paid source-kit files or assume an asset is CC0 without checking its actual download.
