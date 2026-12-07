@@ -109,6 +109,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
   rails.forEach((p,li)=>{
     for(const dir of [1,-1]) trains.push({p,dir,s:(p.len*(0.18+li*.17+(dir<0?.45:0)))%p.len,speed:15+li*1.5,phase:rand()*60,stopAt:-1,stopTimer:0,base:trains.length*9});
   });
+  let activeTrainCount=trains.length;
   const trainDummy=new THREE.Object3D(); let winIndex=0,seatIndex=0,doorIndex=0;
   for(let ti=0;ti<trains.length;ti++)for(let ci=0;ci<9;ci++){
     const idx=ti*9+ci;
@@ -183,7 +184,8 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     const counts={car:0,auto:0,bus:0,truck:0};
     vehicles.forEach(v=>{if(v)counts[v.type]++;});
     for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,trainWheels,riders])m.visible=true;
-    for(const tr of trains){
+    for(let ti=0;ti<activeTrainCount;ti++){
+      const tr=trains[ti];
       const near=stops.filter(s=>s.p===tr.p).map(s=>({s,d:Math.abs(s.s-tr.s)})).sort((a,b)=>a.d-b.d)[0];
       if(tr.stopTimer>0)tr.stopTimer-=dt;
       else if(near&&near.d<20&&tr.stopAt!==near.s){tr.s=near.s;tr.stopAt=near.s;tr.stopTimer=18+rand()*8;}
@@ -204,7 +206,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     // Boarding crowd: station pedestrians cluster at platforms during dwell, then disperse after departure.
     platformPeople.forEach((n,i)=>{const tr=trains[i%Math.max(1,trains.length)];if(!tr||!stops.length||n.riding)return;const st=stops[i%stops.length],q=at(st.p,st.s+((i%5)-2)*5);if(tr.stopTimer>0){n.x+=(q.x-n.x)*Math.min(1,dt*.45);n.y+=(q.y+14-n.y)*Math.min(1,dt*.45);n.boardTimer=(n.boardTimer||0)+dt;if(n.boardTimer>6){n.riding=true;n.rideTrain=tr;n.rideCoach=i%8;n.rideSide=(i%2?0.45:-0.45);n.rideTime=0;n.boardTimer=0;}} });
   }
-  function setQuality(q='high'){const cfg={low:{people:Math.min(npcCount,isTouch?55:85),animals:Math.min(animalN,8),vehicles:Math.min(vehicleN,18)},med:{people:Math.min(npcCount,isTouch?95:160),animals:Math.min(animalN,16),vehicles:Math.min(vehicleN,42)},high:{people:npcCount,animals:animalN,vehicles:vehicleN}}[q]||{people:npcCount,animals:animalN,vehicles:vehicleN};bodies.count=heads.count=legsA.count=legsB.count=armsA.count=armsB.count=hair.count=cfg.people;animalMesh.count=animalHeads.count=animalTails.count=cfg.animals;animalLegs.count=cfg.animals*4;animalEars.count=cfg.animals*2;carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=busWindows.count=autoWindows.count=cfg.vehicles;roadWheels.count=cfg.vehicles*6;}
+  function setQuality(q='high'){const cfg={low:{people:Math.min(npcCount,isTouch?55:85),animals:Math.min(animalN,8),vehicles:Math.min(vehicleN,18),trains:2},med:{people:Math.min(npcCount,isTouch?95:160),animals:Math.min(animalN,16),vehicles:Math.min(vehicleN,42),trains:Math.min(4,trains.length)},high:{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length}}[q]||{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length};bodies.count=heads.count=legsA.count=legsB.count=armsA.count=armsB.count=hair.count=cfg.people;animalMesh.count=animalHeads.count=animalTails.count=cfg.animals;animalLegs.count=cfg.animals*4;animalEars.count=cfg.animals*2;carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=busWindows.count=autoWindows.count=cfg.vehicles;roadWheels.count=cfg.vehicles*6;activeTrainCount=Math.min(cfg.trains,trains.length);trainBodies.count=trainRoofs.count=activeTrainCount*9;trainLowerWalls.count=trainUpperWalls.count=activeTrainCount*18;trainWindows.count=activeTrainCount*108;trainSeats.count=activeTrainCount*72;trainDoors.count=activeTrainCount*36;trainGlow.count=activeTrainCount*9;trainWheels.count=activeTrainCount*36;riders.count=activeTrainCount*108;}
   setQuality(isTouch?'med':'high');
-  return {update,setQuality,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:trains.length,stops:stops.length})};
+  return {update,setQuality,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length})};
 }
