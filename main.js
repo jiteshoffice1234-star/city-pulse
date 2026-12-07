@@ -172,7 +172,7 @@ async function load() {
   makeCatenary();
   const realChk = $('#realonly');
   const applyReal = () => { const on = realChk.checked; for (const o of synth) o.visible = !on; try { localStorage.setItem('cp_real', on ? '1' : '0'); } catch (e) {} };
-  realChk.checked = (() => { try { return localStorage.getItem('cp_real') !== '0'; } catch (e) { return true; } })();
+  realChk.checked = (() => { try { return localStorage.getItem('cp_real') === '1'; } catch (e) { return false; } })();
   realChk.onchange = () => { applyReal(); applyDetail(); }; applyReal();
   // Detail look: opt-in, stylized. Facade tiles and roof kit were modelled and rendered in Blender (see /blender), not measured.
   const detChk = $('#detail');
