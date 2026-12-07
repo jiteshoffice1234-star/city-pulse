@@ -165,7 +165,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false, GLTFLoad
       const maxActors=isTouch?4:10;
       for(let i=0;i<Math.min(maxActors,animals.length);i++){
         const a=animals[i],gltf=templates[a.cat?'cat':'dog']||templates.dog||templates.cat;if(!gltf)continue;
-        const model=cloneSkinned(gltf.scene),box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),target=(a.cat?.55:.9)*a.scale,scale=target/(Math.max(size.x,size.y,size.z)||1);
+        const model=cloneSkinned(gltf.scene),box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),target=(a.cat ? 0.55 : 0.9)*a.scale,scale=target/(Math.max(size.x,size.y,size.z)||1);
         model.scale.setScalar(scale);model.position.set(a.x,-box.min.y*scale,-a.y);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(model);
         const mixer=gltf.animations.length?new THREE.AnimationMixer(model):null,walk=gltf.animations.find(c=>/walk|run/i.test(c.name)),idle=gltf.animations.find(c=>/idle|stand/i.test(c.name));
         a.assetActor={model,mixer,scale,minY:box.min.y,walk,idle,action:null,current:null};animalActors.push(a.assetActor);
@@ -177,10 +177,10 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false, GLTFLoad
     const t=simTime||0;
     for(let i=0;i<bodies.count;i++){
       const n=npc[i];n.phase+=dt*(n.mode==='walk'?n.speed*4:0.4);
-      if(n.riding){const rt=n.rideTrain, q=at(rt.p,rt.s-n.rideCoach*20.2*rt.dir);n.x=q.x+(n.rideSide||0);n.y=q.y+1.0;n.worldY=3.35;n.rideTime+=dt;if(n.rideTime>34){n.riding=false;n.worldY=0;n.x=stations.length?stations[(Math.floor(rand()*stations.length))].x:q.x;n.y=stations.length?stations[(Math.floor(rand()*stations.length))].y:q.y;n.mode='idle';n.idle=5;}}
+      if(n.riding){const rt=n.rideTrain, q=at(rt.p,rt.s-n.rideCoach*20.2*rt.dir);n.x=q.x+(n.rideSide||0);n.y=q.y+1.0;n.worldY=0.45;n.rideTime+=dt;if(n.rideTime>34){n.riding=false;n.worldY=0;n.x=stations.length?stations[(Math.floor(rand()*stations.length))].x:q.x;n.y=stations.length?stations[(Math.floor(rand()*stations.length))].y:q.y;n.mode='idle';n.idle=5;}}
       else if(n.mode==='sit'||n.mode==='talk'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
       else if(n.mode==='idle'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
-      else if(n.path&&n.path.len>0){n.s+=dt*n.speed*(n.age==='child'?1.1:1);const q=at(n.path,n.s);n.yaw=Math.atan2(q.dx,q.dy);n.x=q.x+Math.sin(n.phase*.35)*2;n.y=q.y+Math.cos(n.phase*.35)*2;if(n.s>n.path.len-5){n.s=0;n.mode=rand()<.18?'idle':'walk';n.idle=2+rand()*5;}}
+      else if(n.path&&n.path.len>0){n.s+=dt*n.speed*(n.age==='child'?1.1:1);const q=at(n.path,n.s);n.yaw=Math.atan2(q.dx,-q.dy);n.x=q.x+Math.sin(n.phase*.35)*2;n.y=q.y+Math.cos(n.phase*.35)*2;if(n.s>n.path.len-5){n.s=0;n.mode=rand()<.18?'idle':'walk';n.idle=2+rand()*5;}}
       else {n.x+=Math.cos(n.phase)*dt*n.speed;n.y+=Math.sin(n.phase)*dt*n.speed;}
       const yaw=n.yaw??(n.path?Math.atan2(n.path.pts[1][0]-n.path.pts[0][0],n.path.pts[1][1]-n.path.pts[0][1]):0);
       const walking=n.mode==='walk', sitting=n.mode==='sit', bob=walking?Math.abs(Math.sin(n.phase))*0.06:Math.sin(t+n.phase)*0.012;
@@ -198,7 +198,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false, GLTFLoad
     for(let i=0;i<animalMesh.count;i++){
       const a=animals[i];a.phase+=dt*a.speed; if(Math.sin(a.phase*.13)>0.995){a.dx=rand()-.5;a.dy=rand()-.5;}
       a.x+=a.dx*dt*a.speed*2;a.y+=a.dy*dt*a.speed*2;
-      if(a.assetActor){const m=a.assetActor;m.model.position.set(a.x,-m.minY*m.scale,-a.y);m.model.rotation.y=Math.atan2(a.dx,a.dy);if(m.mixer){const clip=m.walk||m.idle;if(clip&&clip!==m.current){if(m.action)m.action.fadeOut(.15);m.action=m.mixer.clipAction(clip);m.action.reset().fadeIn(.15).play();m.current=clip;}m.mixer.update(dt);}dummy.position.set(0,0,0);dummy.scale.set(0,0,0);dummy.updateMatrix();animalMesh.setMatrixAt(i,dummy.matrix);animalHeads.setMatrixAt(i,dummy.matrix);for(let k=0;k<4;k++)animalLegs.setMatrixAt(i*4+k,dummy.matrix);for(let k=0;k<2;k++)animalEars.setMatrixAt(i*2+k,dummy.matrix);animalTails.setMatrixAt(i,dummy.matrix);continue;}
+      if(a.assetActor){const m=a.assetActor;m.model.position.set(a.x,-m.minY*m.scale,-a.y);m.model.rotation.y=Math.atan2(a.dx,-a.dy);if(m.mixer){const clip=m.walk||m.idle;if(clip&&clip!==m.current){if(m.action)m.action.fadeOut(.15);m.action=m.mixer.clipAction(clip);m.action.reset().fadeIn(.15).play();m.current=clip;}m.mixer.update(dt);}dummy.position.set(0,0,0);dummy.scale.set(0,0,0);dummy.updateMatrix();animalMesh.setMatrixAt(i,dummy.matrix);animalHeads.setMatrixAt(i,dummy.matrix);for(let k=0;k<4;k++)animalLegs.setMatrixAt(i*4+k,dummy.matrix);for(let k=0;k<2;k++)animalEars.setMatrixAt(i*2+k,dummy.matrix);animalTails.setMatrixAt(i,dummy.matrix);continue;}
       dummy.position.set(a.x,.28*a.scale+Math.abs(Math.sin(a.phase))*0.04,-a.y);dummy.rotation.set(0,Math.atan2(a.dx,a.dy),0);dummy.scale.set(a.scale,a.scale,a.scale);dummy.updateMatrix();animalMesh.setMatrixAt(i,dummy.matrix);
       dummy.position.set(a.x,.43*a.scale,-a.y-.39*a.scale);dummy.updateMatrix();animalHeads.setMatrixAt(i,dummy.matrix);
       for(let leg=0;leg<4;leg++){dummy.position.set(a.x+(leg % 2 ? 0.13 : -0.13)*a.scale,.05*a.scale+Math.abs(Math.sin(a.phase+leg))*0.035,-a.y+(leg<2?-.25:.25)*a.scale);dummy.scale.set(a.scale,a.scale,a.scale);dummy.rotation.set(0,Math.atan2(a.dx,a.dy),0);dummy.updateMatrix();animalLegs.setMatrixAt(i*4+leg,dummy.matrix);}
