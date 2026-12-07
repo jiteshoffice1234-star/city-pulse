@@ -9,7 +9,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     let len=0; for(let i=1;i<pts.length;i++) len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
     return {pts,len,kind:r[0]};
   }).filter(p=>p.len>45);
-  const rails=(DATA.tl||[]).slice(0,3).map(row=>{
+  const rails=(DATA.tl||[]).map(row=>{
     const f=row, pts=[];
     if(Array.isArray(f)) for(let i=0;i<f.length;i+=2) pts.push([f[i],f[i+1]]);
     let len=0; for(let i=1;i<pts.length;i++) len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
@@ -24,18 +24,18 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     let best=null; for(const p of list) for(let s=0;s<p.len;s+=Math.max(8,p.len/90)){const q=at(p,s),d=(q.x-x)**2+(q.y-y)**2;if(!best||d<best.d)best={p,s,q,d};}
     return best;
   }
-  const stations=(DATA.pois||[]).filter(p=>p[1]==='station'&&/Bhayandar|Mira Road/i.test(p[0])).map(p=>({name:p[0],x:p[2],y:p[3]}));
+  const stations=(DATA.pois||[]).filter(p=>p[1]==='station'&&/^(Bhayandar|Mira Road)$/i.test(p[0])).map(p=>({name:p[0],x:p[2],y:p[3]}));
   const crowdZones=[];
-  for(const p of DATA.pois||[]) if(['station','marketplace','mall','cinema','hospital','school','bus_station','park'].includes(p[1])) crowdZones.push({name:p[0],kind:p[1],x:p[2],y:p[3],radius:p[1]==='station'?95:p[1]==='marketplace'?48:30});
+  for(const p of DATA.pois||[]) if((p[1]!=='station'||/^(Bhayandar|Mira Road)$/i.test(p[0]))&&['station','marketplace','mall','cinema','hospital','school','bus_station','park'].includes(p[1])) crowdZones.push({name:p[0],kind:p[1],x:p[2],y:p[3],radius:p[1]==='station'?95:p[1]==='marketplace'?48:30});
   const activePaths=paths.filter(p=>p.kind<=3);
   const npcCount=isTouch?145:300, npc=[], zonePathCache=new Map();
   const skin=[0x9b684d,0xb77e5c,0xd09a75,0x81543e,0xe0b18d];
   const shirts=[0x2364aa,0xd64a3c,0x3c8658,0xe0b83f,0xede7dc,0x7b4c99,0x283846,0xd18b52,0x4e8791,0x9a4d58];
   const bodyGeo=new THREE.CapsuleGeometry(0.19,0.62,3,6);
   const headGeo=new THREE.SphereGeometry(0.145,8,6);
-  const legGeo=new THREE.CapsuleGeometry(0.065,0.36,2,5), hairGeo=new THREE.SphereGeometry(0.17,7,5);
+  const legGeo=new THREE.CapsuleGeometry(0.065,0.36,2,5), armGeo=new THREE.CapsuleGeometry(0.055,0.34,2,5), hairGeo=new THREE.SphereGeometry(0.17,7,5);
   const bodyMat=new THREE.MeshLambertMaterial({color:0xffffff}), headMat=new THREE.MeshLambertMaterial({color:0xffffff}), legMat=new THREE.MeshLambertMaterial({color:0xffffff});
-  const bodies=new THREE.InstancedMesh(bodyGeo,bodyMat,npcCount), heads=new THREE.InstancedMesh(headGeo,headMat,npcCount), legsA=new THREE.InstancedMesh(legGeo,legMat,npcCount), legsB=new THREE.InstancedMesh(legGeo,legMat,npcCount), hair=new THREE.InstancedMesh(hairGeo,new THREE.MeshLambertMaterial({color:0x29211d}),npcCount);
+  const bodies=new THREE.InstancedMesh(bodyGeo,bodyMat,npcCount), heads=new THREE.InstancedMesh(headGeo,headMat,npcCount), legsA=new THREE.InstancedMesh(legGeo,legMat,npcCount), legsB=new THREE.InstancedMesh(legGeo,legMat,npcCount), armsA=new THREE.InstancedMesh(armGeo,legMat,npcCount), armsB=new THREE.InstancedMesh(armGeo,legMat,npcCount), hair=new THREE.InstancedMesh(hairGeo,new THREE.MeshLambertMaterial({color:0x29211d}),npcCount);
   const dummy=new THREE.Object3D(), c=new THREE.Color();
   const ages=['adult','adult','adult','teen','child','elder']; const genders=['woman','man'];
   for(let i=0;i<npcCount;i++){
@@ -46,7 +46,8 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     let x=z.x+(rand()-.5)*z.radius*2,y=z.y+(rand()-.5)*z.radius*2;
     if(near&&z.kind==='station'){const q=at(near.p,near.s+(rand()-.5)*40);x=q.x+(rand()-.5)*24;y=q.y+(rand()-.5)*24;}
     const p=near?near.p:(activePaths[i%Math.max(1,activePaths.length)]||null);
-    npc.push({x,y,ox:x,oy:y,scale,age,gender,phase:rand()*6.28,speed:age==='child'?0.8+rand()*0.5:0.45+rand()*0.55,path:p,s:near?near.s:0,mode:rand()<0.22?'idle':'walk',idle:rand()*5,zone:z});
+    const mode=(age==='adult'||age==='elder')&&(z.kind==='park'||z.kind==='station')&&rand()<0.13?'sit':rand()<0.22?'idle':'walk';
+    npc.push({x,y,ox:x,oy:y,scale,age,gender,phase:rand()*6.28,speed:age==='child'?0.8+rand()*0.5:0.45+rand()*0.55,path:p,s:near?near.s:0,mode,idle:rand()*5,zone:z});
     dummy.position.set(x,0.98*scale,-y);dummy.scale.set(scale,scale,scale);dummy.rotation.y=rand()*6.28;dummy.updateMatrix();
     bodies.setMatrixAt(i,dummy.matrix);
     dummy.position.y=1.57*scale;dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);
@@ -55,7 +56,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     if(gender==='woman'){dummy.position.set(x,1.67*scale,-y);dummy.scale.set(scale,1.15*scale,scale);dummy.updateMatrix();hair.setMatrixAt(i,dummy.matrix);c.set([0x241b17,0x493326,0x171717][Math.floor(rand()*3)]);hair.setColorAt(i,c);}else{dummy.scale.set(0,0,0);dummy.updateMatrix();hair.setMatrixAt(i,dummy.matrix);}
     c.set(0x292b30);legsA.setColorAt(i,c);legsB.setColorAt(i,c);
   }
-  for(const m of [bodies,heads,legsA,legsB,hair]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
+  for(const m of [bodies,heads,legsA,legsB,armsA,armsB,hair]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
   // Animals: compact quadruped silhouettes, individually animated and placed near parks, lanes and markets.
   const animals=[];
   const animalGeo=new THREE.BoxGeometry(0.42,0.38,0.82), animalHead=new THREE.SphereGeometry(0.22,8,6), animalMat=new THREE.MeshLambertMaterial({color:0xffffff});
@@ -110,7 +111,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
       trainDummy.position.set(side*1.53,-0.12,-4.5+d*9);trainDummy.updateMatrix();trainDoors.setMatrixAt(doorIndex++,trainDummy.matrix);
     }
   }
-  for(const m of [trainBodies,trainWindows,trainSeats,trainDoors,trainGlow]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
+  for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
   // Station coordinates are snapped to the closest real rail segment.
   const stops=stations.map(st=>{let b=null;for(const p of rails){for(let s=0;s<p.len;s+=Math.max(5,p.len/150)){const q=at(p,s),d=(q.x-st.x)**2+(q.y-st.y)**2;if(!b||d<b.d)b={p,s,q,d};}}return b&&b.d<180**2?b:null;}).filter(Boolean);
   const platformPeople=npc.filter(n=>n.zone.kind==='station').slice(0,Math.min(36,npc.length));
@@ -128,15 +129,17 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
       else if(n.path&&n.path.len>0){n.s+=dt*n.speed*(n.age==='child'?1.1:1);const q=at(n.path,n.s);n.x=q.x+Math.sin(n.phase*.35)*2;n.y=q.y+Math.cos(n.phase*.35)*2;if(n.s>n.path.len-5){n.s=0;n.mode=rand()<.18?'idle':'walk';n.idle=2+rand()*5;}}
       else {n.x+=Math.cos(n.phase)*dt*n.speed;n.y+=Math.sin(n.phase)*dt*n.speed;}
       const yaw=n.path?Math.atan2(n.path.pts[1][0]-n.path.pts[0][0],n.path.pts[1][1]-n.path.pts[0][1]):0;
-      const walking=n.mode==='walk', bob=walking?Math.abs(Math.sin(n.phase))*0.06:Math.sin(t+n.phase)*0.012;
-      dummy.position.set(n.x,(n.worldY||0)+0.98*n.scale+bob,-n.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(n.scale,n.scale,n.scale);dummy.updateMatrix();bodies.setMatrixAt(i,dummy.matrix);
-      dummy.position.set(n.x,(n.worldY||0)+1.58*n.scale+bob,-n.y);dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);
-      if(n.gender==='woman'){dummy.position.set(n.x,(n.worldY||0)+1.67*n.scale+bob,-n.y);dummy.scale.set(n.scale,1.15*n.scale,n.scale);}else{dummy.scale.set(0,0,0);}dummy.updateMatrix();hair.setMatrixAt(i,dummy.matrix);dummy.scale.set(1,1,1);
+      const walking=n.mode==='walk', sitting=n.mode==='sit', bob=walking?Math.abs(Math.sin(n.phase))*0.06:Math.sin(t+n.phase)*0.012;
+      dummy.position.set(n.x,(n.worldY||0)+(sitting?0.82:0.98)*n.scale+bob,-n.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(n.scale,n.scale,n.scale);dummy.updateMatrix();bodies.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(n.x,(n.worldY||0)+(sitting?1.36:1.58)*n.scale+bob,-n.y);dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);
+      if(n.gender==='woman'){dummy.position.set(n.x,(n.worldY||0)+(sitting?1.44:1.67)*n.scale+bob,-n.y);dummy.scale.set(n.scale,1.15*n.scale,n.scale);}else{dummy.scale.set(0,0,0);}dummy.updateMatrix();hair.setMatrixAt(i,dummy.matrix);dummy.scale.set(1,1,1);
       const swing=walking?Math.sin(n.phase)*0.32:0;
-      dummy.position.set(n.x+Math.sin(swing)*.16,(n.worldY||0)+.42*n.scale,-n.y+Math.cos(swing)*.1);dummy.rotation.set(swing, yaw, 0);dummy.updateMatrix();legsA.setMatrixAt(i,dummy.matrix);
-      dummy.position.set(n.x-Math.sin(swing)*.16,(n.worldY||0)+.42*n.scale,-n.y-Math.cos(swing)*.1);dummy.rotation.set(-swing,yaw,0);dummy.updateMatrix();legsB.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(n.x+Math.sin(swing)*.16,(n.worldY||0)+(sitting?.34:.42)*n.scale,-n.y+(sitting?.22:Math.cos(swing)*.1));dummy.rotation.set(sitting?1.12:swing, yaw, 0);dummy.updateMatrix();legsA.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(n.x-Math.sin(swing)*.16,(n.worldY||0)+(sitting?.34:.42)*n.scale,-n.y+(sitting?.22:-Math.cos(swing)*.1));dummy.rotation.set(sitting?1.12:-swing,yaw,0);dummy.updateMatrix();legsB.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(n.x+.2*n.scale,(n.worldY||0)+.91*n.scale,-n.y);dummy.rotation.set(walking?swing*.45:0,yaw,0);dummy.updateMatrix();armsA.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(n.x-.2*n.scale,(n.worldY||0)+.91*n.scale,-n.y);dummy.rotation.set(walking?-swing*.45:0,yaw,0);dummy.updateMatrix();armsB.setMatrixAt(i,dummy.matrix);
     }
-    for(const m of [bodies,heads,legsA,legsB,hair])m.instanceMatrix.needsUpdate=true;
+    for(const m of [bodies,heads,legsA,legsB,armsA,armsB,hair])m.instanceMatrix.needsUpdate=true;
     for(let i=0;i<animalMesh.count;i++){
       const a=animals[i];a.phase+=dt*a.speed; if(Math.sin(a.phase*.13)>0.995){a.dx=rand()-.5;a.dy=rand()-.5;}
       a.x+=a.dx*dt*a.speed*2;a.y+=a.dy*dt*a.speed*2;
@@ -157,10 +160,10 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     }
     for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh])m.instanceMatrix.needsUpdate=true;
     const counts={car:0,auto:0,bus:0,truck:0};
-    vehicles.forEach(v=>counts[v.type]++);
+    vehicles.forEach(v=>{if(v)counts[v.type]++;});
     for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,riders])m.visible=true;
     for(const tr of trains){
-      const near=stops.map(s=>({s,d:Math.abs(s.s-tr.s)})).sort((a,b)=>a.d-b.d)[0];
+      const near=stops.filter(s=>s.p===tr.p).map(s=>({s,d:Math.abs(s.s-tr.s)})).sort((a,b)=>a.d-b.d)[0];
       if(tr.stopTimer>0)tr.stopTimer-=dt;
       else if(near&&near.d<20&&tr.stopAt!==near.s){tr.s=near.s;tr.stopAt=near.s;tr.stopTimer=18+rand()*8;}
       else {tr.s+=tr.speed*dt*tr.dir;if(tr.s>tr.p.len-30){tr.s=0;tr.stopAt=-1;}if(tr.s<0)tr.s=tr.p.len; if(tr.stopTimer<=0&&near&&near.d>90)tr.stopAt=-1;}
@@ -180,7 +183,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     // Boarding crowd: station pedestrians cluster at platforms during dwell, then disperse after departure.
     platformPeople.forEach((n,i)=>{const tr=trains[i%Math.max(1,trains.length)];if(!tr||!stops.length||n.riding)return;const st=stops[i%stops.length],q=at(st.p,st.s+((i%5)-2)*5);if(tr.stopTimer>0){n.x+=(q.x-n.x)*Math.min(1,dt*.45);n.y+=(q.y+14-n.y)*Math.min(1,dt*.45);n.boardTimer=(n.boardTimer||0)+dt;if(n.boardTimer>6){n.riding=true;n.rideTrain=tr;n.rideCoach=i%8;n.rideSide=(i%2?0.45:-0.45);n.rideTime=0;n.boardTimer=0;}} });
   }
-  function setQuality(q='high'){const cfg={low:{people:Math.min(npcCount,isTouch?55:85),animals:Math.min(animalN,8),vehicles:Math.min(vehicleN,18)},med:{people:Math.min(npcCount,isTouch?95:160),animals:Math.min(animalN,16),vehicles:Math.min(vehicleN,42)},high:{people:npcCount,animals:animalN,vehicles:vehicleN}}[q]||{people:npcCount,animals:animalN,vehicles:vehicleN};bodies.count=heads.count=legsA.count=legsB.count=hair.count=cfg.people;animalMesh.count=animalHeads.count=cfg.animals;carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=cfg.vehicles;}
+  function setQuality(q='high'){const cfg={low:{people:Math.min(npcCount,isTouch?55:85),animals:Math.min(animalN,8),vehicles:Math.min(vehicleN,18)},med:{people:Math.min(npcCount,isTouch?95:160),animals:Math.min(animalN,16),vehicles:Math.min(vehicleN,42)},high:{people:npcCount,animals:animalN,vehicles:vehicleN}}[q]||{people:npcCount,animals:animalN,vehicles:vehicleN};bodies.count=heads.count=legsA.count=legsB.count=armsA.count=armsB.count=hair.count=cfg.people;animalMesh.count=animalHeads.count=cfg.animals;carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=cfg.vehicles;}
   setQuality(isTouch?'med':'high');
   return {update,setQuality,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:trains.length,stops:stops.length})};
 }
