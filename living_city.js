@@ -55,9 +55,9 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     let x=z.x+(rand()-.5)*z.radius*2,y=z.y+(rand()-.5)*z.radius*2;
     if(near&&z.kind==='station'){const q=at(near.p,near.s+(rand()-.5)*40);x=q.x+(rand()-.5)*24;y=q.y+(rand()-.5)*24;}
     const p=near?near.p:(activePaths[i%Math.max(1,activePaths.length)]||null);
-    const mode=(age==='adult'||age==='elder')&&(z.kind==='park'||z.kind==='station')&&rand()<0.13?'sit':rand()<0.22?'idle':'walk';
+    const mode=(age==='adult'||age==='elder')&&(z.kind==='park'||z.kind==='station')&&rand()<0.13?'sit':(z.kind==='marketplace'||z.kind==='station')&&rand()<0.1?'talk':rand()<0.22?'idle':'walk';
     if(mode==='sit'){x=z.x+(rand()-.5)*14;y=z.y+(rand()-.5)*12;}
-    npc.push({x,y,ox:x,oy:y,scale,age,gender,phase:rand()*6.28,speed:age==='child'?0.8+rand()*0.5:0.45+rand()*0.55,path:p,s:near?near.s:0,mode,idle:mode==='sit'?12+rand()*25:rand()*5,zone:z});
+    npc.push({x,y,ox:x,oy:y,scale,age,gender,phase:rand()*6.28,speed:age==='child'?0.8+rand()*0.5:0.45+rand()*0.55,path:p,s:near?near.s:0,mode,idle:mode==='sit'?12+rand()*25:mode==='talk'?3+rand()*7:rand()*5,zone:z});
     dummy.position.set(x,0.98*scale,-y);dummy.scale.set(scale,scale,scale);dummy.rotation.y=rand()*6.28;dummy.updateMatrix();
     bodies.setMatrixAt(i,dummy.matrix);
     dummy.position.y=1.57*scale;dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);
@@ -107,7 +107,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
   const trainGlow=new THREE.InstancedMesh(new THREE.BoxGeometry(0.18,0.18,0.18),new THREE.MeshBasicMaterial({color:0xfff2c0}),coachCount), trainWheels=new THREE.InstancedMesh(new THREE.CylinderGeometry(.38,.38,.18,10).rotateZ(Math.PI/2),new THREE.MeshLambertMaterial({color:0x25282b}),coachCount*4);
   const trains=[];
   rails.forEach((p,li)=>{
-    for(const dir of [1,-1]) trains.push({p,dir,s:(p.len*(0.18+li*.17+(dir<0?.45:0)))%p.len,speed:15+li*1.5,phase:rand()*60,stopAt:-1,stopTimer:0,base:trains.length*9});
+    for(const dir of [1,-1]) trains.push({p,dir,s:(p.len*(0.18+li*.17+(dir < 0 ? 0.45 : 0)))%p.len,speed:15+li*1.5,phase:rand()*60,stopAt:-1,stopTimer:0,base:trains.length*9});
   });
   let activeTrainCount=trains.length;
   const trainDummy=new THREE.Object3D(); let winIndex=0,seatIndex=0,doorIndex=0;
@@ -139,20 +139,20 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
     for(let i=0;i<bodies.count;i++){
       const n=npc[i];n.phase+=dt*(n.mode==='walk'?n.speed*4:0.4);
       if(n.riding){const rt=n.rideTrain, q=at(rt.p,rt.s-n.rideCoach*20.2*rt.dir);n.x=q.x+(n.rideSide||0);n.y=q.y+1.0;n.worldY=3.35;n.rideTime+=dt;if(n.rideTime>34){n.riding=false;n.worldY=0;n.x=stations.length?stations[(Math.floor(rand()*stations.length))].x:q.x;n.y=stations.length?stations[(Math.floor(rand()*stations.length))].y:q.y;n.mode='idle';n.idle=5;}}
-      else if(n.mode==='sit'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
+      else if(n.mode==='sit'||n.mode==='talk'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
       else if(n.mode==='idle'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
-      else if(n.path&&n.path.len>0){n.s+=dt*n.speed*(n.age==='child'?1.1:1);const q=at(n.path,n.s);n.x=q.x+Math.sin(n.phase*.35)*2;n.y=q.y+Math.cos(n.phase*.35)*2;if(n.s>n.path.len-5){n.s=0;n.mode=rand()<.18?'idle':'walk';n.idle=2+rand()*5;}}
+      else if(n.path&&n.path.len>0){n.s+=dt*n.speed*(n.age==='child'?1.1:1);const q=at(n.path,n.s);n.yaw=Math.atan2(q.dx,q.dy);n.x=q.x+Math.sin(n.phase*.35)*2;n.y=q.y+Math.cos(n.phase*.35)*2;if(n.s>n.path.len-5){n.s=0;n.mode=rand()<.18?'idle':'walk';n.idle=2+rand()*5;}}
       else {n.x+=Math.cos(n.phase)*dt*n.speed;n.y+=Math.sin(n.phase)*dt*n.speed;}
-      const yaw=n.path?Math.atan2(n.path.pts[1][0]-n.path.pts[0][0],n.path.pts[1][1]-n.path.pts[0][1]):0;
+      const yaw=n.yaw??(n.path?Math.atan2(n.path.pts[1][0]-n.path.pts[0][0],n.path.pts[1][1]-n.path.pts[0][1]):0);
       const walking=n.mode==='walk', sitting=n.mode==='sit', bob=walking?Math.abs(Math.sin(n.phase))*0.06:Math.sin(t+n.phase)*0.012;
       dummy.position.set(n.x,(n.worldY||0)+(sitting?0.82:0.98)*n.scale+bob,-n.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(n.scale,n.scale,n.scale);dummy.updateMatrix();bodies.setMatrixAt(i,dummy.matrix);
       dummy.position.set(n.x,(n.worldY||0)+(sitting?1.36:1.58)*n.scale+bob,-n.y);dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);
       if(n.gender==='woman'){dummy.position.set(n.x,(n.worldY||0)+(sitting?1.44:1.67)*n.scale+bob,-n.y);dummy.scale.set(n.scale,1.15*n.scale,n.scale);}else{dummy.scale.set(0,0,0);}dummy.updateMatrix();hair.setMatrixAt(i,dummy.matrix);dummy.scale.set(1,1,1);
-      const swing=walking?Math.sin(n.phase)*0.32:0;
-      dummy.position.set(n.x+Math.sin(swing)*.16,(n.worldY||0)+(sitting?.34:.42)*n.scale,-n.y+(sitting?.22:Math.cos(swing)*.1));dummy.rotation.set(sitting?1.12:swing, yaw, 0);dummy.updateMatrix();legsA.setMatrixAt(i,dummy.matrix);
-      dummy.position.set(n.x-Math.sin(swing)*.16,(n.worldY||0)+(sitting?.34:.42)*n.scale,-n.y+(sitting?.22:-Math.cos(swing)*.1));dummy.rotation.set(sitting?1.12:-swing,yaw,0);dummy.updateMatrix();legsB.setMatrixAt(i,dummy.matrix);
-      dummy.position.set(n.x+.2*n.scale,(n.worldY||0)+.91*n.scale,-n.y);dummy.rotation.set(walking?swing*.45:0,yaw,0);dummy.updateMatrix();armsA.setMatrixAt(i,dummy.matrix);
-      dummy.position.set(n.x-.2*n.scale,(n.worldY||0)+.91*n.scale,-n.y);dummy.rotation.set(walking?-swing*.45:0,yaw,0);dummy.updateMatrix();armsB.setMatrixAt(i,dummy.matrix);
+      const swing=walking?Math.sin(n.phase)*0.32:0, gesture=n.mode==='talk'?Math.sin(t*3+n.phase)*0.55:walking?swing*.45:0;
+      dummy.position.set(n.x+Math.sin(swing)*.16,(n.worldY||0)+(sitting ? 0.34 : 0.42)*n.scale,-n.y+(sitting ? 0.22 : Math.cos(swing)*0.1));dummy.rotation.set(sitting?1.12:swing, yaw, 0);dummy.updateMatrix();legsA.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(n.x-Math.sin(swing)*.16,(n.worldY||0)+(sitting?.34:.42)*n.scale,-n.y+(sitting ? 0.22 : -Math.cos(swing)*0.1));dummy.rotation.set(sitting?1.12:-swing,yaw,0);dummy.updateMatrix();legsB.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(n.x+.2*n.scale,(n.worldY||0)+.91*n.scale,-n.y);dummy.rotation.set(gesture,yaw,0);dummy.updateMatrix();armsA.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(n.x-.2*n.scale,(n.worldY||0)+.91*n.scale,-n.y);dummy.rotation.set(-gesture,yaw,0);dummy.updateMatrix();armsB.setMatrixAt(i,dummy.matrix);
     }
     for(const m of [bodies,heads,legsA,legsB,armsA,armsB,hair])m.instanceMatrix.needsUpdate=true;
     for(let i=0;i<animalMesh.count;i++){
@@ -160,7 +160,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
       a.x+=a.dx*dt*a.speed*2;a.y+=a.dy*dt*a.speed*2;
       dummy.position.set(a.x,.28*a.scale+Math.abs(Math.sin(a.phase))*0.04,-a.y);dummy.rotation.set(0,Math.atan2(a.dx,a.dy),0);dummy.scale.set(a.scale,a.scale,a.scale);dummy.updateMatrix();animalMesh.setMatrixAt(i,dummy.matrix);
       dummy.position.set(a.x,.43*a.scale,-a.y-.39*a.scale);dummy.updateMatrix();animalHeads.setMatrixAt(i,dummy.matrix);
-      for(let leg=0;leg<4;leg++){dummy.position.set(a.x+(leg%2?.13:-.13)*a.scale,.05*a.scale+Math.abs(Math.sin(a.phase+leg))*0.035,-a.y+(leg<2?-.25:.25)*a.scale);dummy.scale.set(a.scale,a.scale,a.scale);dummy.rotation.set(0,Math.atan2(a.dx,a.dy),0);dummy.updateMatrix();animalLegs.setMatrixAt(i*4+leg,dummy.matrix);}
+      for(let leg=0;leg<4;leg++){dummy.position.set(a.x+(leg % 2 ? 0.13 : -0.13)*a.scale,.05*a.scale+Math.abs(Math.sin(a.phase+leg))*0.035,-a.y+(leg<2?-.25:.25)*a.scale);dummy.scale.set(a.scale,a.scale,a.scale);dummy.rotation.set(0,Math.atan2(a.dx,a.dy),0);dummy.updateMatrix();animalLegs.setMatrixAt(i*4+leg,dummy.matrix);}
       for(let ear=0;ear<2;ear++){dummy.position.set(a.x+(ear?.12:-.12)*a.scale,.62*a.scale,-a.y-.48*a.scale);dummy.scale.set(a.cat ? 0.9 : 0.55,a.cat ? 1.1 : 0.65,a.cat ? 0.9 : 0.55);dummy.updateMatrix();animalEars.setMatrixAt(i*2+ear,dummy.matrix);}
       dummy.position.set(a.x,.45*a.scale,-a.y+.43*a.scale);dummy.rotation.set(Math.PI*.38,Math.atan2(a.dx,a.dy),Math.sin(a.phase)*.2);dummy.scale.set(a.scale,a.scale,a.scale);dummy.updateMatrix();animalTails.setMatrixAt(i,dummy.matrix);
     }
