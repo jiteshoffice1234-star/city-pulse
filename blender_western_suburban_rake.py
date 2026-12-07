@@ -1,4 +1,4 @@
-# Blender 4.x generator for a detailed Mumbai-style 9-coach suburban EMU rake.
+# Blender 4.x generator for a detailed Mumbai-style 12-coach suburban EMU rake.
 # Run: blender -b --python blender_western_suburban_rake.py
 # Output: assets/living_city/western_suburban_rake.glb
 import bpy, math, os
@@ -64,9 +64,9 @@ def cyl(name,parent,loc,radius,depth,material,axis="Y"):
 
 root=empty("Western_Suburban_9_Coach_Rake")
 root["asset_note"]="Generic Mumbai suburban EMU visual model; not a surveyed or official rolling-stock replica."
-root["coach_count"]=9
-for ci in range(9):
-    coach=empty("Coach_%02d"%(ci+1),root,(0,(ci-4)*20.4,0))
+root["coach_count"]=12
+for ci in range(12):
+    coach=empty("Coach_%02d"%(ci+1),root,(0,(ci-5.5)*20.4,0))
     coach["coach_number"]=ci+1
     # Main floor, underframe and roof.
     cube("Floor",coach,(0,0,.78),(2.92,19.7,.22),DARK,.06)
@@ -124,7 +124,7 @@ for ci in range(9):
         cube("Coupler",coach,(0,end*10.02,.58),(.55,.42,.28),METAL,.04)
         cube("Gangway",coach,(0,end*10.0,1.85),(1.9,.18,2.45),DARK,.08)
     # Pantograph bases and insulators on selected coaches.
-    if ci in (2,6):
+    if ci in (3,8):
         cube("Pantograph_Base",coach,(0,0,3.78),(1.35,1.55,.16),DARK,.04)
         for x in [-.48,.48]:
             cyl("Pantograph_Insulator",coach,(x,0,4.0),.12,.34,INTERIOR,"Z")
