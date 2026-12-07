@@ -196,7 +196,7 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false, GLTFLoad
     for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows,roadWheels])m.instanceMatrix.needsUpdate=true;
     const counts={car:0,auto:0,bus:0,truck:0};
     vehicles.forEach(v=>{if(v)counts[v.type]++;});
-    for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,trainWheels,riders])m.visible=true;
+    if(!detailedTrainAvailable)for(const m of trainRenderMeshes)m.visible=true;
     for(let ti=0;ti<activeTrainCount;ti++){
       const tr=trains[ti];
       const near=stops.filter(s=>s.p===tr.p).map(s=>({s,d:Math.abs(s.s-tr.s)})).sort((a,b)=>a.d-b.d)[0];
