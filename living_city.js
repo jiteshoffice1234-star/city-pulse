@@ -2,7 +2,7 @@
 // Procedural, deterministic, lightweight and geographically anchored to existing map data.
 // These are illustrative NPCs/assets, not surveyed individuals or branded vehicle replicas.
 import { clone as cloneSkinned } from './SkeletonUtils.js';
-export function createLivingCity({ THREE, scene, DATA, isTouch = false, GLTFLoader = null }) {
+export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = false, GLTFLoader = null }) {
   const rand = (() => { let s = 90421; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
   const paths = (DATA.r || []).filter(r => r[0] <= 4).map(r => {
@@ -96,7 +96,8 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false, GLTFLoad
   for(let i=0;i<vehicleN;i++){
     const p=activePaths[Math.floor(rand()*Math.max(1,activePaths.length))];
     const type=rand()<0.1?'bus':rand()<0.18?'auto':rand()<0.12?'truck':'car';
-    vehicles.push({p,s:rand()*(p?.len||1),dir:rand()<.5?1:-1,speed:type==='bus'?5:type==='truck'?7:type==='auto'?8:10,type});
+    const routeStops=type==='bus'&&p?BUSSTOPS.map(([sx,sy])=>nearestPath(sx,sy,[p])).filter(q=>q&&q.d<85**2).map(q=>q.s).sort((a,b)=>a-b):[];
+    vehicles.push({p,s:rand()*(p?.len||1),dir:rand()<.5?1:-1,speed:type==='bus'?5:type==='truck'?7:type==='auto'?8:10,type,routeStops,stopTimer:0});
     c.set(vehicleColors[Math.floor(rand()*vehicleColors.length)]);carMesh.setColorAt(i,c);
   }
   for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows,roadWheels]){m.frustumCulled=false;m.renderOrder=7;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
@@ -220,7 +221,10 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false, GLTFLoad
     for(const m of [animalMesh,animalHeads,animalLegs,animalEars,animalTails])m.instanceMatrix.needsUpdate=true;
     const vis={car:0,auto:0,bus:0,truck:0};
     for(let i=0;i<carMesh.count;i++){
-      const v=vehicles[i]; if(!v||!v.p)continue;v.s=(v.s+v.speed*dt*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;
+      const v=vehicles[i]; if(!v||!v.p)continue;
+      if(v.type==='bus'&&v.stopTimer>0)v.stopTimer-=dt;
+      else if(v.type==='bus'&&v.routeStops.length){const ahead=v.dir>0?v.routeStops.find(x=>x>=v.s)??v.routeStops[0]:[...v.routeStops].reverse().find(x=>x<=v.s)??v.routeStops[v.routeStops.length-1],distance=v.dir>0?(ahead-v.s+v.p.len)%v.p.len:(v.s-ahead+v.p.len)%v.p.len;if(distance<13){v.s=ahead;v.stopTimer=6+rand()*8;}else{v.s=(v.s+v.speed*dt*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;}}
+      else{v.s=(v.s+v.speed*dt*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;}
       const q=at(v.p,v.s),yaw=Math.atan2(q.dx,-q.dy);
       if(v.assetActor){const a=v.assetActor;a.model.position.set(q.x,-a.minY*a.scale,-q.y);a.model.rotation.y=yaw;dummy.position.set(0,0,0);dummy.scale.set(0,0,0);dummy.updateMatrix();for(const mesh of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows])mesh.setMatrixAt(i,dummy.matrix);for(let wi=0;wi<6;wi++)roadWheels.setMatrixAt(i*6+wi,dummy.matrix);continue;}
       dummy.position.set(q.x,.2,-q.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();const vehicleM=dummy.matrix.clone();
