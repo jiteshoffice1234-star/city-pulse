@@ -28,6 +28,32 @@ brief is NOT claimed as met, because key metrics are unmeasured.
 | Count coverage | 97.9% | source-coverage (same OSM/Overture pipeline) |
 | Positional accuracy vs independent imagery | - | unmeasured |
 
+## Cross-source overlap check (added 2026-12-07, branch build)
+
+`node tools/compare_geo.mjs city.json` indexes every footprint on a 64 m grid,
+finds pairs whose outlines actually overlap, and measures the overlap by
+scanline sampling (2 m, refined to 0.5 m for near-identical pairs). Buildings
+here were merged from OpenStreetMap and (via Overture) Google Open Buildings
+and Microsoft ML Buildings, so a near-identical pair is most likely the same
+real building ingested from two sources, and a heavily-overlapping but offset
+pair is cross-source misalignment. The tool reports candidates; it does not
+decide which copy is right.
+
+| Metric | Value (7 Dec 2026) | Class |
+| --- | --- | --- |
+| Buildings indexed | 31,215 | source-coverage |
+| Pairs with >=20% overlap of the smaller footprint | 100 | source-coverage |
+| Near-duplicates (>=85% overlap) | 11 | source-coverage |
+| Heavy overlap (50-85%) | 3 | source-coverage |
+| Partial overlap (20-50%) | 86 | source-coverage |
+| Centroid offset of dup/heavy pairs | p50 9.8 m, p90 44.3 m, max 48.5 m | source-coverage |
+| Footprint area double-counted by near-duplicates | ~5,605 m2 | source-coverage |
+
+Honest note: these are same-pipeline consistency numbers, not independent
+validation. 11 duplicate candidates out of 31,215 buildings (0.04%) is small;
+the 86 partial-overlap pairs are mostly adjacent structures sharing a wall and
+need case-by-case review before any removal. Runs in CI on every data push.
+
 ## Building heights
 
 | Metric | Value | Class |

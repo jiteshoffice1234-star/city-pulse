@@ -1,10 +1,23 @@
-name: Living City syntax check
+name: City Pulse checks
 
 on:
+  push:
+    paths:
+      - "main.js"
+      - "city.js"
+      - "living_city.js"
+      - "tools/validate_city_data.mjs"
+      - "tools/compare_geo.mjs"
+      - "city.json"
+      - ".github/workflows/living-city-check.yml"
   pull_request:
     paths:
       - "main.js"
+      - "city.js"
       - "living_city.js"
+      - "tools/validate_city_data.mjs"
+      - "tools/compare_geo.mjs"
+      - "city.json"
       - ".github/workflows/living-city-check.yml"
   workflow_dispatch:
 
@@ -12,7 +25,7 @@ permissions:
   contents: read
 
 jobs:
-  syntax:
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,4 +35,12 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --input-type=module --check < main.js
+          node --input-type=module --check < city.js
           node --input-type=module --check < living_city.js
+          node --input-type=module --check < geo.js
+          node --input-type=module --check < globe.js
+          node --input-type=module --check < tools/compare_geo.mjs
+      - name: Validate map data integrity
+        run: node tools/validate_city_data.mjs
+      - name: Cross-source overlap comparison
+        run: node tools/compare_geo.mjs city.json
