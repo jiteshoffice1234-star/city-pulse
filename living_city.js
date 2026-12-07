@@ -70,8 +70,8 @@ export function createLivingCity({ THREE, scene, DATA, isTouch = false }) {
   animalMesh.frustumCulled=animalHeads.frustumCulled=false;animalMesh.renderOrder=8;animalHeads.renderOrder=8;scene.add(animalMesh,animalHeads);
   // Road traffic: cars, autos, vans and buses are separate proportions, not one repeated cube.
   const vehicleN=isTouch?38:82, vehicles=[];
-  const carG=new THREE.BoxGeometry(1.9,1.15,4.25), carCabG=new THREE.BoxGeometry(1.55,0.78,2.25).translate(0,0.72,-0.12);
-  const autoG=new THREE.BoxGeometry(1.55,1.55,2.65), busG=new THREE.BoxGeometry(2.55,3.05,10.5).translate(0,1.6,0), truckG=new THREE.BoxGeometry(2.5,2.2,7.2);
+  const carG=new THREE.BoxGeometry(1.9,1.15,4.25).translate(0,0.55,0), carCabG=new THREE.BoxGeometry(1.55,0.78,2.25).translate(0,0.72,-0.12);
+  const autoG=new THREE.BoxGeometry(1.55,1.55,2.65).translate(0,0.78,0), busG=new THREE.BoxGeometry(2.55,3.05,10.5).translate(0,1.6,0), truckG=new THREE.BoxGeometry(2.5,2.2,7.2).translate(0,1.1,0);
   const carMesh=new THREE.InstancedMesh(carG,new THREE.MeshLambertMaterial({color:0xffffff}),vehicleN);
   const cabMesh=new THREE.InstancedMesh(carCabG,new THREE.MeshLambertMaterial({color:0x18232d}),vehicleN);
   const autoMesh=new THREE.InstancedMesh(autoG,new THREE.MeshLambertMaterial({color:0xe8b928}),vehicleN);
