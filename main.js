@@ -25,12 +25,15 @@ const QUAL = {
   med: { pr: Math.min(devicePixelRatio, 1.5), cull: 7500, cars: 650, lights: 9000, trees: 9000, shadows: true, label: 'Medium' },
   high: { pr: Math.min(devicePixelRatio, 2), cull: 1e9, cars: 1100, lights: 16000, trees: 16000, shadows: true, label: 'High' },
 };
-let quality = hash.get('q') || (isTouch ? 'med' : 'high');
+let quality = hash.get('q') || (isTouch ? ((navigator.deviceMemory || 8) <= 2 ? 'low' : 'med') : 'high');
 
 // ---------- renderer / scene ----------
 const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, powerPreference: 'high-performance' });
 renderer.setPixelRatio(QUAL[quality].pr);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+// Mobile GPUs drop WebGL contexts under memory pressure; recover with one clean reload instead of a frozen black canvas.
+let ctxReloaded = false;
+renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (!ctxReloaded) { ctxReloaded = true; toast('Graphics reset. Reloading the city…'); setTimeout(() => location.reload(), 1200); } });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.22;
 
 // ---------- post pass: night bloom + GTA-style colour grade (medium/high quality only) ----------
@@ -215,7 +218,7 @@ async function load() {
   realChk.onchange = () => { applyReal(); applyDetail(); }; applyReal();
   // Detail look: opt-in, stylized. Facade tiles and roof kit were modelled and rendered in Blender (see /blender), not measured.
   const detChk = $('#detail');
-  const BUILD = '4.9'; let dStat = 'off';
+  const BUILD = ((document.querySelector('script[type="module"][src*="main.js"]') || {}).src || '').match(/v=([0-9.]+)/) ? RegExp.$1 : '4.9'; let dStat = 'off';
   const showBuild = () => { const e = document.getElementById('build'); if (e) e.textContent = 'Build ' + BUILD + ' \u00b7 Detail ' + dStat; const s = document.getElementById('detailstat'); if (s) s.textContent = 'Build ' + BUILD + '. Detail status: ' + dStat + '.'; };
   showBuild();
   let kitMeshes = null, kitLoading = false;
