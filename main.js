@@ -1218,7 +1218,8 @@ function loop() {
   if (frame % 2 === 0) updateLabels();
   updateScaleHud();
   if (ttBody && livingCity && frame % 30 === 0) {
-    if (realChk.checked) ttBody.textContent = 'Hidden while Real data only is on.';
+    const realChkEl = document.getElementById('realonly');
+    if (realChkEl && realChkEl.checked) ttBody.textContent = 'Hidden while Real data only is on.';
     else {
       const rows = livingCity.timetable();
       ttBody.innerHTML = rows.map((r) => '<b>' + r.name + '</b>' + (r.arrivals.length ? '<br>' + r.arrivals.map((a) => a.boarding ? 'boarding &middot; to ' + a.dest : fmt((env.st.t + a.eta * 0.12) % 24) + ' &middot; to ' + a.dest).join('<br>') : '<br>no train scheduled')).join('<br><br>');
