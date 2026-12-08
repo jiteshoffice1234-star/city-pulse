@@ -39,9 +39,10 @@ Bundled model binaries in `assets/living_city/` (all CC0 1.0 public domain, no a
 
 - Animated humans `human_regular_m.glb`, `human_regular_f.glb`, `human_teen_m.glb`, `human_teen_f.glb`: from the Quaternius "Ultimate Animated Character Pack" (Casual/Casual2 characters, walk/idle/sit animations), https://quaternius.com, CC0 1.0, https://quaternius.com/licenses.html. Converted glTF to GLB (embedded buffer, no other changes).
 - Animated dog `dog.glb`: ShibaInu from the Quaternius "Ultimate Animated Animal Pack", CC0 1.0. Converted glTF to GLB.
+- Animated cat `cat.glb`: "Cat" by Quaternius (Low Poly Animals, animated), CC0 1.0, sourced via Poly Pizza (https://poly.pizza/m/qKICY6xla2). Downloaded as-is (GLB).
 - Vehicles `car_01.glb` (1990s Compact Hatchback), `car_02.glb` (Beige Sedan Car), `car_03.glb` (Yellow Taxi Cab), `auto.glb` (Auto Rickshaw), `bus.glb` (Red City Bus), `truck.glb` (White Box Truck): from Mint's free 3D model library, https://mint.gg/free-3d-models, CC0 1.0 (catalog: https://github.com/mintdotgg/free-3d-models). Downloaded as-is.
 
-`western_suburban_rake.glb` and `cat.glb` remain unbundled on purpose: no properly licensed model matched them, so their procedural fallbacks render instead.
+`western_suburban_rake.glb` remains unbundled on purpose: no properly licensed model has matched it yet, so its procedural fallback renders instead.
 - Street furniture `street_light.glb` (Double Arm Street Lamp), `park_bench.glb` (Wooden Park Bench), `market_stall.glb` (Wooden Market Stall): from Mint's free 3D model library, https://mint.gg/free-3d-models, CC0 1.0 (catalog: https://github.com/mintdotgg/free-3d-models). Downloaded as-is.
 - Traffic light model (`traffic_light.glb`): "Three Lamp Traffic Light" from mint.gg, CC0. https://mint.gg/free-3d-models/three-lamp-traffic-light
 - Palm tree model (`palm_tree.glb`): "Low Poly Palm Tree" from mint.gg, CC0. https://mint.gg/free-3d-models/low-poly-palm-tree
