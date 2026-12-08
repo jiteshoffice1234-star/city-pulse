@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>diag</title></head>
+<body><pre id="diagout">DIAG RUNNING</pre>
+<script type="module">
+const out=document.getElementById('diagout');
+const files=['archetypes.js','geo.js','env.js','globe.js','three.core.js','three.module.js','GLTFLoader.js','OrbitControls.js','BufferGeometryUtils.js','SkeletonUtils.js','city.js','living_city.js','main.js'];
+const q=v=>'?v=4.21';
+for(const f of files){
+  try{ await import('./'+f+q(f));
+    out.textContent+='\nOK   '+f;
+  }catch(e){ out.textContent+='\nFAIL '+f+' :: '+(e && e.message ? e.message : String(e)); }
+}
+out.textContent+='\nDIAG DONE';
+</script></body></html>
