@@ -269,3 +269,7 @@ vehicles are illustrative.
 ## Street furniture (Phase 3)
 
 Street lamps, park benches and market stalls are CC0 models instanced at deterministic placements derived from real road and POI geometry: lamps every 55 m along class 0-1 roads, offset 5.4 m from the centreline on alternating sides, skipped within 15 m of a mapped junction or 25 m of another lamp (max 8 per road); up to 3 benches per mapped park zone and 1-2 stalls per marketplace zone. Placement is decorative approximation from mapped geometry, not a survey of where real furniture stands. Counts are capped per quality tier (lamps 50/100/170, benches 12/22/32, stalls 4/8/12 for low/med/high). Lamp glow at night is an emissive approximation (warm spheres at the arm tips plus a faint additive ground pool), not real light sources. Like the rest of the living-city layer, furniture sits at plain ground level; terrain draping is a later-phase item.
+
+### Train coach interiors (Dec 8, 2026)
+
+Coach interiors (floor, ceiling, handrail poles, ceiling light strip) are a procedural stylized approximation placed from the same coach transforms, not measured from real EMU carriages. Visible through the window band and when the camera enters a coach in Fly mode; hidden together with the procedural rake whenever the (still unbundled) detailed GLB rake loads.
