@@ -1167,6 +1167,9 @@ function updateCamera(dt) {
 document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
 const tagBtn = $('#tagbtn');
 tagBtn.onclick = () => { tagMode = !tagMode; tagBtn.classList.toggle('on', tagMode); toast(tagMode ? 'Tag mode on. Tap the map to drop a pin.' : 'Tag mode off'); };
+const helpEl = $('#help');
+$('#helpbtn').onclick = () => { helpEl.hidden = !helpEl.hidden; };
+helpEl.addEventListener('click', (e) => { if (e.target === helpEl) helpEl.hidden = true; });
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 3200); }
 let meMarker = null;
 $('#locbtn').onclick = () => {
