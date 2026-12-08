@@ -1,13 +1,24 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>diag</title></head>
 <body><pre id="diagout">DIAG RUNNING</pre>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/gh/jiteshoffice1234-star/city-pulse@9c136933808e40d92f4ce1b0ebbfbdad1d569aaf/three.module.js"}}</script>
 <script type="module">
 const out=document.getElementById('diagout');
-const B='https://cdn.jsdelivr.net/gh/jiteshoffice1234-star/city-pulse@9c136933808e40d92f4ce1b0ebbfbdad1d569aaf/';
-const files=['three.core.js','three.module.js','city.js','living_city.js','main.js'];
-for(const f of files){
-  try{ await import(B+f); out.textContent+='\nOK   jsdelivr '+f; }
-  catch(e){ out.textContent+='\nFAIL jsdelivr '+f+' :: '+(e&&e.message?e.message:String(e)); }
+const JD='https://cdn.jsdelivr.net/gh/jiteshoffice1234-star/city-pulse@9c136933808e40d92f4ce1b0ebbfbdad1d569aaf/';
+const GH='https://raw.githack.com/jiteshoffice1234-star/city-pulse/e699373463116f9ff6f00dd459a87a84e6d6ffd7/';
+const files=['living_city.js','main.js','city.js'];
+for(const [tag,B] of [['jd',JD],['gh',GH]]){
+ for(const f of files){
+  try{
+    const r=await fetch(B+f); const t=await r.text();
+    let h=0; for(let i=0;i<t.length;i++){h=((h*31)+t.charCodeAt(i))>>>0;}
+    let na=''; for(let i=0;i<t.length;i++){const c=t.charCodeAt(i); if(c>126){na=' firstNonAscii@'+i+' code '+c+' "'+t.slice(Math.max(0,i-10),i+10)+'"'; break;}}
+    out.textContent+='\n'+tag+' '+f+' len='+t.length+' hash='+h+na;
+    const stripped=t.replace(/^import[^\n]*\n/gm,'').replace(/^export \{[^}\n]*\};?\n?/gm,'').replace(/^export default /gm,'');
+    try{ new Function(stripped); out.textContent+='\n'+tag+' '+f+' FN OK'; }
+    catch(e){ out.textContent+='\n'+tag+' '+f+' FN '+e.message+' @ '+String(e.stack||'').split('\n').slice(0,2).join(' | '); }
+    try{ const u=URL.createObjectURL(new Blob([stripped],{type:'text/javascript'})); await import(u); out.textContent+='\n'+tag+' '+f+' BLOB OK'; }
+    catch(e){ out.textContent+='\n'+tag+' '+f+' BLOB '+(e&&e.message?e.message:String(e)); }
+  }catch(e){ out.textContent+='\n'+tag+' '+f+' FETCHFAIL '+(e&&e.message?e.message:String(e)); }
+ }
 }
 out.textContent+='\nDIAG DONE';
 </script></body></html>
