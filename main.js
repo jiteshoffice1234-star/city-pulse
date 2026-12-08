@@ -1,17 +1,17 @@
-import * as THREE from './three.module.js';
+import * as THREE from './three.module.js?v=4.21';
 import { createLivingCity } from './living_city.js?v=4.21';
-import { GLTFLoader } from './GLTFLoader.js';
-import { OrbitControls } from './OrbitControls.js';
+import { GLTFLoader } from './GLTFLoader.js?v=4.21';
+import { OrbitControls } from './OrbitControls.js?v=4.21';
 import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.21';
 import { createEnv, WEATHER } from './env.js?v=4.21';
 import { openGlobe, globeOpen } from './globe.js?v=4.21';
 import { setOrigin as geoSetOrigin, scale as geoScale, toLatLon as geoToLatLon, toXY as geoToXY } from './geo.js?v=4.21';
 import { classifyBuilding, ARCH_LABEL } from './archetypes.js?v=4.21';
-import { EffectComposer } from './post/postprocessing/EffectComposer.js';
-import { RenderPass } from './post/postprocessing/RenderPass.js';
-import { ShaderPass } from './post/postprocessing/ShaderPass.js';
-import { UnrealBloomPass } from './post/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from './post/postprocessing/OutputPass.js';
+import { EffectComposer } from './post/postprocessing/EffectComposer.js?v=4.21';
+import { RenderPass } from './post/postprocessing/RenderPass.js?v=4.21';
+import { ShaderPass } from './post/postprocessing/ShaderPass.js?v=4.21';
+import { UnrealBloomPass } from './post/postprocessing/UnrealBloomPass.js?v=4.21';
+import { OutputPass } from './post/postprocessing/OutputPass.js?v=4.21';
 
 const $ = (s) => document.querySelector(s);
 const errors = [];

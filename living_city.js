@@ -1,7 +1,7 @@
 // Living City simulation layer for City Pulse.
 // Procedural, deterministic, lightweight and geographically anchored to existing map data.
 // These are illustrative NPCs/assets, not surveyed individuals or branded vehicle replicas.
-import { clone as cloneSkinned } from './SkeletonUtils.js';
+import { clone as cloneSkinned } from './SkeletonUtils.js?v=4.21';
 export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = false, GLTFLoader = null }) {
   const rand = (() => { let s = 90421; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const clamp = (v,a,b) => Math.max(a,Math.min(b,v));

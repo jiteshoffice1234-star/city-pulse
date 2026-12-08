@@ -1,4 +1,4 @@
-import * as THREE from './three.module.js';
+import * as THREE from './three.module.js?v=4.21';
 import { origin as geoOrigin, scale as geoScale } from './geo.js?v=4.21';
 
 export const CH = 500; // chunk size in metres
