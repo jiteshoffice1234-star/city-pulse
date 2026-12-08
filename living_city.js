@@ -154,7 +154,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   const umbStick=new THREE.InstancedMesh(new THREE.CylinderGeometry(.016,.016,.42,5),new THREE.MeshLambertMaterial({color:0x2a2a2e}),npcCount);
   const umbCols=[0xe03a3a,0x1e4fd6,0x12a05a,0xf2c018,0xf5f5f5,0x1a1a1e,0xe07a1e,0x8e3ab5];
   for(let i=0;i<npcCount;i++){c.set(umbCols[Math.floor(rand()*umbCols.length)]);umbCanopy.setColorAt(i,c);}
-  let qualityPeople=npcCount,qualityCrows=0,qualityPigeons=0,prevShown=-1,umbOpenCount=0;
+  let qualityPeople=npcCount,qualityCrows=0,qualityPigeons=0,prevShown=-1,umbOpenCount=0,umbrellaOpenNow=false;
   // Animals: compact quadruped silhouettes, individually animated and placed near parks, lanes and markets.
   const animals=[];
   const animalGeo=new THREE.BoxGeometry(0.42,0.38,0.82), animalHead=new THREE.SphereGeometry(0.22,8,6), animalLegGeo=new THREE.BoxGeometry(0.13,0.3,0.15), animalEarGeo=new THREE.ConeGeometry(0.085,0.2,5), animalTailGeo=new THREE.CylinderGeometry(0.035,0.055,0.46,6), animalMat=new THREE.MeshLambertMaterial({color:0xffffff});
@@ -537,14 +537,14 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   }
   function placeUmbrella(i,n,yaw,bob){ // Phase 3 weather: one umbrella per ~46% of pedestrians when rain is on
     const holder=((i*2654435761)>>>0)%1000<460;
-    if(umbrellaOpen&&holder){dummy.position.set(n.x,(n.worldY||0)+1.86*n.scale+bob,-n.y);dummy.rotation.set(0,yaw,0.1+((i%5)-2)*.05);dummy.scale.set(1.15*n.scale,1.15*n.scale,1.15*n.scale);dummy.updateMatrix();umbCanopy.setMatrixAt(i,dummy.matrix);dummy.position.set(n.x,(n.worldY||0)+1.62*n.scale+bob,-n.y);dummy.rotation.set(0,0,0);dummy.scale.set(1,1.15*n.scale,1);dummy.updateMatrix();umbStick.setMatrixAt(i,dummy.matrix);umbOpenCount++;}
+    if(umbrellaOpenNow&&holder){dummy.position.set(n.x,(n.worldY||0)+1.86*n.scale+bob,-n.y);dummy.rotation.set(0,yaw,0.1+((i%5)-2)*.05);dummy.scale.set(1.15*n.scale,1.15*n.scale,1.15*n.scale);dummy.updateMatrix();umbCanopy.setMatrixAt(i,dummy.matrix);dummy.position.set(n.x,(n.worldY||0)+1.62*n.scale+bob,-n.y);dummy.rotation.set(0,0,0);dummy.scale.set(1,1.15*n.scale,1);dummy.updateMatrix();umbStick.setMatrixAt(i,dummy.matrix);umbOpenCount++;}
     else{umbCanopy.setMatrixAt(i,ZERO);umbStick.setMatrixAt(i,ZERO);}
   }
   // Walk animation / traffic / train schedule.
   function update(dt, simTime, dayTime=12, cam=null, rainWet=0) {
     const CULL=2600;
     const tSig=simTime||0; if(junctions.length&&Math.floor(tSig)!==lastSigSec){lastSigSec=Math.floor(tSig);refreshSignals(tSig);} // Phase 1.6: actors past this map distance from the camera skip their per-frame pose work and render as nothing
-    const umbrellaOpen=rainWet>0.22, shelterMul=1-Math.min(.62,rainWet*.62), birdOut=1-Math.min(1,rainWet*1.9);
+    umbrellaOpenNow=rainWet>0.22;const shelterMul=1-Math.min(.62,rainWet*.62), birdOut=1-Math.min(1,rainWet*1.9);
     const shown=Math.max(6,Math.round(qualityPeople*shelterMul));
     if(shown!==prevShown){bodies.count=heads.count=legsA.count=legsB.count=armsA.count=armsB.count=hair.count=shown;eyes.count=pupils.count=shown*2;prevShown=shown;}
     crowMesh.count=Math.round(Math.min(qualityCrows,crows.length)*birdOut);pigeonMesh.count=Math.round(Math.min(qualityPigeons,pigeons.length)*birdOut);
