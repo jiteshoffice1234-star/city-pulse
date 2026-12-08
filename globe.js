@@ -1,6 +1,6 @@
 // Whole-planet view: free imagery only (EOxCloudless Sentinel-2 2016, CC BY 4.0), stitched in the browser.
-import * as THREE from './three.module.js?v=4.21';
-import { origin as geoOrigin } from './geo.js?v=4.21';
+import * as THREE from './three.module.js?v=4.22';
+import { origin as geoOrigin } from './geo.js?v=4.22';
 
 // Bhayander's coordinates come from geo.js (set from city.json's origin). The
 // constant below is only a defensive fallback for a globe opened before data

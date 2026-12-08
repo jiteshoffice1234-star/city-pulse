@@ -1,7 +1,46 @@
 // Living City simulation layer for City Pulse.
 // Procedural, deterministic, lightweight and geographically anchored to existing map data.
 // These are illustrative NPCs/assets, not surveyed individuals or branded vehicle replicas.
-import { clone as cloneSkinned } from './SkeletonUtils.js?v=4.21';
+import { clone as cloneSkinned } from './SkeletonUtils.js?v=4.22';
+
+// Phase 3 street furniture placements: deterministic, derived from real road/zone geometry.
+export function furniturePlacements(paths, junctions, parkZones, marketZones, at) {
+  let s = 1337; const rand = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const lights = [], benches = [], stalls = [];
+  for (const p of paths) {
+    if (p.kind > 1) continue;
+    let placed = 0;
+    for (let d = 20; d < p.len - 20 && placed < 8 && lights.length < 170; d += 55) {
+      const q = at(p, d);
+      const side = (lights.length % 2) ? 1 : -1;
+      const lx = q.x - q.dy * side * 5.4, ly = q.y + q.dx * side * 5.4;
+      let nearJ = false;
+      for (const j of junctions) { if ((j.x - lx) ** 2 + (j.y - ly) ** 2 < 225) { nearJ = true; break; } }
+      if (nearJ) continue;
+      let tooClose = false;
+      for (const L of lights) { if ((L.x - lx) ** 2 + (L.y - ly) ** 2 < 625) { tooClose = true; break; } }
+      if (tooClose) continue;
+      lights.push({ x: lx, y: ly, yaw: Math.atan2(-q.dx, q.dy) });
+      placed++;
+    }
+  }
+  for (const z of parkZones) {
+    const n = Math.min(3, Math.max(1, Math.round((z.radius || 40) / 22)));
+    for (let k = 0; k < n && benches.length < 32; k++) {
+      const a = rand() * 6.283, rr = (0.25 + rand() * 0.3) * (z.radius || 40);
+      benches.push({ x: z.x + Math.cos(a) * rr, y: z.y + Math.sin(a) * rr, yaw: rand() * 6.283 });
+    }
+  }
+  for (const z of marketZones) {
+    const n = rand() < 0.5 ? 1 : 2;
+    for (let k = 0; k < n && stalls.length < 12; k++) {
+      const a = rand() * 6.283, rr = (0.2 + rand() * 0.35) * (z.radius || 48);
+      stalls.push({ x: z.x + Math.cos(a) * rr, y: z.y + Math.sin(a) * rr, yaw: rand() * 6.283 });
+    }
+  }
+  return { lights, benches, stalls };
+}
+
 export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = false, GLTFLoader = null }) {
   const rand = (() => { let s = 90421; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
@@ -232,6 +271,61 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   }
   for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,trainWheels]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
   // Station coordinates are snapped to the closest real rail segment.
+  // Phase 3 street furniture (CC0 Mint models): deterministic placements, instanced once the GLBs load.
+  const furnPlacements = furniturePlacements(paths, junctions, parkZones, marketZones, at);
+  const furnMax = { lights: furnPlacements.lights.length, benches: furnPlacements.benches.length, stalls: furnPlacements.stalls.length };
+  const furnMeshes = {};
+  const furnGlowMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.32, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffc87a, transparent: true, opacity: 0, depthWrite: false }), Math.max(1, furnMax.lights * 2));
+  const furnPoolMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(5.5, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7a5c2e, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), Math.max(1, furnMax.lights));
+  furnGlowMesh.frustumCulled = furnPoolMesh.frustumCulled = false;
+  furnGlowMesh.count = 0; furnPoolMesh.count = 0;
+  const furnDummy = new THREE.Object3D();
+  let furnLightBox = new THREE.Box3();
+  let furnQualityTier = isTouch ? 'med' : 'high';
+  function fillFurniture(mesh, items, scale, box) {
+    if (!mesh || !box) return;
+    items.forEach((it, i) => {
+      furnDummy.position.set(it.x, -box.min.y * scale, -it.y);
+      furnDummy.rotation.set(0, it.yaw, 0);
+      furnDummy.scale.setScalar(scale);
+      furnDummy.updateMatrix();
+      mesh.setMatrixAt(i, furnDummy.matrix);
+    });
+    mesh.count = items.length; mesh.instanceMatrix.needsUpdate = true;
+  }
+  function fillLampGlow() {
+    const mesh = furnMeshes.lights; if (!mesh) return;
+    const scale = 4.2, ox = 0.45 * scale, oy = -furnLightBox.min.y * scale + 0.78 * scale;
+    furnPlacements.lights.forEach((it, i) => {
+      for (const sx of [-1, 1]) {
+        furnDummy.position.set(it.x + Math.cos(it.yaw) * ox * sx, oy, -it.y - Math.sin(it.yaw) * ox * sx);
+        furnDummy.rotation.set(0, 0, 0); furnDummy.scale.setScalar(1);
+        furnDummy.updateMatrix();
+        furnGlowMesh.setMatrixAt(i * 2 + (sx > 0 ? 1 : 0), furnDummy.matrix);
+      }
+    });
+    furnGlowMesh.count = Math.min(mesh.count * 2, furnGlowMesh.instanceMatrix.count); furnGlowMesh.instanceMatrix.needsUpdate = true;
+  }
+  function fillLampPools() {
+    const mesh = furnMeshes.lights; if (!mesh) return;
+    furnPlacements.lights.forEach((it, i) => {
+      furnDummy.position.set(it.x, 0.06, -it.y);
+      furnDummy.rotation.set(0, 0, 0); furnDummy.scale.setScalar(1);
+      furnDummy.updateMatrix();
+      furnPoolMesh.setMatrixAt(i, furnDummy.matrix);
+    });
+    furnPoolMesh.count = Math.min(mesh.count, furnPoolMesh.instanceMatrix.count); furnPoolMesh.instanceMatrix.needsUpdate = true;
+  }
+  function furnitureQuality(q) {
+    furnQualityTier = q || furnQualityTier;
+    const cfg = { low: { lights: 50, benches: 12, stalls: 4 }, med: { lights: 100, benches: 22, stalls: 8 }, high: { lights: 170, benches: 32, stalls: 12 } }[furnQualityTier] || { lights: furnMax.lights, benches: furnMax.benches, stalls: furnMax.stalls };
+    for (const key of ['lights', 'benches', 'stalls']) { const mesh = furnMeshes[key]; if (mesh) mesh.count = Math.min(furnMax[key], cfg[key]); }
+    const lc = furnMeshes.lights ? furnMeshes.lights.count : 0;
+    furnGlowMesh.count = Math.min(lc * 2, furnGlowMesh.instanceMatrix.count);
+    furnPoolMesh.count = Math.min(lc, furnPoolMesh.instanceMatrix.count);
+    furnGlowMesh.instanceMatrix.needsUpdate = furnPoolMesh.instanceMatrix.needsUpdate = true;
+  }
+
   const stops=stations.flatMap(st=>rails.map(p=>{let b=null;for(let s=0;s<p.len;s+=Math.max(5,p.len/180)){const q=at(p,s),d=(q.x-st.x)**2+(q.y-st.y)**2;if(!b||d<b.d)b={p,s,q,d};}return b&&b.d<250**2?b:null;})).filter(Boolean);
 
   // Phase 2: simulated timetable. Next arrivals per station, estimated from each active train's live position, speed and remaining dwell. Simulated: not a real-world schedule.
@@ -286,6 +380,34 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       }
       detailedTrainAvailable=true;trainRenderMeshes.forEach(m=>m.visible=false);
     });
+    // Phase 3: street furniture GLBs (optional, CC0) -> instanced meshes at the precomputed placements.
+    Promise.all([
+      loadOptionalGLB('./assets/living_city/street_light.glb'),
+      loadOptionalGLB('./assets/living_city/park_bench.glb'),
+      loadOptionalGLB('./assets/living_city/market_stall.glb')
+    ]).then(([lightG, benchG, stallG]) => {
+      const parts = [['lights', lightG, 4.2], ['benches', benchG, 0.95], ['stalls', stallG, 1.27]];
+      for (const [key, gltf, scale] of parts) {
+        if (!gltf) continue;
+        let geo = null, mat = null;
+        gltf.scene.traverse(o => { if (o.isMesh && !geo) { geo = o.geometry; mat = o.material; } });
+        if (!geo) continue;
+        const mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, furnMax[key]));
+        mesh.castShadow = true; mesh.receiveShadow = true; mesh.visible = layerVisible;
+        scene.add(mesh);
+        furnMeshes[key] = mesh;
+        const box = new THREE.Box3().setFromObject(gltf.scene);
+        if (key === 'lights') furnLightBox.copy(box);
+        fillFurniture(mesh, furnPlacements[key], scale, box);
+      }
+      if (furnMeshes.lights) {
+        furnGlowMesh.visible = layerVisible; furnPoolMesh.visible = layerVisible;
+        scene.add(furnGlowMesh, furnPoolMesh);
+        fillLampGlow(); fillLampPools();
+      }
+      furnitureQuality(furnQualityTier);
+    });
+
     const humanFiles=['human_regular_m','human_regular_f','human_teen_m','human_teen_f'];
     Promise.all(humanFiles.map(name=>loadOptionalGLB('./assets/living_city/'+name+'.glb'))).then(models=>{
       const templates={};humanFiles.forEach((name,i)=>{if(models[i])templates[name]=models[i];});
@@ -355,6 +477,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     for(const m of [animalMesh,animalHeads,animalLegs,animalEars,animalTails])m.instanceMatrix.needsUpdate=true;
     // birds
     const dayF=clamp(Math.min((dayTime-5.5)/1.5,(19.5-dayTime)/1.5),0,1);
+    if (furnMeshes.lights) { const glow = 1 - dayF; furnGlowMesh.material.opacity = glow * 0.95; furnPoolMesh.material.opacity = glow * 0.12; }
     for(let i=0;i<crowMesh.count&&i<crows.length;i++){const cr=crows[i];
       cr.a+=cr.sp*dt;cr.ph+=dt*(dayF>0.5?7.5:2.5);
       const cx=cr.dayCx+(cr.nCx-cr.dayCx)*(1-dayF),cy=cr.dayCy+(cr.nCy-cr.dayCy)*(1-dayF);
@@ -454,8 +577,8 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     // Boarding crowd: station pedestrians cluster at platforms during dwell, then disperse after departure.
     platformPeople.forEach((n,i)=>{const tr=trains[i%Math.max(1,activeTrainCount)];if(!tr||!stops.length||n.riding)return;const st=stops.filter(s=>s.p===tr.p).sort((a,b)=>Math.abs(a.s-tr.s)-Math.abs(b.s-tr.s))[0];if(!st)return;const q=at(st.p,st.s+((i%5)-2)*5);if(tr.stopTimer>0){n.x+=(q.x-n.x)*Math.min(1,dt*.45);n.y+=(q.y+14-n.y)*Math.min(1,dt*.45);n.boardTimer=(n.boardTimer||0)+dt;if(n.boardTimer>6){n.riding=true;n.rideTrain=tr;n.rideCoach=i%12;n.rideSide=(i%2?0.45:-0.45);n.rideTime=0;n.boardTimer=0;boardCount++;}} });
   }
-  function setQuality(q='high'){const cfg={low:{people:Math.min(npcCount,isTouch?55:85),animals:Math.min(animalN,8),vehicles:Math.min(vehicleN,18),trains:2,crows:4,pigeons:6},med:{people:Math.min(npcCount,isTouch?95:160),animals:Math.min(animalN,16),vehicles:Math.min(vehicleN,42),trains:Math.min(4,trains.length),crows:8,pigeons:12},high:{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length,crows:crowN,pigeons:pigeonN}}[q]||{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length,crows:crowN,pigeons:pigeonN};bodies.count=heads.count=legsA.count=legsB.count=armsA.count=armsB.count=hair.count=cfg.people;eyes.count=pupils.count=cfg.people*2;animalMesh.count=animalHeads.count=animalTails.count=cfg.animals;animalLegs.count=cfg.animals*4;animalEars.count=cfg.animals*2;carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=busWindows.count=autoWindows.count=cfg.vehicles;roadWheels.count=cfg.vehicles*6;activeTrainCount=Math.min(cfg.trains,trains.length,detailedTrainAvailable?detailedRakes.length:trains.length);trainBodies.count=trainRoofs.count=activeTrainCount*12;trainLowerWalls.count=trainUpperWalls.count=activeTrainCount*24;trainWindows.count=activeTrainCount*144;trainSeats.count=activeTrainCount*96;trainDoors.count=activeTrainCount*48;trainGlow.count=activeTrainCount*12;trainWheels.count=activeTrainCount*48;riderBodyMesh.count=riderHeadMesh.count=activeTrainCount*144;crowMesh.count=Math.min(cfg.crows||0,crows.length);pigeonMesh.count=Math.min(cfg.pigeons||0,pigeons.length);}
+  function setQuality(q='high'){const cfg={low:{people:Math.min(npcCount,isTouch?55:85),animals:Math.min(animalN,8),vehicles:Math.min(vehicleN,18),trains:2,crows:4,pigeons:6},med:{people:Math.min(npcCount,isTouch?95:160),animals:Math.min(animalN,16),vehicles:Math.min(vehicleN,42),trains:Math.min(4,trains.length),crows:8,pigeons:12},high:{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length,crows:crowN,pigeons:pigeonN}}[q]||{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length,crows:crowN,pigeons:pigeonN};bodies.count=heads.count=legsA.count=legsB.count=armsA.count=armsB.count=hair.count=cfg.people;eyes.count=pupils.count=cfg.people*2;animalMesh.count=animalHeads.count=animalTails.count=cfg.animals;animalLegs.count=cfg.animals*4;animalEars.count=cfg.animals*2;carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=busWindows.count=autoWindows.count=cfg.vehicles;roadWheels.count=cfg.vehicles*6;activeTrainCount=Math.min(cfg.trains,trains.length,detailedTrainAvailable?detailedRakes.length:trains.length);trainBodies.count=trainRoofs.count=activeTrainCount*12;trainLowerWalls.count=trainUpperWalls.count=activeTrainCount*24;trainWindows.count=activeTrainCount*144;trainSeats.count=activeTrainCount*96;trainDoors.count=activeTrainCount*48;trainGlow.count=activeTrainCount*12;trainWheels.count=activeTrainCount*48;riderBodyMesh.count=riderHeadMesh.count=activeTrainCount*144;crowMesh.count=Math.min(cfg.crows||0,crows.length);pigeonMesh.count=Math.min(cfg.pigeons||0,pigeons.length);furnitureQuality(q);}
   setQuality(isTouch?'med':'high');
-  function setVisible(visible){layerVisible=visible;for(const o of [benchGroup,bodies,heads,eyes,pupils,legsA,legsB,armsA,armsB,hair,animalMesh,animalHeads,animalLegs,animalEars,animalTails,carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows,roadWheels,sigPoleM,sigHeadM,sigLampR,sigLampA,sigLampGr,crowMesh,pigeonMesh,...passengerMeshes])o.visible=visible;for(const o of trainRenderMeshes)o.visible=visible&&!detailedTrainAvailable;for(const a of [...humanActors,...animalActors,...vehicleActors])a.model.visible=visible;for(const a of detailedRakes)a.model.visible=visible;}
-  return {update,setQuality,setVisible,timetable,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length,detailedTrain:detailedTrainAvailable,animatedHumans:humanActors.length,animatedAnimals:animalActors.length,detailedVehicles:vehicleActors.length,culled:cullStats,signals:junctions.length,birds:crowMesh.count+pigeonMesh.count,boardings:boardCount,disembarks:disembarkCount})};
+  function setVisible(visible){layerVisible=visible;for(const o of [benchGroup,bodies,heads,eyes,pupils,legsA,legsB,armsA,armsB,hair,animalMesh,animalHeads,animalLegs,animalEars,animalTails,carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows,roadWheels,sigPoleM,sigHeadM,sigLampR,sigLampA,sigLampGr,crowMesh,pigeonMesh,...passengerMeshes])o.visible=visible;for(const o of trainRenderMeshes)o.visible=visible&&!detailedTrainAvailable;for(const a of [...humanActors,...animalActors,...vehicleActors])a.model.visible=visible;for(const a of detailedRakes)a.model.visible=visible;for(const o of [...Object.values(furnMeshes),furnGlowMesh,furnPoolMesh])if(o)o.visible=visible;}
+  return {update,setQuality,setVisible,timetable,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length,detailedTrain:detailedTrainAvailable,animatedHumans:humanActors.length,animatedAnimals:animalActors.length,detailedVehicles:vehicleActors.length,culled:cullStats,signals:junctions.length,birds:crowMesh.count+pigeonMesh.count,furniture:{lights:furnMeshes.lights?furnMeshes.lights.count:0,benches:furnMeshes.benches?furnMeshes.benches.count:0,stalls:furnMeshes.stalls?furnMeshes.stalls.count:0},boardings:boardCount,disembarks:disembarkCount})};
 }

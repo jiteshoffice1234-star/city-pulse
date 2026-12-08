@@ -42,3 +42,4 @@ Bundled model binaries in `assets/living_city/` (all CC0 1.0 public domain, no a
 - Vehicles `car_01.glb` (1990s Compact Hatchback), `car_02.glb` (Beige Sedan Car), `car_03.glb` (Yellow Taxi Cab), `auto.glb` (Auto Rickshaw), `bus.glb` (Red City Bus), `truck.glb` (White Box Truck): from Mint's free 3D model library, https://mint.gg/free-3d-models, CC0 1.0 (catalog: https://github.com/mintdotgg/free-3d-models). Downloaded as-is.
 
 `western_suburban_rake.glb` and `cat.glb` remain unbundled on purpose: no properly licensed model matched them, so their procedural fallbacks render instead.
+- Street furniture `street_light.glb` (Double Arm Street Lamp), `park_bench.glb` (Wooden Park Bench), `market_stall.glb` (Wooden Market Stall): from Mint's free 3D model library, https://mint.gg/free-3d-models, CC0 1.0 (catalog: https://github.com/mintdotgg/free-3d-models). Downloaded as-is.
