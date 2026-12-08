@@ -1,5 +1,5 @@
 import * as THREE from './three.module.js?v=4.22';
-import { createLivingCity } from './living_city.js?v=4.22';
+import { createLivingCity } from './living_city.js?v=4.25';
 import { GLTFLoader } from './GLTFLoader.js?v=4.22';
 import { OrbitControls } from './OrbitControls.js?v=4.22';
 import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.22';
@@ -1213,7 +1213,7 @@ function loop() {
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   if (lightPts) { lightPts.material.opacity = Math.min(1, U.night.value * 1.1); lightPts.visible = U.night.value > 0.02; lightPts.geometry.setDrawRange(0, Math.min(Q.lights, lightPts.userData.total)); lightPts.material.size = 22; }
-  if (livingCity) livingCity.update(dt, T, env.st.t, camera.position); // Phase 1.6: distance-cull far actors
+  if (livingCity) livingCity.update(dt, T, env.st.t, camera.position, e.wet); // Phase 1.6: distance-cull far actors
   updateBoats(T);
   if (frame % 2 === 0) updateLabels();
   updateScaleHud();
