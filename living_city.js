@@ -378,13 +378,36 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       birdDummy.position.set(pg.x,pg.hgt,-pg.y);birdDummy.rotation.set(0,yaw,0);birdDummy.scale.set(0.8,pg.mode==='fly'?flap:0.55,0.8);birdDummy.updateMatrix();pigeonMesh.setMatrixAt(i,birdDummy.matrix);}
     pigeonMesh.instanceMatrix.needsUpdate=true;
     const vis={car:0,auto:0,bus:0,truck:0};
+    // Phase 2: car-following — each vehicle keeps a gap to the vehicle ahead in its lane (same path, same direction) and never passes through it.
+    const LEN2={car:2.1,auto:1.3,bus:4.75,truck:3.75};
+    const lanes=new Map();
+    for(let i=0;i<carMesh.count;i++){const v=vehicles[i];if(!v||!v.p)continue;v.gap=undefined;let a=lanes.get(v.p);if(!a){a={up:[],down:[]};lanes.set(v.p,a);}(v.dir>0?a.up:a.down).push(v);}
+    for(const [p,a] of lanes){
+      if(p.loop===undefined)p.loop=Math.hypot(p.pts[0][0]-p.pts[p.pts.length-1][0],p.pts[0][1]-p.pts[p.pts.length-1][1])<30;
+      for(const list of [a.up,a.down]){
+        if(list.length<2)continue;
+        list.sort((x,y)=>x.s-y.s);
+        const n=list.length;
+        for(let i=0;i<n;i++){
+          const v=list[i];let ld;
+          if(p.loop)ld=list[(i+(v.dir>0?1:n-1))%n];
+          else if(v.dir>0)ld=i<n-1?list[i+1]:null;
+          else ld=i>0?list[i-1]:null;
+          if(!ld)continue;
+          const raw=v.dir>0?(ld.s-v.s+p.len)%p.len:(v.s-ld.s+p.len)%p.len;
+          if(raw<0.5)continue; // coincident spawns: let them separate rather than deadlock
+          v.gap=raw-LEN2[v.type]-LEN2[ld.type]-1.2;
+        }
+      }
+    }
+    const advCap=(v,base)=>{if(v.gap===undefined)return base;const cf=v.gap<=0.4?0:Math.min(1,(v.gap-0.4)/8);return Math.min(base*cf,Math.max(0,v.gap));};
     for(let i=0;i<carMesh.count;i++){
       const v=vehicles[i]; if(!v||!v.p)continue;
       let sigF=1; // Phase 2: hold or ease down for red/amber signals on the path ahead
       if(v.p.sigs&&v.p.sigs.length){const L=v.p.len;let best=null;for(const sg of v.p.sigs){const dist=v.dir>0?(sg.s-v.s+L)%L:(v.s-sg.s+L)%L;if(dist<=45&&(!best||dist<best.dist))best={sg,dist};}if(best){const st=sigState(best.sg.j,best.sg.axis,t);if(st!=='green'){if(best.dist<4.5)sigF=1;else if(best.dist<13)sigF=0;else if(best.dist<26)sigF=Math.min(1,(best.dist-13)/13);}}}
       if(v.type==='bus'&&v.stopTimer>0)v.stopTimer-=dt;
-      else if(v.type==='bus'&&v.routeStops.length){const ahead=v.dir>0?v.routeStops.find(x=>x>=v.s)??v.routeStops[0]:[...v.routeStops].reverse().find(x=>x<=v.s)??v.routeStops[v.routeStops.length-1],distance=v.dir>0?(ahead-v.s+v.p.len)%v.p.len:(v.s-ahead+v.p.len)%v.p.len;if(distance<13&&ahead!==v.lastStop){v.s=ahead;v.lastStop=ahead;v.stopTimer=6+rand()*8;}else{v.s=(v.s+v.speed*dt*v.dir*sigF)%v.p.len;if(v.s<0)v.s+=v.p.len;if(distance>30)v.lastStop=null;}}
-      else{v.s=(v.s+v.speed*dt*v.dir*sigF)%v.p.len;if(v.s<0)v.s+=v.p.len;}
+      else if(v.type==='bus'&&v.routeStops.length){const ahead=v.dir>0?v.routeStops.find(x=>x>=v.s)??v.routeStops[0]:[...v.routeStops].reverse().find(x=>x<=v.s)??v.routeStops[v.routeStops.length-1],distance=v.dir>0?(ahead-v.s+v.p.len)%v.p.len:(v.s-ahead+v.p.len)%v.p.len;if(distance<13&&ahead!==v.lastStop){v.s=ahead;v.lastStop=ahead;v.stopTimer=6+rand()*8;}else{v.s=(v.s+advCap(v,v.speed*dt*sigF)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;if(distance>30)v.lastStop=null;}}
+      else{v.s=(v.s+advCap(v,v.speed*dt*sigF)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;}
       const q=at(v.p,v.s),yaw=Math.atan2(q.dx,-q.dy);
       if(cam){const cd=Math.hypot(q.x-cam.x,q.y+cam.z);if(cd>CULL){cullStats.vehicles++;if(v.assetActor)v.assetActor.model.visible=false;for(const mesh of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows])mesh.setMatrixAt(i,ZERO);for(let wi=0;wi<6;wi++)roadWheels.setMatrixAt(i*6+wi,ZERO);continue;}}
       if(v.assetActor)v.assetActor.model.visible=true;

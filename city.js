@@ -1,5 +1,5 @@
 import * as THREE from './three.module.js';
-import { origin as geoOrigin, scale as geoScale } from './geo.js?v=4.18';
+import { origin as geoOrigin, scale as geoScale } from './geo.js?v=4.19';
 
 export const CH = 500; // chunk size in metres
 const TCOL = { 2: [0xb7c4d4, 0xc3cdd8, 0xa9b9cc], 3: [0x9aa0a6, 0xa8a49a, 0x8e9aa3], 4: [0xf4efe6, 0xf2d9b6, 0xe9e3d3], 5: [0xf0e3a8, 0xe6d9a0, 0xd9e6b8] };
@@ -8,7 +8,7 @@ const PAL = [0xe8dcc0, 0xd9c7a3, 0xcfd8dc, 0xe9c9c1, 0xc9d6c3, 0xbfc7d9, 0xe0b98
 const PAL_W = [0xe8dcc0, 0xd9c7a3, 0xe9c9c1, 0xe0b98f, 0xf0e6d2, 0xb9a99a, 0xdcae9a, 0xd9b8a0, 0xead0b0];
 const PAL_E = [0xcfd8dc, 0xc9d6c3, 0xbfc7d9, 0xd7d2cb, 0xf0e6d2, 0xa9bcc9, 0xdfe4d8, 0xc4d2c0];
 
-import { classifyBuilding, HUT_ROOFS } from './archetypes.js?v=4.18';
+import { classifyBuilding, HUT_ROOFS } from './archetypes.js?v=4.19';
 
 // small deterministic PRNG so the city looks the same on every load
 export function rng(seed) {

@@ -252,3 +252,9 @@ vehicles are illustrative.
 - main.js renders a "Timetable (simulated)" panel in the side panel, refreshed every 30 frames, arrival clock times from the city clock (env.st.t) at its 0.12 h/s rate, and hides the panel body while Real data only is on (trains are simulated extras).
 - The panel is explicitly labelled simulated; the muted note says times follow the trains running in the scene, not a real-world schedule. No real IST timetable data is claimed anywhere.
 - Verified: node --check on living_city.js and main.js; node test of the estimator on a two-station rail (boarding flag, wrap case, remaining dwell added, sorted etas, 3-shown cap); tools/validate_city_data.mjs passed. Cache bumped 4.17 -> 4.18.
+
+## Tue Dec 8, 6:26 AM IST - Phase 2: car-following gap
+- living_city.js now groups vehicles per path and direction each frame, sorts each lane by track position and gives every vehicle a gap to the vehicle directly ahead (circular adjacency on loop-shaped paths, open ends on straight roads so a wrap-teleport never counts as a neighbour). Gap = raw distance minus both half-lengths (car 4.2 m, auto 2.6, bus 9.5, truck 7.5) minus a 1.2 m buffer.
+- Movement is capped: a vehicle eases from full speed to a stop across an 8 m gap band and can never advance past its leader's rear. Buses between stops and plain traffic both use the same cap; bus-stop snaps and red-light clearing are untouched.
+- Coincident spawns skip clamping so they separate instead of deadlocking; opposite directions never interact.
+- Verified: node --check on living_city.js and main.js; node test (gap formula, follower never crosses a moving or stopped leader over 200 frames, loop wrap adjacency, coincident spawn separation, opposite-direction isolation); tools/validate_city_data.mjs passed. Cache bumped 4.18 -> 4.19.
