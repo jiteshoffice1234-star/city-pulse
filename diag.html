@@ -1,18 +1,13 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>diag</title></head>
 <body><pre id="diagout">DIAG RUNNING</pre>
-<script type="importmap">{"imports":{"three":"./three.module.js?v=diag3x"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/gh/jiteshoffice1234-star/city-pulse@9c136933808e40d92f4ce1b0ebbfbdad1d569aaf/three.module.js"}}</script>
 <script type="module">
 const out=document.getElementById('diagout');
-const files=['archetypes.js','geo.js','env.js','globe.js','three.core.js','three.module.js','GLTFLoader.js','OrbitControls.js','BufferGeometryUtils.js','SkeletonUtils.js','city.js','living_city.js','main.js'];
+const B='https://cdn.jsdelivr.net/gh/jiteshoffice1234-star/city-pulse@9c136933808e40d92f4ce1b0ebbfbdad1d569aaf/';
+const files=['three.core.js','three.module.js','city.js','living_city.js','main.js'];
 for(const f of files){
-  try{ const r=await fetch('./'+f+'?v=diag3x'); const t=await r.text();
-    let h=0; for(let i=0;i<t.length;i++){h=((h*31)+t.charCodeAt(i))>>>0;}
-    out.textContent+='\nFETCH '+f+' status='+r.status+' len='+t.length+' hash='+h+' tail='+JSON.stringify(t.slice(-50));
-  }catch(e){ out.textContent+='\nFETCHFAIL '+f+' '+(e&&e.message?e.message:String(e)); }
-}
-for(const f of files){
-  try{ await import('./'+f+'?v=diag3x'); out.textContent+='\nOK   '+f; }
-  catch(e){ out.textContent+='\nFAIL '+f+' :: '+(e&&e.message?e.message:String(e)); }
+  try{ await import(B+f); out.textContent+='\nOK   jsdelivr '+f; }
+  catch(e){ out.textContent+='\nFAIL jsdelivr '+f+' :: '+(e&&e.message?e.message:String(e)); }
 }
 out.textContent+='\nDIAG DONE';
 </script></body></html>
