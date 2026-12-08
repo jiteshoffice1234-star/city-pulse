@@ -47,3 +47,5 @@ Bundled model binaries in `assets/living_city/` (all CC0 1.0 public domain, no a
 - Palm tree model (`palm_tree.glb`): "Low Poly Palm Tree" from mint.gg, CC0. https://mint.gg/free-3d-models/low-poly-palm-tree
 - Crow model (`crow.glb`): "Black Crow" from mint.gg, CC0. https://mint.gg/free-3d-models/black-crow
 - Pigeon model (`pigeon.glb`): "City Pigeon" from mint.gg, CC0. https://mint.gg/free-3d-models/city-pigeon
+- tree.glb ("Low Poly Tree", https://mint.gg/free-3d-models/low-poly-tree), CC0 (CDN: cdn.mint.gg/owned-artifacts/967d18faa5cb1eb1dc57dbc3bedafc9cf44e8894ad9ec370081d32166c2242e5)
+- bush.glb ("Low Poly Bush", https://mint.gg/free-3d-models/low-poly-bush), CC0 (CDN: cdn.mint.gg/owned-artifacts/5aa513fae2538a824fbe9c76d228c02b07ca7ed9b440ec45524b0d1a542f6cb9)

@@ -38,7 +38,39 @@ export function furniturePlacements(paths, junctions, parkZones, marketZones, at
       stalls.push({ x: z.x + Math.cos(a) * rr, y: z.y + Math.sin(a) * rr, yaw: rand() * 6.283 });
     }
   }
-  return { lights, benches, stalls };
+    const trees = [], bushes = [];
+  for (const p of paths) {
+    if (p.kind > 1) continue;
+    let placed = 0;
+    for (let d = 30; d < p.len - 30 && placed < 5 && trees.length < 240; d += 65) {
+      const q = at(p, d);
+      const side = (trees.length % 2) ? 1 : -1;
+      const tx = q.x - q.dy * side * 8.2, ty = q.y + q.dx * side * 8.2;
+      let nearJ = false;
+      for (const j of junctions) { if ((j.x - tx) ** 2 + (j.y - ty) ** 2 < 289) { nearJ = true; break; } }
+      if (nearJ) continue;
+      let tooClose = false;
+      for (const L of lights) { if ((L.x - tx) ** 2 + (L.y - ty) ** 2 < 36) { tooClose = true; break; } }
+      for (const T of trees) { if ((T.x - tx) ** 2 + (T.y - ty) ** 2 < 1600) { tooClose = true; break; } }
+      if (tooClose) continue;
+      trees.push({ x: tx, y: ty, yaw: rand() * 6.283 });
+      placed++;
+    }
+  }
+  for (const z of parkZones) {
+    const n = Math.min(7, Math.max(3, Math.round((z.radius || 40) / 9)));
+    for (let k = 0; k < n && bushes.length < 90; k++) {
+      const a = rand() * 6.283, rr = (0.2 + rand() * 0.6) * (z.radius || 40);
+      bushes.push({ x: z.x + Math.cos(a) * rr, y: z.y + Math.sin(a) * rr, yaw: rand() * 6.283 });
+    }
+  }
+  for (const z of marketZones) {
+    for (let k = 0; k < 3 && bushes.length < 120; k++) {
+      const a = rand() * 6.283, rr = (0.3 + rand() * 0.5) * (z.radius || 48);
+      bushes.push({ x: z.x + Math.cos(a) * rr, y: z.y + Math.sin(a) * rr, yaw: rand() * 6.283 });
+    }
+  }
+  return { lights, benches, stalls, trees, bushes };
 }
 
 export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = false, GLTFLoader = null }) {
@@ -153,7 +185,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     pigeons.push({x,y,z,mode:'walk',t:0,nf:8+rand()*10,dir:rand()*6.28,sx:x,sy:y,tx:x,ty:y,ph:rand()*6.28,hgt:0});
   }
   for(const m of [crowMesh,pigeonMesh]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
-  let sigModelMesh=null,palmMesh=null,birdGlbLive=false;const palmDummy=new THREE.Object3D();
+  let sigModelMesh=null,palmMesh=null,treeMesh=null,bushMesh=null,birdGlbLive=false;const palmDummy=new THREE.Object3D();
   // Phase 3: palm placements - parks and marketplace edges, deterministic.
   const palmPlacements=[];
   (function buildPalms(){
@@ -455,6 +487,23 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       palmMesh.instanceMatrix.needsUpdate=true;scene.add(palmMesh);
     });
 
+    // Phase 3 vegetation: street trees along major roads, bushes in parks and market edges (CC0).
+    Promise.all([loadOptionalGLB('./assets/living_city/tree.glb'),loadOptionalGLB('./assets/living_city/bush.glb')]).then(models=>{
+      const caps=[isTouch?90:240,isTouch?45:120];
+      [[models[0],furnPlacements.trees,'treeMesh'],[models[1],furnPlacements.bushes,'bushMesh']].forEach(([gltf,items,slot],pi)=>{
+        if(!gltf||!items.length)return;
+        let geo=null,mat=null;gltf.scene.traverse(o=>{if(o.isMesh&&!geo){geo=o.geometry;mat=o.material;}});
+        if(!geo)return;
+        const box=new THREE.Box3().setFromObject(gltf.scene),h=(box.max.y-box.min.y)||1,sc=(pi?1.4:8.5)/h;
+        const mesh=new THREE.InstancedMesh(geo,mat,Math.min(items.length,caps[pi]));
+        mesh.castShadow=true;mesh.receiveShadow=true;mesh.visible=layerVisible;
+        const n=Math.min(items.length,caps[pi]);
+        for(let i=0;i<n;i++){const it=items[i];palmDummy.position.set(it.x,-box.min.y*sc,-it.y);palmDummy.rotation.set(0,it.yaw,0);palmDummy.scale.setScalar(sc);palmDummy.updateMatrix();mesh.setMatrixAt(i,palmDummy.matrix);}
+        mesh.count=n;mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
+        if(slot==='treeMesh')treeMesh=mesh;else bushMesh=mesh;
+      });
+    });
+
     const humanFiles=['human_regular_m','human_regular_f','human_teen_m','human_teen_f'];
     Promise.all(humanFiles.map(name=>loadOptionalGLB('./assets/living_city/'+name+'.glb'))).then(models=>{
       const templates={};humanFiles.forEach((name,i)=>{if(models[i])templates[name]=models[i];});
@@ -626,6 +675,6 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   }
   function setQuality(q='high'){const cfg={low:{people:Math.min(npcCount,isTouch?55:85),animals:Math.min(animalN,8),vehicles:Math.min(vehicleN,18),trains:2,crows:4,pigeons:6},med:{people:Math.min(npcCount,isTouch?95:160),animals:Math.min(animalN,16),vehicles:Math.min(vehicleN,42),trains:Math.min(4,trains.length),crows:8,pigeons:12},high:{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length,crows:crowN,pigeons:pigeonN}}[q]||{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length,crows:crowN,pigeons:pigeonN};bodies.count=heads.count=legsA.count=legsB.count=armsA.count=armsB.count=hair.count=cfg.people;eyes.count=pupils.count=cfg.people*2;animalMesh.count=animalHeads.count=animalTails.count=cfg.animals;animalLegs.count=cfg.animals*4;animalEars.count=cfg.animals*2;carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=busWindows.count=autoWindows.count=cfg.vehicles;roadWheels.count=cfg.vehicles*6;activeTrainCount=Math.min(cfg.trains,trains.length,detailedTrainAvailable?detailedRakes.length:trains.length);trainBodies.count=trainRoofs.count=activeTrainCount*12;trainLowerWalls.count=trainUpperWalls.count=activeTrainCount*24;trainWindows.count=activeTrainCount*144;trainSeats.count=activeTrainCount*96;trainDoors.count=activeTrainCount*48;trainGlow.count=activeTrainCount*12;trainWheels.count=activeTrainCount*48;riderBodyMesh.count=riderHeadMesh.count=activeTrainCount*144;crowMesh.count=Math.min(cfg.crows||0,crows.length);pigeonMesh.count=Math.min(cfg.pigeons||0,pigeons.length);furnitureQuality(q);}
   setQuality(isTouch?'med':'high');
-  function setVisible(visible){layerVisible=visible;for(const o of [benchGroup,bodies,heads,eyes,pupils,legsA,legsB,armsA,armsB,hair,animalMesh,animalHeads,animalLegs,animalEars,animalTails,carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows,roadWheels,sigPoleM,sigHeadM,sigLampR,sigLampA,sigLampGr,crowMesh,pigeonMesh,...passengerMeshes])o.visible=visible;for(const o of trainRenderMeshes)o.visible=visible&&!detailedTrainAvailable;for(const a of [...humanActors,...animalActors,...vehicleActors])a.model.visible=visible;for(const a of detailedRakes)a.model.visible=visible;for(const o of [...Object.values(furnMeshes),furnGlowMesh,furnPoolMesh])if(o)o.visible=visible;if(sigModelMesh){sigModelMesh.visible=visible;sigPoleM.visible=false;sigHeadM.visible=false;}if(palmMesh)palmMesh.visible=visible;}
-  return {update,setQuality,setVisible,timetable,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length,detailedTrain:detailedTrainAvailable,animatedHumans:humanActors.length,animatedAnimals:animalActors.length,detailedVehicles:vehicleActors.length,culled:cullStats,signals:junctions.length,birds:crowMesh.count+pigeonMesh.count,furniture:{lights:furnMeshes.lights?furnMeshes.lights.count:0,benches:furnMeshes.benches?furnMeshes.benches.count:0,stalls:furnMeshes.stalls?furnMeshes.stalls.count:0,palms:palmMesh?palmMesh.count:0},boardings:boardCount,disembarks:disembarkCount})};
+  function setVisible(visible){layerVisible=visible;for(const o of [benchGroup,bodies,heads,eyes,pupils,legsA,legsB,armsA,armsB,hair,animalMesh,animalHeads,animalLegs,animalEars,animalTails,carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows,roadWheels,sigPoleM,sigHeadM,sigLampR,sigLampA,sigLampGr,crowMesh,pigeonMesh,...passengerMeshes])o.visible=visible;for(const o of trainRenderMeshes)o.visible=visible&&!detailedTrainAvailable;for(const a of [...humanActors,...animalActors,...vehicleActors])a.model.visible=visible;for(const a of detailedRakes)a.model.visible=visible;for(const o of [...Object.values(furnMeshes),furnGlowMesh,furnPoolMesh])if(o)o.visible=visible;if(sigModelMesh){sigModelMesh.visible=visible;sigPoleM.visible=false;sigHeadM.visible=false;}if(palmMesh)palmMesh.visible=visible;if(treeMesh)treeMesh.visible=visible;if(bushMesh)bushMesh.visible=visible;}
+  return {update,setQuality,setVisible,timetable,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length,detailedTrain:detailedTrainAvailable,animatedHumans:humanActors.length,animatedAnimals:animalActors.length,detailedVehicles:vehicleActors.length,culled:cullStats,signals:junctions.length,birds:crowMesh.count+pigeonMesh.count,furniture:{lights:furnMeshes.lights?furnMeshes.lights.count:0,benches:furnMeshes.benches?furnMeshes.benches.count:0,stalls:furnMeshes.stalls?furnMeshes.stalls.count:0,palms:palmMesh?palmMesh.count:0,trees:treeMesh?treeMesh.count:0,bushes:bushMesh?bushMesh.count:0},boardings:boardCount,disembarks:disembarkCount})};
 }
