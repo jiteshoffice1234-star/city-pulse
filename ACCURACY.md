@@ -59,7 +59,9 @@ edge, and every 8-18 s hop into a short flight with a smooth rise-and-fall
 arc peaking around 3.2 m, verified in a node run (arc 0.05 -> 3.25 -> 0.05
 m, state machine returns to walk). Birds are two instanced meshes sharing a
 4-triangle swept-wing geometry whose Y-flap is driven per instance; quality
-tiers set crow and pigeon counts, stats() reports the bird total. Road traffic thins late too (same Thu Dec 10 pass): a vehicle curve holds
+tiers set crow and pigeon counts, stats() reports the bird total. Vehicles carry headlights and tail lamps after dark (same pass): two warm-white
+lamps at the front and two red at the rear of every shown vehicle, sized to each
+archetype's body, fading in with the dusk glow. Road traffic thins late too (same Thu Dec 10 pass): a vehicle curve holds
 the full fleet through the day and evening and eases to about a quarter of it
 across the deep-night hours (23:00 to 04:30), ramping back at dawn. Streets
 quiet down late (Thu Dec 10 early-hours pass): a pedestrian
