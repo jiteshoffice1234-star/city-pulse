@@ -612,11 +612,13 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       if(pg.mode==='walk'){
         pg.dir+=(rand()-.5)*0.9*dt;pg.x+=Math.cos(pg.dir)*0.55*dt;pg.y+=Math.sin(pg.dir)*0.55*dt;
         const dl=Math.hypot(pg.x-pg.z.x,pg.y-pg.z.y);if(dl>pg.z.radius*0.8)pg.dir=Math.atan2(pg.z.y-pg.y,pg.z.x-pg.x);
+        if(pg.calm>0)pg.calm-=dt;else for(let k=0;k<npc.length;k++){const o=npc[k];if(o.riding||o.mode!=='walk')continue;const dx=pg.x-o.x,dy=pg.y-o.y;if(dx*dx+dy*dy<5.29){pg.mode='fly';pg.t=0;pg.sx=pg.x;pg.sy=pg.y;const aw=Math.atan2(pg.y-o.y,pg.x-o.x)+(rand()-.5)*.9,d=7+rand()*6;pg.tx=pg.x+Math.cos(aw)*d;pg.ty=pg.y+Math.sin(aw)*d;pg.calm=4;pg.nf=8+rand()*10;break;}}
+        
         if(pg.t>pg.nf){pg.mode='fly';pg.t=0;pg.sx=pg.x;pg.sy=pg.y;const ang=rand()*6.28,d=Math.min(6+rand()*10,pg.z.radius*0.8);pg.tx=pg.z.x+Math.cos(ang)*d;pg.ty=pg.z.y+Math.sin(ang)*d;}
         pg.hgt=0.05+0.03*Math.abs(Math.sin(pg.ph*2));
       }else{
         const u=Math.min(1,pg.t/2.4);pg.x=pg.sx+(pg.tx-pg.sx)*u;pg.y=pg.sy+(pg.ty-pg.sy)*u;pg.hgt=0.05+Math.sin(Math.PI*u)*3.2;
-        if(u>=1){pg.mode='walk';pg.t=0;pg.nf=8+rand()*10;}
+        if(u>=1){pg.mode='walk';pg.t=0;pg.nf=8+rand()*10;pg.calm=4;}
       }
       const yaw=pg.mode==='fly'?Math.atan2(pg.tx-pg.sx,-(pg.ty-pg.sy)):Math.atan2(Math.cos(pg.dir),-Math.sin(pg.dir));
       const flap=0.3+0.7*Math.abs(Math.sin(pg.ph));
