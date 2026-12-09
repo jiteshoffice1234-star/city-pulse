@@ -584,13 +584,15 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     }
     for(const m of [bodies,heads,eyes,pupils,legsA,legsB,armsA,armsB,hair])m.instanceMatrix.needsUpdate=true;
     umbCanopy.instanceMatrix.needsUpdate=true;umbStick.instanceMatrix.needsUpdate=true;
+    // birds' day factor, shared with the animals' night rest below
+    const dayF=clamp(Math.min((dayTime-5.5)/1.5,(19.5-dayTime)/1.5),0,1);
     for(let i=0;i<animalMesh.count;i++){
-      const a=animals[i];a.phase+=dt*a.speed; if(Math.sin(a.phase*.13)>0.995){a.dx=rand()-.5;a.dy=rand()-.5;}
+      const a=animals[i],anNight=clamp((0.25-dayF)/0.25,0,1);a.phase+=dt*a.speed*(1-anNight); if(anNight<=0&&Math.sin(a.phase*.13)>0.995){a.dx=rand()-.5;a.dy=rand()-.5;}
       if(cam){const cd=Math.hypot(a.x-cam.x,a.y+cam.z);if(cd>CULL){cullStats.animals++;if(a.assetActor)a.assetActor.model.visible=false;animalMesh.setMatrixAt(i,ZERO);animalHeads.setMatrixAt(i,ZERO);animalTails.setMatrixAt(i,ZERO);for(let k=0;k<4;k++)animalLegs.setMatrixAt(i*4+k,ZERO);for(let k=0;k<2;k++)animalEars.setMatrixAt(i*2+k,ZERO);continue;}}
       if(a.assetActor)a.assetActor.model.visible=true;
-      a.x+=a.dx*dt*a.speed*2;a.y+=a.dy*dt*a.speed*2;
+      a.x+=a.dx*dt*a.speed*2*(1-anNight);a.y+=a.dy*dt*a.speed*2*(1-anNight);
       const ay=groundY(a.x,a.y);
-      if(a.assetActor){const m=a.assetActor;m.model.position.set(a.x,-m.minY*m.scale+ay,-a.y);m.model.rotation.y=Math.atan2(a.dx,-a.dy);if(m.mixer){const clip=m.walk||m.idle;if(clip&&clip!==m.current){if(m.action)m.action.fadeOut(.15);m.action=m.mixer.clipAction(clip);m.action.reset().fadeIn(.15).play();m.current=clip;}m.mixer.update(dt);}dummy.position.set(0,0,0);dummy.scale.set(0,0,0);dummy.updateMatrix();animalMesh.setMatrixAt(i,dummy.matrix);animalHeads.setMatrixAt(i,dummy.matrix);for(let k=0;k<4;k++)animalLegs.setMatrixAt(i*4+k,dummy.matrix);for(let k=0;k<2;k++)animalEars.setMatrixAt(i*2+k,dummy.matrix);animalTails.setMatrixAt(i,dummy.matrix);continue;}
+      if(a.assetActor){const m=a.assetActor;m.model.position.set(a.x,-m.minY*m.scale+ay,-a.y);m.model.rotation.y=Math.atan2(a.dx,-a.dy);if(m.mixer){const clip=anNight>0.5?(m.idle||m.walk):(m.walk||m.idle);if(clip&&clip!==m.current){if(m.action)m.action.fadeOut(.15);m.action=m.mixer.clipAction(clip);m.action.reset().fadeIn(.15).play();m.current=clip;}m.mixer.update(dt);}dummy.position.set(0,0,0);dummy.scale.set(0,0,0);dummy.updateMatrix();animalMesh.setMatrixAt(i,dummy.matrix);animalHeads.setMatrixAt(i,dummy.matrix);for(let k=0;k<4;k++)animalLegs.setMatrixAt(i*4+k,dummy.matrix);for(let k=0;k<2;k++)animalEars.setMatrixAt(i*2+k,dummy.matrix);animalTails.setMatrixAt(i,dummy.matrix);continue;}
       dummy.position.set(a.x,ay+.28*a.scale+Math.abs(Math.sin(a.phase))*0.04,-a.y);dummy.rotation.set(0,Math.atan2(a.dx,a.dy),0);dummy.scale.set(a.scale,a.scale,a.scale);dummy.updateMatrix();animalMesh.setMatrixAt(i,dummy.matrix);
       dummy.position.set(a.x,ay+.43*a.scale,-a.y-.39*a.scale);dummy.updateMatrix();animalHeads.setMatrixAt(i,dummy.matrix);
       for(let leg=0;leg<4;leg++){dummy.position.set(a.x+(leg % 2 ? 0.13 : -0.13)*a.scale,ay+.05*a.scale+Math.abs(Math.sin(a.phase+leg))*0.035,-a.y+(leg<2?-.25:.25)*a.scale);dummy.scale.set(a.scale,a.scale,a.scale);dummy.rotation.set(0,Math.atan2(a.dx,a.dy),0);dummy.updateMatrix();animalLegs.setMatrixAt(i*4+leg,dummy.matrix);}
@@ -599,7 +601,6 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     }
     for(const m of [animalMesh,animalHeads,animalLegs,animalEars,animalTails])m.instanceMatrix.needsUpdate=true;
     // birds
-    const dayF=clamp(Math.min((dayTime-5.5)/1.5,(19.5-dayTime)/1.5),0,1);
     if (furnMeshes.lights) { const glow = 1 - dayF; furnGlowMesh.material.opacity = glow * 0.95; furnPoolMesh.material.opacity = glow * 0.12; }
     for(let i=0;i<crowMesh.count&&i<crows.length;i++){const cr=crows[i];
       cr.a+=cr.sp*dt;cr.ph+=dt*(dayF>0.5?7.5:2.5);

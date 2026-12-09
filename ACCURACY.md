@@ -59,7 +59,9 @@ edge, and every 8-18 s hop into a short flight with a smooth rise-and-fall
 arc peaking around 3.2 m, verified in a node run (arc 0.05 -> 3.25 -> 0.05
 m, state machine returns to walk). Birds are two instanced meshes sharing a
 4-triangle swept-wing geometry whose Y-flap is driven per instance; quality
-tiers set crow and pigeon counts, stats() reports the bird total. Pigeons settle at night too (same Wed Dec 9 evening pass): their walk
+tiers set crow and pigeon counts, stats() reports the bird total. Dogs and cats rest at night as well (Wed Dec 9 night pass): their walk
+speed and gait ease to zero below the same day-factor 0.25 threshold, and a
+GLB animal plays its idle clip while resting. Pigeons settle at night too (same Wed Dec 9 evening pass): their walk
 speed eases to zero below the same day-factor 0.25 threshold, startle and
 hop-flight triggers switch off while roosted, and the procedural bird's
 standing wing squash eases to a roosted value; a pigeon already mid-flight
