@@ -112,9 +112,15 @@ Measured on the current data: 2,022 of 31,215 buildings (6.5%) get a raised
 base (max 93.3 m at the national-park edge), 748 of 31,351 road vertices sit
 above 1 m relief (max 44.1 m), and rail relief is 0.00 m everywhere. These
 are source-coverage numbers against the same elevation grid the render uses,
-not independent validation. Living-city actors (people, traffic) still move
-at plain level; the hilly east edge is parkland with little traffic, and
-actor terrain-following is left for a later phase.
+not independent validation. Living-city actors (pedestrians, animals,
+birds and road vehicles) now sample the same elevation grid every frame and
+follow the relief on the hilly east edge; on the flat plain the sampler
+returns 0 m and behaviour is unchanged. Trains stay at plain level because
+the mapped rail corridor sits at 0 m relief everywhere. Actor ground height
+comes from bilinear sampling of the 24 m elevation grid while road paint
+drapes vertex by vertex, so on steep hillside stretches feet and wheels can
+sit a fraction of a metre off the painted road; no measured-height claim is
+made for actors.
 
 ## Building archetypes (inferred, added 2026-12-07, branch build)
 
@@ -268,7 +274,7 @@ vehicles are illustrative.
 
 ## Street furniture (Phase 3)
 
-Street lamps, park benches and market stalls are CC0 models instanced at deterministic placements derived from real road and POI geometry: lamps every 55 m along class 0-1 roads, offset 5.4 m from the centreline on alternating sides, skipped within 15 m of a mapped junction or 25 m of another lamp (max 8 per road); up to 3 benches per mapped park zone and 1-2 stalls per marketplace zone. Placement is decorative approximation from mapped geometry, not a survey of where real furniture stands. Counts are capped per quality tier (lamps 50/100/170, benches 12/22/32, stalls 4/8/12 for low/med/high). Lamp glow at night is an emissive approximation (warm spheres at the arm tips plus a faint additive ground pool), not real light sources. Like the rest of the living-city layer, furniture sits at plain ground level; terrain draping is a later-phase item.
+Street lamps, park benches and market stalls are CC0 models instanced at deterministic placements derived from real road and POI geometry: lamps every 55 m along class 0-1 roads, offset 5.4 m from the centreline on alternating sides, skipped within 15 m of a mapped junction or 25 m of another lamp (max 8 per road); up to 3 benches per mapped park zone and 1-2 stalls per marketplace zone. Placement is decorative approximation from mapped geometry, not a survey of where real furniture stands. Counts are capped per quality tier (lamps 50/100/170, benches 12/22/32, stalls 4/8/12 for low/med/high). Lamp glow at night is an emissive approximation (warm spheres at the arm tips plus a faint additive ground pool), not real light sources. Furniture sits at plain ground level (actors and vehicles now follow the terrain grid; furniture and signal draping remain later-phase items).
 
 ### Train coach interiors (Dec 8, 2026)
 

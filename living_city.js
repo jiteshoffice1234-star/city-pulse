@@ -73,7 +73,9 @@ export function furniturePlacements(paths, junctions, parkZones, marketZones, at
   return { lights, benches, stalls, trees, bushes };
 }
 
-export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = false, GLTFLoader = null }) {
+export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = false, GLTFLoader = null, terrainHAt = null }) {
+  // Phase 3b: actors follow the terrain relief grid (sampler returns 0 on the flat plain, so behaviour there is unchanged).
+  const groundY = (x, y) => terrainHAt ? terrainHAt(x, y) : 0;
   const rand = (() => { let s = 90421; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
   const paths = (DATA.r || []).filter(r => r[0] <= 4).map(r => {
@@ -563,6 +565,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       else if(n.mode==='idle'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
       else if(n.path&&n.path.len>0){n.s+=dt*n.speed*(n.age==='child'?1.1:1);const q=at(n.path,n.s);n.yaw=Math.atan2(q.dx,-q.dy);n.x=q.x+Math.sin(n.phase*.35)*2;n.y=q.y+Math.cos(n.phase*.35)*2;if(n.s>n.path.len-5){n.s=0;n.mode=rand()<.18?'idle':'walk';n.idle=2+rand()*5;}}
       else {n.x+=Math.cos(n.phase)*dt*n.speed;n.y+=Math.sin(n.phase)*dt*n.speed;}
+      if(!n.riding)n.worldY=groundY(n.x,n.y);
       const yaw=n.yaw??(n.path?Math.atan2(n.path.pts[1][0]-n.path.pts[0][0],n.path.pts[1][1]-n.path.pts[0][1]):0);
       const walking=n.mode==='walk', sitting=n.mode==='sit', bob=walking?Math.abs(Math.sin(n.phase))*0.06:Math.sin(t+n.phase)*0.012;
       if(n.assetActor){const a=n.assetActor;a.model.position.set(n.x,(n.worldY||0)-a.minY*a.scale,-n.y);a.model.rotation.y=yaw;if(a.mixer){const state=sitting?'sit':walking?'walk':'idle',clip=a.clips[state]||a.clips.idle||a.clips.walk;if(clip&&clip!==a.current){if(a.action)a.action.fadeOut(.18);a.action=a.mixer.clipAction(clip);a.action.reset().fadeIn(.18).play();a.current=clip;}a.mixer.update(dt);}dummy.position.set(0,0,0);dummy.scale.set(0,0,0);dummy.updateMatrix();for(const mesh of [bodies,heads,legsA,legsB,armsA,armsB,hair])mesh.setMatrixAt(i,dummy.matrix);for(let e=0;e<2;e++){eyes.setMatrixAt(i*2+e,dummy.matrix);pupils.setMatrixAt(i*2+e,dummy.matrix);}placeUmbrella(i,n,yaw,bob);continue;}
@@ -584,12 +587,13 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       if(cam){const cd=Math.hypot(a.x-cam.x,a.y+cam.z);if(cd>CULL){cullStats.animals++;if(a.assetActor)a.assetActor.model.visible=false;animalMesh.setMatrixAt(i,ZERO);animalHeads.setMatrixAt(i,ZERO);animalTails.setMatrixAt(i,ZERO);for(let k=0;k<4;k++)animalLegs.setMatrixAt(i*4+k,ZERO);for(let k=0;k<2;k++)animalEars.setMatrixAt(i*2+k,ZERO);continue;}}
       if(a.assetActor)a.assetActor.model.visible=true;
       a.x+=a.dx*dt*a.speed*2;a.y+=a.dy*dt*a.speed*2;
-      if(a.assetActor){const m=a.assetActor;m.model.position.set(a.x,-m.minY*m.scale,-a.y);m.model.rotation.y=Math.atan2(a.dx,-a.dy);if(m.mixer){const clip=m.walk||m.idle;if(clip&&clip!==m.current){if(m.action)m.action.fadeOut(.15);m.action=m.mixer.clipAction(clip);m.action.reset().fadeIn(.15).play();m.current=clip;}m.mixer.update(dt);}dummy.position.set(0,0,0);dummy.scale.set(0,0,0);dummy.updateMatrix();animalMesh.setMatrixAt(i,dummy.matrix);animalHeads.setMatrixAt(i,dummy.matrix);for(let k=0;k<4;k++)animalLegs.setMatrixAt(i*4+k,dummy.matrix);for(let k=0;k<2;k++)animalEars.setMatrixAt(i*2+k,dummy.matrix);animalTails.setMatrixAt(i,dummy.matrix);continue;}
-      dummy.position.set(a.x,.28*a.scale+Math.abs(Math.sin(a.phase))*0.04,-a.y);dummy.rotation.set(0,Math.atan2(a.dx,a.dy),0);dummy.scale.set(a.scale,a.scale,a.scale);dummy.updateMatrix();animalMesh.setMatrixAt(i,dummy.matrix);
-      dummy.position.set(a.x,.43*a.scale,-a.y-.39*a.scale);dummy.updateMatrix();animalHeads.setMatrixAt(i,dummy.matrix);
-      for(let leg=0;leg<4;leg++){dummy.position.set(a.x+(leg % 2 ? 0.13 : -0.13)*a.scale,.05*a.scale+Math.abs(Math.sin(a.phase+leg))*0.035,-a.y+(leg<2?-.25:.25)*a.scale);dummy.scale.set(a.scale,a.scale,a.scale);dummy.rotation.set(0,Math.atan2(a.dx,a.dy),0);dummy.updateMatrix();animalLegs.setMatrixAt(i*4+leg,dummy.matrix);}
-      for(let ear=0;ear<2;ear++){dummy.position.set(a.x+(ear ? 0.12 : -0.12)*a.scale,.62*a.scale,-a.y-.48*a.scale);dummy.scale.set(a.cat ? 0.9 : 0.55,a.cat ? 1.1 : 0.65,a.cat ? 0.9 : 0.55);dummy.updateMatrix();animalEars.setMatrixAt(i*2+ear,dummy.matrix);}
-      dummy.position.set(a.x,.45*a.scale,-a.y+.43*a.scale);dummy.rotation.set(Math.PI*.38,Math.atan2(a.dx,a.dy),Math.sin(a.phase)*.2);dummy.scale.set(a.scale,a.scale,a.scale);dummy.updateMatrix();animalTails.setMatrixAt(i,dummy.matrix);
+      const ay=groundY(a.x,a.y);
+      if(a.assetActor){const m=a.assetActor;m.model.position.set(a.x,-m.minY*m.scale+ay,-a.y);m.model.rotation.y=Math.atan2(a.dx,-a.dy);if(m.mixer){const clip=m.walk||m.idle;if(clip&&clip!==m.current){if(m.action)m.action.fadeOut(.15);m.action=m.mixer.clipAction(clip);m.action.reset().fadeIn(.15).play();m.current=clip;}m.mixer.update(dt);}dummy.position.set(0,0,0);dummy.scale.set(0,0,0);dummy.updateMatrix();animalMesh.setMatrixAt(i,dummy.matrix);animalHeads.setMatrixAt(i,dummy.matrix);for(let k=0;k<4;k++)animalLegs.setMatrixAt(i*4+k,dummy.matrix);for(let k=0;k<2;k++)animalEars.setMatrixAt(i*2+k,dummy.matrix);animalTails.setMatrixAt(i,dummy.matrix);continue;}
+      dummy.position.set(a.x,ay+.28*a.scale+Math.abs(Math.sin(a.phase))*0.04,-a.y);dummy.rotation.set(0,Math.atan2(a.dx,a.dy),0);dummy.scale.set(a.scale,a.scale,a.scale);dummy.updateMatrix();animalMesh.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(a.x,ay+.43*a.scale,-a.y-.39*a.scale);dummy.updateMatrix();animalHeads.setMatrixAt(i,dummy.matrix);
+      for(let leg=0;leg<4;leg++){dummy.position.set(a.x+(leg % 2 ? 0.13 : -0.13)*a.scale,ay+.05*a.scale+Math.abs(Math.sin(a.phase+leg))*0.035,-a.y+(leg<2?-.25:.25)*a.scale);dummy.scale.set(a.scale,a.scale,a.scale);dummy.rotation.set(0,Math.atan2(a.dx,a.dy),0);dummy.updateMatrix();animalLegs.setMatrixAt(i*4+leg,dummy.matrix);}
+      for(let ear=0;ear<2;ear++){dummy.position.set(a.x+(ear ? 0.12 : -0.12)*a.scale,ay+.62*a.scale,-a.y-.48*a.scale);dummy.scale.set(a.cat ? 0.9 : 0.55,a.cat ? 1.1 : 0.65,a.cat ? 0.9 : 0.55);dummy.updateMatrix();animalEars.setMatrixAt(i*2+ear,dummy.matrix);}
+      dummy.position.set(a.x,ay+.45*a.scale,-a.y+.43*a.scale);dummy.rotation.set(Math.PI*.38,Math.atan2(a.dx,a.dy),Math.sin(a.phase)*.2);dummy.scale.set(a.scale,a.scale,a.scale);dummy.updateMatrix();animalTails.setMatrixAt(i,dummy.matrix);
     }
     for(const m of [animalMesh,animalHeads,animalLegs,animalEars,animalTails])m.instanceMatrix.needsUpdate=true;
     // birds
@@ -599,7 +603,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       cr.a+=cr.sp*dt;cr.ph+=dt*(dayF>0.5?7.5:2.5);
       const cx=cr.dayCx+(cr.nCx-cr.dayCx)*(1-dayF),cy=cr.dayCy+(cr.nCy-cr.dayCy)*(1-dayF);
       const r=cr.r+(cr.nR-cr.r)*(1-dayF),h=cr.h+(cr.nH-cr.h)*(1-dayF);
-      const x=cx+Math.cos(cr.a)*r,y=cy+Math.sin(cr.a)*r,yy=h+Math.sin(cr.a*3)*1.2;
+      const x=cx+Math.cos(cr.a)*r,y=cy+Math.sin(cr.a)*r,yy=groundY(cx,cy)+h+Math.sin(cr.a*3)*1.2;
       const dxx=-Math.sin(cr.a)*(cr.sp>0?1:-1),dyy=Math.cos(cr.a)*(cr.sp>0?1:-1);
       const yaw=Math.atan2(dxx,-dyy),flap=0.25+0.75*Math.abs(Math.sin(cr.ph));
       birdDummy.position.set(x,yy,-y);birdDummy.rotation.set(0,yaw,0);birdDummy.scale.set(1.5,birdGlbLive?1:flap,1.5);birdDummy.updateMatrix();crowMesh.setMatrixAt(i,birdDummy.matrix);}
@@ -616,7 +620,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       }
       const yaw=pg.mode==='fly'?Math.atan2(pg.tx-pg.sx,-(pg.ty-pg.sy)):Math.atan2(Math.cos(pg.dir),-Math.sin(pg.dir));
       const flap=0.3+0.7*Math.abs(Math.sin(pg.ph));
-      birdDummy.position.set(pg.x,pg.hgt,-pg.y);birdDummy.rotation.set(0,yaw,0);birdDummy.scale.set(0.8,birdGlbLive?1:(pg.mode==='fly'?flap:0.55),0.8);birdDummy.updateMatrix();pigeonMesh.setMatrixAt(i,birdDummy.matrix);}
+      birdDummy.position.set(pg.x,groundY(pg.x,pg.y)+pg.hgt,-pg.y);birdDummy.rotation.set(0,yaw,0);birdDummy.scale.set(0.8,birdGlbLive?1:(pg.mode==='fly'?flap:0.55),0.8);birdDummy.updateMatrix();pigeonMesh.setMatrixAt(i,birdDummy.matrix);}
     pigeonMesh.instanceMatrix.needsUpdate=true;
     const vis={car:0,auto:0,bus:0,truck:0};
     // Phase 2: car-following — each vehicle keeps a gap to the vehicle ahead in its lane (same path, same direction) and never passes through it.
@@ -649,11 +653,11 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       if(v.type==='bus'&&v.stopTimer>0)v.stopTimer-=dt;
       else if(v.type==='bus'&&v.routeStops.length){const ahead=v.dir>0?v.routeStops.find(x=>x>=v.s)??v.routeStops[0]:[...v.routeStops].reverse().find(x=>x<=v.s)??v.routeStops[v.routeStops.length-1],distance=v.dir>0?(ahead-v.s+v.p.len)%v.p.len:(v.s-ahead+v.p.len)%v.p.len;if(distance<13&&ahead!==v.lastStop){v.s=ahead;v.lastStop=ahead;v.stopTimer=6+rand()*8;}else{v.s=(v.s+advCap(v,v.speed*dt*sigF)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;if(distance>30)v.lastStop=null;}}
       else{v.s=(v.s+advCap(v,v.speed*dt*sigF)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;}
-      const q=at(v.p,v.s),yaw=Math.atan2(q.dx,-q.dy);
+      const q=at(v.p,v.s),yaw=Math.atan2(q.dx,-q.dy),vy=groundY(q.x,q.y);
       if(cam){const cd=Math.hypot(q.x-cam.x,q.y+cam.z);if(cd>CULL){cullStats.vehicles++;if(v.assetActor)v.assetActor.model.visible=false;for(const mesh of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows])mesh.setMatrixAt(i,ZERO);for(let wi=0;wi<6;wi++)roadWheels.setMatrixAt(i*6+wi,ZERO);continue;}}
       if(v.assetActor)v.assetActor.model.visible=true;
-      if(v.assetActor){const a=v.assetActor;a.model.position.set(q.x,-a.minY*a.scale,-q.y);a.model.rotation.y=yaw;dummy.position.set(0,0,0);dummy.scale.set(0,0,0);dummy.updateMatrix();for(const mesh of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows])mesh.setMatrixAt(i,dummy.matrix);for(let wi=0;wi<6;wi++)roadWheels.setMatrixAt(i*6+wi,dummy.matrix);continue;}
-      dummy.position.set(q.x,.2,-q.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();const vehicleM=dummy.matrix.clone();
+      if(v.assetActor){const a=v.assetActor;a.model.position.set(q.x,-a.minY*a.scale+vy,-q.y);a.model.rotation.y=yaw;dummy.position.set(0,0,0);dummy.scale.set(0,0,0);dummy.updateMatrix();for(const mesh of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows])mesh.setMatrixAt(i,dummy.matrix);for(let wi=0;wi<6;wi++)roadWheels.setMatrixAt(i*6+wi,dummy.matrix);continue;}
+      dummy.position.set(q.x,.2+vy,-q.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();const vehicleM=dummy.matrix.clone();
       const set=(mesh,scale)=>{dummy.scale.set(...scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);};
       set(carMesh,v.type==='car'?[1,1,1]:[0,0,0]);set(cabMesh,v.type==='car'?[1,1,1]:[0,0,0]);
       set(autoMesh,v.type==='auto'?[1,1,1]:[0,0,0]);
