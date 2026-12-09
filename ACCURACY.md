@@ -59,7 +59,11 @@ edge, and every 8-18 s hop into a short flight with a smooth rise-and-fall
 arc peaking around 3.2 m, verified in a node run (arc 0.05 -> 3.25 -> 0.05
 m, state machine returns to walk). Birds are two instanced meshes sharing a
 4-triangle swept-wing geometry whose Y-flap is driven per instance; quality
-tiers set crow and pigeon counts, stats() reports the bird total. Crows land at night (Wed Dec 9 evening pass): once the day factor drops
+tiers set crow and pigeon counts, stats() reports the bird total. Pigeons settle at night too (same Wed Dec 9 evening pass): their walk
+speed eases to zero below the same day-factor 0.25 threshold, startle and
+hop-flight triggers switch off while roosted, and the procedural bird's
+standing wing squash eases to a roosted value; a pigeon already mid-flight
+finishes landing. Crows land at night (Wed Dec 9 evening pass): once the day factor drops
 below 0.25 their orbit radius eases to nothing and each crow settles on the
 park ground about a third of a metre up, reversing smoothly at dawn; the
 procedural fallback bird also folds its wings (wing squash eases to a fixed
