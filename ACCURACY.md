@@ -59,8 +59,13 @@ edge, and every 8-18 s hop into a short flight with a smooth rise-and-fall
 arc peaking around 3.2 m, verified in a node run (arc 0.05 -> 3.25 -> 0.05
 m, state machine returns to walk). Birds are two instanced meshes sharing a
 4-triangle swept-wing geometry whose Y-flap is driven per instance; quality
-tiers set crow and pigeon counts, stats() reports the bird total. Limits:
-crows are always airborne in silhouette terms (no perched pose). A Wed Dec 9
+tiers set crow and pigeon counts, stats() reports the bird total. Crows land at night (Wed Dec 9 evening pass): once the day factor drops
+below 0.25 their orbit radius eases to nothing and each crow settles on the
+park ground about a third of a metre up, reversing smoothly at dawn; the
+procedural fallback bird also folds its wings (wing squash eases to a fixed
+perched value), while the GLB crow keeps its static spread-wing pose while
+perched, a known visual limit. Before this pass crows circled tightly at
+1.1-2.5 m all night instead of landing. A Wed Dec 9
 afternoon pass added startle behaviour: a walking pedestrian closing to
 about 2.3 m sends a ground pigeon into a short flight directly away from
 the threat (7-13 m, slight jitter), with a 4 s calm-down after landing

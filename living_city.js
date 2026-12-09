@@ -605,10 +605,11 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       cr.a+=cr.sp*dt;cr.ph+=dt*(dayF>0.5?7.5:2.5);
       const cx=cr.dayCx+(cr.nCx-cr.dayCx)*(1-dayF),cy=cr.dayCy+(cr.nCy-cr.dayCy)*(1-dayF);
       const r=cr.r+(cr.nR-cr.r)*(1-dayF),h=cr.h+(cr.nH-cr.h)*(1-dayF);
-      const x=cx+Math.cos(cr.a)*r,y=cy+Math.sin(cr.a)*r,yy=groundY(cx,cy)+h+Math.sin(cr.a*3)*1.2;
+      const roost=clamp((0.25-dayF)/0.25,0,1),rr=r*(1-roost); // below dayF 0.25 the circle tightens to nothing and the crow lands
+      const x=cx+Math.cos(cr.a)*rr,y=cy+Math.sin(cr.a)*rr,yy=groundY(cx,cy)+(h+Math.sin(cr.a*3)*1.2)*(1-roost)+0.33*roost;
       const dxx=-Math.sin(cr.a)*(cr.sp>0?1:-1),dyy=Math.cos(cr.a)*(cr.sp>0?1:-1);
-      const yaw=Math.atan2(dxx,-dyy),flap=0.25+0.75*Math.abs(Math.sin(cr.ph));
-      birdDummy.position.set(x,yy,-y);birdDummy.rotation.set(0,yaw,0);birdDummy.scale.set(1.5,birdGlbLive?1:flap,1.5);birdDummy.updateMatrix();crowMesh.setMatrixAt(i,birdDummy.matrix);}
+      const yaw=Math.atan2(dxx,-dyy),flap=0.25+0.75*Math.abs(Math.sin(cr.ph)),wingY=birdGlbLive?1:(1-roost)*flap+roost*0.12;
+      birdDummy.position.set(x,yy,-y);birdDummy.rotation.set(0,yaw,0);birdDummy.scale.set(1.5,wingY,1.5);birdDummy.updateMatrix();crowMesh.setMatrixAt(i,birdDummy.matrix);}
     crowMesh.instanceMatrix.needsUpdate=true;
     for(let i=0;i<pigeonMesh.count&&i<pigeons.length;i++){const pg=pigeons[i];pg.ph+=dt*(pg.mode==='fly'?14:7);pg.t+=dt;
       if(pg.mode==='walk'){
