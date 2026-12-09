@@ -114,7 +114,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     const g=new THREE.Group(); const seat=new THREE.Mesh(new THREE.BoxGeometry(2.4,.16,.58),benchSeatMat);seat.position.y=.52;g.add(seat);
     const back=new THREE.Mesh(new THREE.BoxGeometry(2.4,.72,.13),benchSeatMat);back.position.set(0,.91,.23);g.add(back);
     for(const x of [-1,1])for(const zz of [-.2,.2]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,.52,.12),benchMetalMat);leg.position.set(x,.26,zz);g.add(leg);}
-    g.position.set(z.x+(k?13:-13),0,-(z.y+9));g.rotation.y=k?Math.PI:0;benchGroup.add(g);
+    g.position.set(z.x+(k?13:-13),groundY(z.x+(k?13:-13),z.y+9),-(z.y+9));g.rotation.y=k?Math.PI:0;benchGroup.add(g);
   }
   scene.add(benchGroup);
   const npcCount=isTouch?180:420, npc=[], zonePathCache=new Map();
@@ -270,10 +270,10 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   const sigLampGr=new THREE.InstancedMesh(sigLampG2,new THREE.MeshBasicMaterial({color:0x30d158}),Math.max(1,junctions.length)*2);
   const sigDummy=new THREE.Object3D();
   junctions.forEach((j,ji)=>{
-    sigDummy.position.set(j.x,0,-j.y);sigDummy.rotation.set(0,0,0);sigDummy.scale.set(1,1,1);sigDummy.updateMatrix();sigPoleM.setMatrixAt(ji,sigDummy.matrix);
+    const jy=groundY(j.x,j.y);sigDummy.position.set(j.x,jy,-j.y);sigDummy.rotation.set(0,0,0);sigDummy.scale.set(1,1,1);sigDummy.updateMatrix();sigPoleM.setMatrixAt(ji,sigDummy.matrix);
     [['ns',0],['ew',Math.PI/2]].forEach(([axis,ry],hi)=>{
-      const idx=ji*2+hi;sigDummy.position.set(j.x,4.7,-j.y);sigDummy.rotation.set(0,ry,0);sigDummy.updateMatrix();sigHeadM.setMatrixAt(idx,sigDummy.matrix);
-      for(const mesh of [sigLampR,sigLampA,sigLampGr]){sigDummy.position.set(j.x,4.7,-j.y);sigDummy.rotation.set(0,ry,0);sigDummy.scale.set(0,0,0);sigDummy.updateMatrix();mesh.setMatrixAt(idx,sigDummy.matrix);}
+      const idx=ji*2+hi;sigDummy.position.set(j.x,jy+4.7,-j.y);sigDummy.rotation.set(0,ry,0);sigDummy.updateMatrix();sigHeadM.setMatrixAt(idx,sigDummy.matrix);
+      for(const mesh of [sigLampR,sigLampA,sigLampGr]){sigDummy.position.set(j.x,jy+4.7,-j.y);sigDummy.rotation.set(0,ry,0);sigDummy.scale.set(0,0,0);sigDummy.updateMatrix();mesh.setMatrixAt(idx,sigDummy.matrix);}
       sigDummy.scale.set(1,1,1);
     });
   });
@@ -285,7 +285,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
         const idx=ji*2+hi,st=sigState(j,axis,T);
         [['r',st==='red'?1:0],['a',st==='amber'?1:0],['g',st==='green'?1:0]].forEach(([which,on],li)=>{
           const mesh=which==='r'?sigLampR:which==='a'?sigLampA:sigLampGr;
-          sigDummy.position.set(j.x,4.95-li*0.25,-j.y);sigDummy.rotation.set(0,ry,0);sigDummy.scale.set(on,on,on);sigDummy.updateMatrix();
+          sigDummy.position.set(j.x,jy+4.95-li*0.25,-j.y);sigDummy.rotation.set(0,ry,0);sigDummy.scale.set(on,on,on);sigDummy.updateMatrix();
           const m2=sigDummy.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(0,0,0.3));
           mesh.setMatrixAt(idx,m2);
         });
@@ -338,7 +338,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   function fillFurniture(mesh, items, scale, box) {
     if (!mesh || !box) return;
     items.forEach((it, i) => {
-      furnDummy.position.set(it.x, -box.min.y * scale, -it.y);
+      furnDummy.position.set(it.x, groundY(it.x, it.y) - box.min.y * scale, -it.y);
       furnDummy.rotation.set(0, it.yaw, 0);
       furnDummy.scale.setScalar(scale);
       furnDummy.updateMatrix();
@@ -351,7 +351,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     const scale = 4.2, ox = 0.45 * scale, oy = -furnLightBox.min.y * scale + 0.78 * scale;
     furnPlacements.lights.forEach((it, i) => {
       for (const sx of [-1, 1]) {
-        furnDummy.position.set(it.x + Math.cos(it.yaw) * ox * sx, oy, -it.y - Math.sin(it.yaw) * ox * sx);
+        furnDummy.position.set(it.x + Math.cos(it.yaw) * ox * sx, groundY(it.x, it.y) + oy, -it.y - Math.sin(it.yaw) * ox * sx);
         furnDummy.rotation.set(0, 0, 0); furnDummy.scale.setScalar(1);
         furnDummy.updateMatrix();
         furnGlowMesh.setMatrixAt(i * 2 + (sx > 0 ? 1 : 0), furnDummy.matrix);
@@ -362,7 +362,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   function fillLampPools() {
     const mesh = furnMeshes.lights; if (!mesh) return;
     furnPlacements.lights.forEach((it, i) => {
-      furnDummy.position.set(it.x, 0.06, -it.y);
+      furnDummy.position.set(it.x, groundY(it.x, it.y) + 0.06, -it.y);
       furnDummy.rotation.set(0, 0, 0); furnDummy.scale.setScalar(1);
       furnDummy.updateMatrix();
       furnPoolMesh.setMatrixAt(i, furnDummy.matrix);
@@ -481,7 +481,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       const mesh=new THREE.InstancedMesh(geo,mat,Math.max(1,junctions.length*2));
       mesh.castShadow=true;mesh.receiveShadow=true;mesh.visible=layerVisible;
       junctions.forEach((j,ji)=>{[['ns',0],['ew',Math.PI/2]].forEach(([,ry],hi)=>{
-        sigDummy.position.set(j.x,-box.min.y*sc,-j.y);sigDummy.rotation.set(0,ry,0);sigDummy.scale.setScalar(sc);sigDummy.updateMatrix();
+        sigDummy.position.set(j.x,groundY(j.x,j.y)-box.min.y*sc,-j.y);sigDummy.rotation.set(0,ry,0);sigDummy.scale.setScalar(sc);sigDummy.updateMatrix();
         mesh.setMatrixAt(ji*2+hi,sigDummy.matrix);});});
       mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);sigModelMesh=mesh;
       sigPoleM.visible=false;sigHeadM.visible=false;
@@ -494,7 +494,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       const box=new THREE.Box3().setFromObject(gltf.scene),sc=9.5/((box.max.y-box.min.y)||1);
       palmMesh=new THREE.InstancedMesh(geo,mat,palmPlacements.length);
       palmMesh.castShadow=true;palmMesh.receiveShadow=true;palmMesh.visible=layerVisible;
-      palmPlacements.forEach((it,i)=>{palmDummy.position.set(it.x,-box.min.y*sc,-it.y);palmDummy.rotation.set(0,it.yaw,0);palmDummy.scale.setScalar(sc);palmDummy.updateMatrix();palmMesh.setMatrixAt(i,palmDummy.matrix);});
+      palmPlacements.forEach((it,i)=>{palmDummy.position.set(it.x,groundY(it.x,it.y)-box.min.y*sc,-it.y);palmDummy.rotation.set(0,it.yaw,0);palmDummy.scale.setScalar(sc);palmDummy.updateMatrix();palmMesh.setMatrixAt(i,palmDummy.matrix);});
       palmMesh.instanceMatrix.needsUpdate=true;scene.add(palmMesh);
     });
 
@@ -509,7 +509,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
         const mesh=new THREE.InstancedMesh(geo,mat,Math.min(items.length,caps[pi]));
         mesh.castShadow=true;mesh.receiveShadow=true;mesh.visible=layerVisible;
         const n=Math.min(items.length,caps[pi]);
-        for(let i=0;i<n;i++){const it=items[i];palmDummy.position.set(it.x,-box.min.y*sc,-it.y);palmDummy.rotation.set(0,it.yaw,0);palmDummy.scale.setScalar(sc);palmDummy.updateMatrix();mesh.setMatrixAt(i,palmDummy.matrix);}
+        for(let i=0;i<n;i++){const it=items[i];palmDummy.position.set(it.x,groundY(it.x,it.y)-box.min.y*sc,-it.y);palmDummy.rotation.set(0,it.yaw,0);palmDummy.scale.setScalar(sc);palmDummy.updateMatrix();mesh.setMatrixAt(i,palmDummy.matrix);}
         mesh.count=n;mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
         if(slot==='treeMesh')treeMesh=mesh;else bushMesh=mesh;
       });
