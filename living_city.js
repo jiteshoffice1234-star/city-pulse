@@ -552,7 +552,13 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     const CULL=2600;
     const tSig=simTime||0; if(junctions.length&&Math.floor(tSig)!==lastSigSec){lastSigSec=Math.floor(tSig);refreshSignals(tSig);} // Phase 1.6: actors past this map distance from the camera skip their per-frame pose work and render as nothing
     umbrellaOpenNow=rainWet>0.22;const shelterMul=1-Math.min(.62,rainWet*.62), birdOut=1-Math.min(1,rainWet*1.9);
-    const shown=Math.max(6,Math.round(qualityPeople*shelterMul));
+    // Streets quiet down late: a pedestrian-activity curve that holds 1 through the
+    // day and evening, eases to 0.15 across the late-night hours and ramps back at
+    // dawn. The floor at ceil(npcCount*0.2) keeps the station crowd (and every train
+    // rider, who all come from the station-index block) rendered while platforms thin.
+    const pedF=(dayTime<4.5||dayTime>=22.5)?0.15:(dayTime<7?0.15+(dayTime-4.5)/2.5*0.85:(dayTime<21.5?1:1-(dayTime-21.5)*0.85));
+    const stationGuard=Math.ceil(npcCount*0.2);
+    const shown=Math.max(6,stationGuard,Math.round(qualityPeople*shelterMul*pedF));
     if(shown!==prevShown){bodies.count=heads.count=legsA.count=legsB.count=armsA.count=armsB.count=hair.count=shown;eyes.count=pupils.count=shown*2;prevShown=shown;}
     crowMesh.count=Math.round(Math.min(qualityCrows,crows.length)*birdOut);pigeonMesh.count=Math.round(Math.min(qualityPigeons,pigeons.length)*birdOut);
     umbOpenCount=0;
