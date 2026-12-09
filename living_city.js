@@ -262,18 +262,20 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   const SIG_CYCLE=44;
   function sigState(j,axis,T){const t=(((T+j.off)%SIG_CYCLE)+SIG_CYCLE)%SIG_CYCLE;const g0=axis===j.axisA?0:22;if(t<g0)return'red';if(t<g0+17)return'green';if(t<g0+20)return'amber';return'red';}
   const sigDark=new THREE.MeshLambertMaterial({color:0x23262a});
-  const sigPoleM=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08,0.11,5.6,6).translate(0,2.8,0),sigDark,Math.max(1,junctions.length));
+  const sigPoleM=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08,0.11,5.6,6).translate(0,2.8,0),sigDark,Math.max(1,junctions.length)*2);
   const sigHeadM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.55,1.35,0.32),sigDark,Math.max(1,junctions.length)*2);
   const sigLampG2=new THREE.SphereGeometry(0.17,8,6);
   const sigLampR=new THREE.InstancedMesh(sigLampG2,new THREE.MeshBasicMaterial({color:0xff3b30}),Math.max(1,junctions.length)*2);
   const sigLampA=new THREE.InstancedMesh(sigLampG2,new THREE.MeshBasicMaterial({color:0xffb300}),Math.max(1,junctions.length)*2);
   const sigLampGr=new THREE.InstancedMesh(sigLampG2,new THREE.MeshBasicMaterial({color:0x30d158}),Math.max(1,junctions.length)*2);
   const sigDummy=new THREE.Object3D();
+  const SIG_OUT=7,sigXZ=(j,hi)=>hi?[j.x+SIG_OUT,-j.y]:[j.x,-j.y+SIG_OUT]; // head on the approach side, ~7 m out from the centre along its axis
   junctions.forEach((j,ji)=>{
-    const jy=groundY(j.x,j.y);sigDummy.position.set(j.x,jy,-j.y);sigDummy.rotation.set(0,0,0);sigDummy.scale.set(1,1,1);sigDummy.updateMatrix();sigPoleM.setMatrixAt(ji,sigDummy.matrix);
-    [['ns',0],['ew',Math.PI/2]].forEach(([axis,ry],hi)=>{
-      const idx=ji*2+hi;sigDummy.position.set(j.x,jy+4.7,-j.y);sigDummy.rotation.set(0,ry,0);sigDummy.updateMatrix();sigHeadM.setMatrixAt(idx,sigDummy.matrix);
-      for(const mesh of [sigLampR,sigLampA,sigLampGr]){sigDummy.position.set(j.x,jy+4.7,-j.y);sigDummy.rotation.set(0,ry,0);sigDummy.scale.set(0,0,0);sigDummy.updateMatrix();mesh.setMatrixAt(idx,sigDummy.matrix);}
+    [[0,0],[1,Math.PI/2]].forEach(([hi,ry])=>{
+      const[sx,sz]=sigXZ(j,hi),jy=groundY(sx,-sz),idx=ji*2+hi;
+      sigDummy.position.set(sx,jy,sz);sigDummy.rotation.set(0,0,0);sigDummy.scale.set(1,1,1);sigDummy.updateMatrix();sigPoleM.setMatrixAt(idx,sigDummy.matrix);
+      sigDummy.position.set(sx,jy+4.7,sz);sigDummy.rotation.set(0,ry,0);sigDummy.updateMatrix();sigHeadM.setMatrixAt(idx,sigDummy.matrix);
+      for(const mesh of [sigLampR,sigLampA,sigLampGr]){sigDummy.position.set(sx,jy+4.7,sz);sigDummy.rotation.set(0,ry,0);sigDummy.scale.set(0,0,0);sigDummy.updateMatrix();mesh.setMatrixAt(idx,sigDummy.matrix);}
       sigDummy.scale.set(1,1,1);
     });
   });
@@ -282,10 +284,10 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   function refreshSignals(T){
     for(let ji=0;ji<junctions.length;ji++){const j=junctions[ji];
       [['ns',0],['ew',Math.PI/2]].forEach(([axis,ry],hi)=>{
-        const idx=ji*2+hi,st=sigState(j,axis,T);
+        const idx=ji*2+hi,st=sigState(j,axis,T),[sx,sz]=sigXZ(j,hi),jy=groundY(sx,-sz);
         [['r',st==='red'?1:0],['a',st==='amber'?1:0],['g',st==='green'?1:0]].forEach(([which,on],li)=>{
           const mesh=which==='r'?sigLampR:which==='a'?sigLampA:sigLampGr;
-          sigDummy.position.set(j.x,jy+4.95-li*0.25,-j.y);sigDummy.rotation.set(0,ry,0);sigDummy.scale.set(on,on,on);sigDummy.updateMatrix();
+          sigDummy.position.set(sx,jy+4.95-li*0.25,sz);sigDummy.rotation.set(0,ry,0);sigDummy.scale.set(on,on,on);sigDummy.updateMatrix();
           const m2=sigDummy.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(0,0,0.3));
           mesh.setMatrixAt(idx,m2);
         });
@@ -480,8 +482,8 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       const box=new THREE.Box3().setFromObject(gltf.scene),h=(box.max.y-box.min.y)||1,sc=5.6/h;
       const mesh=new THREE.InstancedMesh(geo,mat,Math.max(1,junctions.length*2));
       mesh.castShadow=true;mesh.receiveShadow=true;mesh.visible=layerVisible;
-      junctions.forEach((j,ji)=>{[['ns',0],['ew',Math.PI/2]].forEach(([,ry],hi)=>{
-        sigDummy.position.set(j.x,groundY(j.x,j.y)-box.min.y*sc,-j.y);sigDummy.rotation.set(0,ry,0);sigDummy.scale.setScalar(sc);sigDummy.updateMatrix();
+      junctions.forEach((j,ji)=>{[[0,0],[1,Math.PI/2]].forEach(([hi,ry])=>{
+        const[sx,sz]=sigXZ(j,hi);sigDummy.position.set(sx,groundY(sx,-sz)-box.min.y*sc,sz);sigDummy.rotation.set(0,ry,0);sigDummy.scale.setScalar(sc);sigDummy.updateMatrix();
         mesh.setMatrixAt(ji*2+hi,sigDummy.matrix);});});
       mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);sigModelMesh=mesh;
       sigPoleM.visible=false;sigHeadM.visible=false;

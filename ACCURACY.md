@@ -77,10 +77,20 @@ their path (417 path-junction crossings across 230 of the 2,291 drivable
 paths) and hold or ease down approaching a red or amber light, clearing the
 box if they are already in it. The phase logic was verified conflict-free
 (opposite axes never both green) over four simulated cycles in a node run.
-Signal geometry is instanced (pole, two heads, three lamps per head) and
-lamp states refresh once per second of simulated time. Known limits: no
-car-following yet, so stopped vehicles can overlap, and signals sit at the
-junction centre rather than on corners.
+Signal geometry is instanced (two poles, two heads, three lamps per head)
+and lamp states refresh once per second of simulated time. Car-following
+(added the next morning) keeps stopped vehicles spaced. A Wed Dec 9 4:30 PM
+pass moved each head off the junction centre onto its approach side, about
+7 m out along its axis (the north-south head south of the centre, the
+east-west head east of it), each on its own pole with the lamps facing the
+approaching traffic; which side each axis takes is a stylized
+approximation, not a survey of where real signals stand. The same pass
+fixed a bug the 12:42 PM draping pass had introduced in the lamp refresh
+(an out-of-scope height reference that would throw on every
+simulated-second refresh in the browser; syntax checks cannot catch scope
+errors, so tools/test_signals.mjs now extracts the signal block and runs
+it against a minimal THREE stub, asserting placement, terrain draping and
+lamp states over a full cycle).
 
 Second pass, same day: the living-city layer distance-culls its actors.
 Every simulated person, animal and vehicle more than 2,600 m (map distance)
