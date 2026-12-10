@@ -642,6 +642,11 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   });
   lcPostM.instanceMatrix.needsUpdate=true;
   const lcM1=new THREE.Matrix4(),lcM2=new THREE.Matrix4(),lcM3=new THREE.Matrix4();
+  // Lane discipline: India drives on the left. LANE is the per-class lateral
+  // offset (road class widths 18/15/12/9.5 -> lane centres at quarter width) that
+  // splits opposing traffic off the shared centreline; SIDEW puts pedestrians on
+  // the sidewalk ribbons (class 0-2 centre at w/2+1.3) or the kerb (class 3).
+  const LANE=[4.5,3.75,3,2.35],SIDEW=[10.3,8.8,7.3,4];
   // Walk animation / traffic / train schedule.
   function update(dt, simTime, dayTime=12, cam=null, rainWet=0) {
     const CULL=2600;
@@ -666,7 +671,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       if(n.riding){const rt=n.rideTrain, q=at(rt.p,rt.s-n.rideCoach*20.2*rt.dir);n.x=q.x+(n.rideSide||0);n.y=q.y+1.0;n.worldY=0.45;n.rideTime+=dt;if(n.rideTime>34){if(rt.stopTimer>0){const st=stops.filter(s=>s.p===rt.p).sort((a,b)=>Math.abs(a.s-rt.s)-Math.abs(b.s-rt.s))[0];const q2=st?at(st.p,st.s+(rand()*24-12)):null;if(q2){n.riding=false;n.worldY=0;n.x=q2.x;n.y=q2.y+14;n.boardTimer=0;const exitPath=nearestPath(n.x,n.y,activePaths);if(exitPath){n.path=exitPath.p;n.s=exitPath.s;}n.mode='idle';n.idle=2+rand()*3;disembarkCount++;}}}}
       else if(n.mode==='sit'||n.mode==='talk'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
       else if(n.mode==='idle'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
-      else if(n.path&&n.path.len>0){n.s+=dt*n.speed*(n.age==='child'?1.1:1);const q=at(n.path,n.s);n.yaw=Math.atan2(q.dx,-q.dy);n.x=q.x+Math.sin(n.phase*.35)*2;n.y=q.y+Math.cos(n.phase*.35)*2;if(n.s>n.path.len-5){n.s=0;n.mode=rand()<.18?'idle':'walk';n.idle=2+rand()*5;}}
+      else if(n.path&&n.path.len>0){n.s+=dt*n.speed*(n.age==='child'?1.1:1);const q=at(n.path,n.s);n.yaw=Math.atan2(q.dx,-q.dy);const sw=(SIDEW[n.path.kind]??4)*(i%2?1:-1);n.x=q.x+sw*-q.dy+Math.sin(n.phase*.35)*.7;n.y=q.y+sw*q.dx+Math.cos(n.phase*.35)*.7;if(n.s>n.path.len-5){n.s=0;n.mode=rand()<.18?'idle':'walk';n.idle=2+rand()*5;}}
       else {n.x+=Math.cos(n.phase)*dt*n.speed;n.y+=Math.sin(n.phase)*dt*n.speed;}
       if(!n.riding)n.worldY=groundY(n.x,n.y);
       const yaw=n.yaw??(n.path?Math.atan2(n.path.pts[1][0]-n.path.pts[0][0],n.path.pts[1][1]-n.path.pts[0][1]):0);
@@ -770,11 +775,12 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       if(v.type==='bus'&&v.stopTimer>0)v.stopTimer-=dt;
       else if(v.type==='bus'&&v.routeStops.length){const ahead=v.dir>0?v.routeStops.find(x=>x>=v.s)??v.routeStops[0]:[...v.routeStops].reverse().find(x=>x<=v.s)??v.routeStops[v.routeStops.length-1],distance=v.dir>0?(ahead-v.s+v.p.len)%v.p.len:(v.s-ahead+v.p.len)%v.p.len;if(distance<13&&ahead!==v.lastStop){v.s=ahead;v.lastStop=ahead;v.stopTimer=6+rand()*8;}else{v.s=(v.s+advCap(v,v.speed*dt*sigF*lcF)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;if(distance>30)v.lastStop=null;}}
       else{v.s=(v.s+advCap(v,v.speed*dt*sigF*lcF)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;}
-      const q=at(v.p,v.s),yaw=Math.atan2(q.dx,-q.dy),vy=groundY(q.x,q.y);
-      if(cam){const cd=Math.hypot(q.x-cam.x,q.y+cam.z);if(cd>CULL){cullStats.vehicles++;if(v.assetActor)v.assetActor.model.visible=false;for(const mesh of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,busWindows,autoWindows])mesh.setMatrixAt(i,ZERO);for(let wi=0;wi<6;wi++)roadWheels.setMatrixAt(i*6+wi,ZERO);for(let li=0;li<2;li++){vehHeadMesh.setMatrixAt(i*2+li,ZERO);vehTailMesh.setMatrixAt(i*2+li,ZERO);}continue;}}
+      const q=at(v.p,v.s),yaw=Math.atan2(q.dx*v.dir,-q.dy*v.dir),vy=groundY(q.x,q.y);
+      const lo=(LANE[v.p.kind]??2.35)*v.dir,ox=lo*-q.dy,oy=lo*q.dx; // left-hand side of the travel direction
+      if(cam){const cd=Math.hypot(q.x+ox-cam.x,q.y+oy+cam.z);if(cd>CULL){cullStats.vehicles++;if(v.assetActor)v.assetActor.model.visible=false;for(const mesh of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,busWindows,autoWindows])mesh.setMatrixAt(i,ZERO);for(let wi=0;wi<6;wi++)roadWheels.setMatrixAt(i*6+wi,ZERO);for(let li=0;li<2;li++){vehHeadMesh.setMatrixAt(i*2+li,ZERO);vehTailMesh.setMatrixAt(i*2+li,ZERO);}continue;}}
       if(v.assetActor)v.assetActor.model.visible=true;
-      if(v.assetActor){const a=v.assetActor;a.model.position.set(q.x,-a.minY*a.scale+vy,-q.y);a.model.rotation.y=yaw;dummy.position.set(0,0,0);dummy.scale.set(0,0,0);dummy.updateMatrix();for(const mesh of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,busWindows,autoWindows,vehHeadMesh,vehTailMesh])mesh.setMatrixAt(i,dummy.matrix);vehHeadMesh.setMatrixAt(i*2+1,dummy.matrix);vehTailMesh.setMatrixAt(i*2+1,dummy.matrix);continue;}
-      dummy.position.set(q.x,.2+vy,-q.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();const vehicleM=dummy.matrix.clone();
+      if(v.assetActor){const a=v.assetActor;a.model.position.set(q.x+ox,-a.minY*a.scale+vy,-(q.y+oy));a.model.rotation.y=yaw;dummy.position.set(0,0,0);dummy.scale.set(0,0,0);dummy.updateMatrix();for(const mesh of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,busWindows,autoWindows,vehHeadMesh,vehTailMesh])mesh.setMatrixAt(i,dummy.matrix);vehHeadMesh.setMatrixAt(i*2+1,dummy.matrix);vehTailMesh.setMatrixAt(i*2+1,dummy.matrix);continue;}
+      dummy.position.set(q.x+ox,.2+vy,-(q.y+oy));dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();const vehicleM=dummy.matrix.clone();
       const set=(mesh,scale)=>{dummy.scale.set(...scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);};
       set(carMesh,v.type==='car'?[1,1,1]:[0,0,0]);set(cabMesh,v.type==='car'?[1,1,1]:[0,0,0]);
       set(autoMesh,v.type==='auto'?[1,1,1]:[0,0,0]);
