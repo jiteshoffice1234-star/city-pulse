@@ -6,7 +6,7 @@ const src = readFileSync('living_city.js', 'utf8');
 const need = [
   "const trafF=(dayTime<4.5||dayTime>=22.5)?0.25:(dayTime<7?0.25+(dayTime-4.5)/2.5*0.75:(dayTime<21.5?1:1-(dayTime-21.5)*0.75));",
   "const vehShown=Math.max(2,Math.round((qualityVehicles||vehicleN)*trafF));",
-  "carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=busWindows.count=autoWindows.count=vehShown;roadWheels.count=vehShown*6;",
+  "carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=bikeMesh.count=bikeRiderMesh.count=busWindows.count=autoWindows.count=vehShown;roadWheels.count=vehShown*6;",
   "qualityVehicles=cfg.vehicles;",
 ];
 for (const n of need) if (!src.includes(n)) { console.error("MISSING " + n); process.exit(1); }

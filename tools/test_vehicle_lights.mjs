@@ -4,15 +4,15 @@
 import { readFileSync } from 'fs';
 const src = readFileSync('living_city.js', 'utf8');
 const need = [
-  "const VLIGHTS={car:[.6,.6,2.06],auto:[.5,1.05,1.28],bus:[.9,1.05,5.18],truck:[.85,1.1,3.52]};",
+  "const VLIGHTS={car:[.6,.6,2.06],auto:[.5,1.05,1.28],bus:[.9,1.05,5.18],truck:[.85,1.1,3.52],bike:[.25,.78,.8]};",
   "const vehHeadMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(0.1,7,5),new THREE.MeshBasicMaterial({color:0xfff3c4,transparent:true,opacity:0,depthWrite:false}),vehicleN*2);",
   "const vehTailMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(0.085,7,5),new THREE.MeshBasicMaterial({color:0xff4d38,transparent:true,opacity:0,depthWrite:false}),vehicleN*2);",
   "vehHeadMesh.count=vehTailMesh.count=vehShown*2;vehHeadMesh.material.opacity=vehTailMesh.material.opacity=1-dayF;",
   "const lp=VLIGHTS[v.type]||VLIGHTS.car;",
   "for(let li=0;li<2;li++){vehHeadMesh.setMatrixAt(i*2+li,vehicleM.clone().multiply(new THREE.Matrix4().makeTranslation(li?lp[0]:-lp[0],lp[1],lp[2])));vehTailMesh.setMatrixAt(i*2+li,vehicleM.clone().multiply(new THREE.Matrix4().makeTranslation(li?lp[0]:-lp[0],lp[1],-lp[2])));}",
   "vehHeadMesh.setMatrixAt(i*2+li,ZERO);vehTailMesh.setMatrixAt(i*2+li,ZERO);",
-  "for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows,roadWheels,vehHeadMesh,vehTailMesh]){m.frustumCulled=false;m.renderOrder=7;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}",
-  "for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows,roadWheels,vehHeadMesh,vehTailMesh])m.instanceMatrix.needsUpdate=true;",
+  "for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,busWindows,autoWindows,roadWheels,vehHeadMesh,vehTailMesh]){m.frustumCulled=false;m.renderOrder=7;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}",
+  "for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,busWindows,autoWindows,roadWheels,vehHeadMesh,vehTailMesh])m.instanceMatrix.needsUpdate=true;",
   "roadWheels,vehHeadMesh,vehTailMesh,sigPoleM,",
 ];
 for (const n of need) if (!src.includes(n)) { console.error("MISSING " + n); process.exit(1); }

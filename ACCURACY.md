@@ -294,7 +294,7 @@ vehicles are illustrative.
 - Verified: node --check on living_city.js and main.js; node test of the estimator on a two-station rail (boarding flag, wrap case, remaining dwell added, sorted etas, 3-shown cap); tools/validate_city_data.mjs passed. Cache bumped 4.17 -> 4.18.
 
 ## Tue Dec 8, 6:26 AM IST - Phase 2: car-following gap
-- living_city.js now groups vehicles per path and direction each frame, sorts each lane by track position and gives every vehicle a gap to the vehicle directly ahead (circular adjacency on loop-shaped paths, open ends on straight roads so a wrap-teleport never counts as a neighbour). Gap = raw distance minus both half-lengths (car 4.2 m, auto 2.6, bus 9.5, truck 7.5) minus a 1.2 m buffer.
+- living_city.js now groups vehicles per path and direction each frame, sorts each lane by track position and gives every vehicle a gap to the vehicle directly ahead (circular adjacency on loop-shaped paths, open ends on straight roads so a wrap-teleport never counts as a neighbour). Gap = raw distance minus both half-lengths (car 4.2 m, auto 2.6, bus 9.5, truck 7.5, two-wheeler 1.8) minus a 1.2 m buffer.
 - Movement is capped: a vehicle eases from full speed to a stop across an 8 m gap band and can never advance past its leader's rear. Buses between stops and plain traffic both use the same cap; bus-stop snaps and red-light clearing are untouched.
 - Coincident spawns skip clamping so they separate instead of deadlocking; opposite directions never interact.
 - Verified: node --check on living_city.js and main.js; node test (gap formula, follower never crosses a moving or stopped leader over 200 frames, loop wrap adjacency, coincident spawn separation, opposite-direction isolation); tools/validate_city_data.mjs passed. Cache bumped 4.18 -> 4.19.
@@ -325,3 +325,9 @@ Coach interiors (floor, ceiling, handrail poles, ceiling light strip) are a proc
 ### Lit windows at night (Dec 10, 2026)
 
 After dark the town shows scattered lit windows: a single instanced layer of small warm/cool quads placed flush against building facades, candidates collected per facade slot and per floor then shuffled and capped (700/1800/3400 per low/med/high; touch halves the cap). Lit fraction (58 percent) and colours are random, and placement derives from the mapped building footprints, not a survey of where real windows are or which are actually lit. Daytime shows none (opacity 0); temples (ty 4) are skipped. On hilly terrain each window samples the elevation grid for its own height.
+
+## Thu Dec 10, 6:50 PM IST - Phase 2: two-wheeler traffic archetype
+- The road fleet gains a motorcycle/scooter archetype (about 20 percent of spawns, the most common powered two-wheeler share on Mumbai suburban roads is stylised, not measured): a procedural 0.62 x 0.55 x 1.7 m body with a dark rider block on the seat, two instanced wheels (wheel scale 0.7) on the centreline fore and aft, and eight saturated scooter paint colours picked per instance.
+- Two-wheelers run the same road-aware traffic as everything else: car-following gap (half-length 0.9 m, the shortest in the fleet), red-light easing, level-crossing holds, night thinning and per-archetype lamp anchors (two small lamps at +-0.25 m, y 0.78, front/back +-0.8 m). Spawn speed 11.5 m/s, quicker than cars, slower than nothing.
+- No GLB swap: two-wheelers stay procedural (the assets folder has no licensed two-wheeler model), so the asset-actor path zero-scales the bike layers exactly like the other procedural fallbacks.
+- Verified: node --check on living_city.js; node test tools/test_bike.mjs (spawn mix, wheel slots, lamp anchors inside the silhouette, wiring in every mesh list); all twelve earlier node tests and validate_city_data.mjs pass. Cache bumped 4.44 -> 4.45.
