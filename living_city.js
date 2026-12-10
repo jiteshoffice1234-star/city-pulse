@@ -266,7 +266,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       j.axisA=dirs.length?dirs[0].axis:'ew';
       const cross=dirs.find(d=>d.axis!==j.axisA);
       j.axisB=cross?cross.axis:(j.axisA==='ew'?'ns':'ew');
-      j.off=(ji%5)*8.8;
+      j.off=(ji%5)*8.8;j.kA=dirs.length?dirs[0].k:2;j.hasB=!!cross;j.kB=cross?cross.k:j.kA;
     }
     // per-path signal crossings (which junctions each drivable path passes through, at what distance)
     const pgrid=new Map();
@@ -301,6 +301,26 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     });
   });
   for(const m of [sigPoleM,sigHeadM,sigLampR,sigLampA,sigLampGr]){m.frustumCulled=false;m.renderOrder=8;scene.add(m);}
+  // Zebra crossings: white stripe bands across every signalised junction approach,
+  // sitting between the signal head (7 m out) and the vehicle stop line (13 m hold).
+  const zebraG=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+  const zebraM=new THREE.InstancedMesh(zebraG,new THREE.MeshLambertMaterial({color:0xe8e4da}),Math.max(1,junctions.length*4*5));
+  {
+    const zebraDummy=new THREE.Object3D(),ZW=[18,15,12],ZOFF=[-1.84,-0.92,0,0.92,1.84];let zi=0;
+    for(const j of junctions){
+      for(const[axis,k]of(j.hasB?[[j.axisA,j.kA],[j.axisB,j.kB]]:[[j.axisA,j.kA]])){
+        const w=(ZW[k]||12)-1.5;
+        for(const sgn of[1,-1])for(const off of ZOFF){
+          const cx=axis==='ns'?j.x:j.x+sgn*(10.5+off),cy=axis==='ns'?j.y+sgn*(10.5+off):j.y;
+          zebraDummy.position.set(cx,groundY(cx,cy)+0.3+(6-k)*0.03+0.05,-cy);
+          zebraDummy.rotation.set(0,axis==='ns'?0:Math.PI/2,0);zebraDummy.scale.set(w,1,0.5);
+          zebraDummy.updateMatrix();zebraM.setMatrixAt(zi++,zebraDummy.matrix);
+        }
+      }
+    }
+    zebraM.count=zi;zebraM.instanceMatrix.needsUpdate=true;
+  }
+  zebraM.frustumCulled=false;zebraM.renderOrder=2;scene.add(zebraM);
   let lastSigSec=-1;
   function refreshSignals(T){
     for(let ji=0;ji<junctions.length;ji++){const j=junctions[ji];
@@ -824,6 +844,6 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   }
   function setQuality(q='high'){const cfg={low:{people:Math.min(npcCount,isTouch?55:85),animals:Math.min(animalN,8),vehicles:Math.min(vehicleN,18),trains:2,crows:4,pigeons:6},med:{people:Math.min(npcCount,isTouch?95:160),animals:Math.min(animalN,16),vehicles:Math.min(vehicleN,42),trains:Math.min(4,trains.length),crows:8,pigeons:12},high:{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length,crows:crowN,pigeons:pigeonN}}[q]||{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length,crows:crowN,pigeons:pigeonN};qualityPeople=cfg.people;qualityVehicles=cfg.vehicles;qualityCrows=Math.min(cfg.crows||0,crows.length);qualityPigeons=Math.min(cfg.pigeons||0,pigeons.length);bodies.count=heads.count=legsA.count=legsB.count=armsA.count=armsB.count=hair.count=cfg.people;eyes.count=pupils.count=cfg.people*2;animalMesh.count=animalHeads.count=animalTails.count=cfg.animals;animalLegs.count=cfg.animals*4;animalEars.count=cfg.animals*2;carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=bikeMesh.count=bikeRiderMesh.count=busWindows.count=autoWindows.count=cfg.vehicles;roadWheels.count=cfg.vehicles*6;activeTrainCount=Math.min(cfg.trains,trains.length,detailedTrainAvailable?detailedRakes.length:trains.length);trainBodies.count=trainRoofs.count=activeTrainCount*12;trainLowerWalls.count=trainUpperWalls.count=activeTrainCount*24;trainWindows.count=activeTrainCount*144;trainSeats.count=activeTrainCount*96;trainDoors.count=activeTrainCount*48;trainGlow.count=activeTrainCount*12;trainWheels.count=activeTrainCount*48;trainFloors.count=trainCeils.count=trainStrips.count=activeTrainCount*12;trainPoles.count=activeTrainCount*60;riderBodyMesh.count=riderHeadMesh.count=activeTrainCount*144;crowMesh.count=Math.min(cfg.crows||0,crows.length);pigeonMesh.count=Math.min(cfg.pigeons||0,pigeons.length);furnitureQuality(q);umbCanopy.instanceMatrix.needsUpdate=true;umbStick.instanceMatrix.needsUpdate=true;}
   setQuality(isTouch?'med':'high');
-  function setVisible(visible){layerVisible=visible;for(const o of [benchGroup,bodies,heads,eyes,pupils,legsA,legsB,armsA,armsB,hair,umbCanopy,umbStick,animalMesh,animalHeads,animalLegs,animalEars,animalTails,carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,busWindows,autoWindows,roadWheels,vehHeadMesh,vehTailMesh,sigPoleM,sigHeadM,sigLampR,sigLampA,sigLampGr,lcPostM,lcArmM,lcLampM,shelterGroup,crowMesh,pigeonMesh,...passengerMeshes])o.visible=visible;for(const o of trainRenderMeshes)o.visible=visible&&!detailedTrainAvailable;for(const a of [...humanActors,...animalActors,...vehicleActors])a.model.visible=visible;for(const a of detailedRakes)a.model.visible=visible;for(const o of [...Object.values(furnMeshes),furnGlowMesh,furnPoolMesh])if(o)o.visible=visible;if(sigModelMesh){sigModelMesh.visible=visible;sigPoleM.visible=false;sigHeadM.visible=false;}if(palmMesh)palmMesh.visible=visible;if(treeMesh)treeMesh.visible=visible;if(bushMesh)bushMesh.visible=visible;}
-  return {update,setQuality,setVisible,timetable,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length,detailedTrain:detailedTrainAvailable,animatedHumans:humanActors.length,animatedAnimals:animalActors.length,detailedVehicles:vehicleActors.length,culled:cullStats,signals:junctions.length,crossings:crossings.length,birds:crowMesh.count+pigeonMesh.count,furniture:{lights:furnMeshes.lights?furnMeshes.lights.count:0,benches:furnMeshes.benches?furnMeshes.benches.count:0,stalls:furnMeshes.stalls?furnMeshes.stalls.count:0,palms:palmMesh?palmMesh.count:0,trees:treeMesh?treeMesh.count:0,bushes:bushMesh?bushMesh.count:0},boardings:boardCount,disembarks:disembarkCount,umbrellas:umbOpenCount,peopleOut:bodies.count})};
+  function setVisible(visible){layerVisible=visible;for(const o of [benchGroup,bodies,heads,eyes,pupils,legsA,legsB,armsA,armsB,hair,umbCanopy,umbStick,animalMesh,animalHeads,animalLegs,animalEars,animalTails,carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,busWindows,autoWindows,roadWheels,vehHeadMesh,vehTailMesh,sigPoleM,sigHeadM,sigLampR,sigLampA,sigLampGr,lcPostM,lcArmM,lcLampM,shelterGroup,zebraM,crowMesh,pigeonMesh,...passengerMeshes])o.visible=visible;for(const o of trainRenderMeshes)o.visible=visible&&!detailedTrainAvailable;for(const a of [...humanActors,...animalActors,...vehicleActors])a.model.visible=visible;for(const a of detailedRakes)a.model.visible=visible;for(const o of [...Object.values(furnMeshes),furnGlowMesh,furnPoolMesh])if(o)o.visible=visible;if(sigModelMesh){sigModelMesh.visible=visible;sigPoleM.visible=false;sigHeadM.visible=false;}if(palmMesh)palmMesh.visible=visible;if(treeMesh)treeMesh.visible=visible;if(bushMesh)bushMesh.visible=visible;}
+  return {update,setQuality,setVisible,timetable,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length,detailedTrain:detailedTrainAvailable,animatedHumans:humanActors.length,animatedAnimals:animalActors.length,detailedVehicles:vehicleActors.length,culled:cullStats,signals:junctions.length,zebras:zebraM.count,crossings:crossings.length,birds:crowMesh.count+pigeonMesh.count,furniture:{lights:furnMeshes.lights?furnMeshes.lights.count:0,benches:furnMeshes.benches?furnMeshes.benches.count:0,stalls:furnMeshes.stalls?furnMeshes.stalls.count:0,palms:palmMesh?palmMesh.count:0,trees:treeMesh?treeMesh.count:0,bushes:bushMesh?bushMesh.count:0},boardings:boardCount,disembarks:disembarkCount,umbrellas:umbOpenCount,peopleOut:bodies.count})};
 }

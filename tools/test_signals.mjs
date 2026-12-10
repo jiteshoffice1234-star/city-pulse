@@ -21,23 +21,27 @@ class M4 { constructor() { this.p = [0, 0, 0]; this.r = 0; this.s = [1, 1, 1]; t
   makeTranslation(x, y, z) { this.t = [x, y, z]; return this; } }
 class Obj3 { constructor() { this.position = new V3(); this.rotation = new V3(); this.scale = new V3(); this.matrix = new M4(); }
   updateMatrix() { const m = new M4(); m.p = [this.position.x, this.position.y, this.position.z]; m.r = this.rotation.y; m.s = [this.scale.x, this.scale.y, this.scale.z]; this.matrix = m; } }
-class Geo { translate() { return this; } }
+class Geo { translate() { return this; } rotateX() { return this; } }
 class InstancedMesh { constructor(_g, _m, count) { this.count = count; this.mats = new Array(count).fill(null); this.instanceMatrix = { needsUpdate: false }; this.frustumCulled = true; this.renderOrder = 0; this.visible = true; }
   setMatrixAt(i, m) { this.mats[i] = m; } }
-const THREE = { Object3D: Obj3, Matrix4: M4, CylinderGeometry: Geo, BoxGeometry: Geo, SphereGeometry: Geo, MeshLambertMaterial: class { constructor(_) {} }, MeshBasicMaterial: class { constructor(_) {} }, InstancedMesh };
+const THREE = { Object3D: Obj3, Matrix4: M4, CylinderGeometry: Geo, BoxGeometry: Geo, SphereGeometry: Geo, PlaneGeometry: Geo, MeshLambertMaterial: class { constructor(_) {} }, MeshBasicMaterial: class { constructor(_) {} }, InstancedMesh };
 const scene = { add() {} };
 const groundY = () => 4; // constant fake relief so terrain draping is observable everywhere
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const paths = [];
 
 const factory = new Function('THREE', 'DATA', 'paths', 'scene', 'groundY', 'clamp',
-  block + '\n;return { junctions, sigState, refreshSignals, sigPoleM, sigHeadM, sigLampR, sigLampA, sigLampGr };');
+  block + '\n;return { junctions, sigState, refreshSignals, sigPoleM, sigHeadM, sigLampR, sigLampA, sigLampGr, zebraM };');
 const S = factory(THREE, DATA, paths, scene, groundY, clamp);
 let fails = 0; const ok = (c, msg) => { if (!c) { fails++; console.error('FAIL:', msg); } };
 
 ok(S.junctions.length >= 100, 'junction count >= 100, got ' + S.junctions.length);
 ok(S.sigPoleM.count === S.junctions.length * 2, 'pole instances = junctions*2');
 ok(S.sigHeadM.count === S.junctions.length * 2, 'head instances = junctions*2');
+ok(S.zebraM.count > 800, 'zebra stripes placed, got ' + S.zebraM.count);
+ok(S.zebraM.count <= S.junctions.length * 4 * 5, 'zebra count within allocation');
+const zFirst = S.zebraM.mats[0];
+ok(zFirst && Math.abs(zFirst.p[1] - (4 + 0.3 + 0.05 + (6 - (S.junctions[0].kA === undefined ? 2 : S.junctions[0].kA)) * 0.03)) < 0.02, 'zebra stripe draped just above the road surface');
 
 const OUT = 7;
 const j0 = S.junctions[0];
