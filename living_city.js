@@ -591,6 +591,9 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   const lcPostM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.24,3.4,0.24).translate(0,1.7,0),new THREE.MeshLambertMaterial({color:0x4a4a4e}),Math.max(2,crossings.length*2));
   const lcArmM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.16,0.16,1),new THREE.MeshLambertMaterial({color:0xd23b2f}),Math.max(2,crossings.length*2));
   lcPostM.count=lcArmM.count=crossings.length*2;
+  const lcLampM=new THREE.InstancedMesh(new THREE.SphereGeometry(0.12,8,6),new THREE.MeshBasicMaterial({color:0xff2a1e}),Math.max(2,crossings.length*2)); // red warning lamp on each barrier post, flashing while the barrier is down
+  lcLampM.count=crossings.length*2;lcLampM.frustumCulled=false;lcLampM.renderOrder=8;scene.add(lcLampM);
+  for(let i=0;i<crossings.length*2;i++)lcLampM.setMatrixAt(i,ZERO);
   for(const m of [lcPostM,lcArmM]){m.frustumCulled=false;m.renderOrder=6;scene.add(m);}
   crossings.forEach((cr,ci)=>{
     for(let side=0;side<2;side++){
@@ -775,6 +778,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     // corridor and stay down until the full 12-coach rake (about 257 m) has
     // cleared behind the crossing.
     if(crossings.length){
+      const blink=Math.floor(tSig*1.6)%2===0; // warning lamps flash alternately at 1.6 Hz while a barrier is down
       for(let ci=0;ci<crossings.length;ci++){
         const cr=crossings[ci];let closed=false;
         for(let ti=0;ti<activeTrainCount;ti++){const tr=trains[ti];if(!tr||tr.p!==cr.p)continue;const L=tr.p.len,ahead=tr.dir>0?(cr.s-tr.s+L)%L:(tr.s-cr.s+L)%L;if(ahead<130||L-ahead<257){closed=true;break;} // 257 m: the full 12-coach rake (12x20.4) plus clearance, so the barriers hold until the last coach clears
@@ -785,8 +789,13 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
           lcM1.makeTranslation(px,groundY(px,py)+2.4,-py);lcM2.makeRotationY(side?cr.a+Math.PI:cr.a);lcM3.makeRotationX(cr.ang);
           lcM1.multiply(lcM2).multiply(lcM3);lcArmM.setMatrixAt(ci*2+side,lcM1);
         }
+        for(let side=0;side<2;side++){
+          const sgn=side?1:-1,px=cr.x+sgn*Math.sin(cr.a)*cr.off,py=cr.y-sgn*Math.cos(cr.a)*cr.off;
+          if(closed&&(side===0)===blink)lcLampM.setMatrixAt(ci*2+side,lcM1.makeTranslation(px,groundY(px,py)+3.05,-py));
+          else lcLampM.setMatrixAt(ci*2+side,ZERO);
+        }
       }
-      lcArmM.instanceMatrix.needsUpdate=true;
+      lcArmM.instanceMatrix.needsUpdate=true;lcLampM.instanceMatrix.needsUpdate=true;
     }
     if(detailedTrainAvailable){
       detailedRakes.forEach((entry,i)=>{const tr=entry.train;entry.model.visible=i<activeTrainCount;if(i>=activeTrainCount)return;const q=at(tr.p,tr.s-5.5*20.4*tr.dir);entry.model.position.set(q.x,0.02,-q.y);entry.model.rotation.set(0,Math.atan2(q.dx*tr.dir,-q.dy*tr.dir),0);entry.doors.forEach(d=>{d.obj.position.z=d.base.z+(tr.stopTimer>0?d.side*.48:0);});});
