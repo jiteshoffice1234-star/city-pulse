@@ -335,6 +335,13 @@ After dark the town shows scattered lit windows: a single instanced layer of sma
 ## Thu Dec 10, 8:55 PM IST - Phase 3: zebra crossings at signal junctions
 Every signalised junction now carries white zebra bands across each real approach leg: five 0.5 m stripes at 0.92 m pitch per leg, the band centred 10.5 m out from the junction centre, so it sits between the signal head (7 m) and the vehicle stop line (13 m hold). Stripe length spans the approach road's true width from its class (18/15/12 m for classes 0/1/2, minus a 1.5 m edge margin), draped on the relief at road-surface height +5 cm, with per-class surface offsets (0.3 + (6-k)*0.03). Legs are placed only on axes that actually carry a mapped road (the hasB gate records whether a cross-classified road was found), so bends and one-road junctions get no phantom stripes. One static InstancedMesh allocated at junctions*4*5 quads with the count trimmed to the real total (1,960 stripes across 131 junctions on the current data), added to the layer toggle and to stats(). Verified by the new tools/test_zebra.mjs (placement, pitch, rotation, draping, allocation, hasB leg counts against real city.json) plus extended assertions in tools/test_signals.mjs; all fourteen tests and validate_city_data pass. Cache 4.46.
 
+## Fri Dec 11, 2:25 AM IST - pedestrians cross at the zebra crossings
+
+- Crossing sites: for each zebra band, the s value on the matching road path where a sidewalk pedestrian reaches it, found by grid-hash junction lookup, axis-alignment and per-sample lateral/along checks (buildCrossTriggers, 82 sites across 62 road paths).
+- Pedestrians walking their sidewalk now cross the road at the band when the walk signal is green: crossing starts only while that approach holds vehicles at red with enough red time left to finish (distance over 2x the sidewalk offset at 2.2x walk speed plus a 20% buffer), some peds keep walking instead, and a cooldown stops immediate re-triggers. Crossing peds walk the diagonal from one sidewalk centre to the other plus 3 m forward, then rejoin normal walking.
+- Vehicles already hold at red 13 m out with the bands at 10.5 m, so crossing peds cross in front of the stopped queue.
+- New tools/test_crossings.mjs extracts buildCrossTriggers plus the shared at() sampler and verifies every trigger: on the aligned axis, 8-13 m along the axis from the junction centre, within 5 m lateral, red-start offset inside the 44 s cycle. Stats gains crossingsWalked.
+
 ## Fri Dec 11, 12:35 AM IST - pedestrian signal lamps
 
 - Two 0.15 m sphere lamps (red 0xff3b30, green 0x30d158) mounted on each of the 262 signal poles at 2.4 m height, 0.4 m offset toward that approach's zebra crossing.
