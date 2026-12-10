@@ -713,14 +713,21 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       else if(n.mode==='idle'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
       else if(n.path&&n.path.len>0){
         if(n.cross){const c=n.cross,step=dt*n.speed*2.2,ddx=c.tx-n.x,ddy=c.ty-n.y,d=Math.hypot(ddx,ddy);if(d<=step||d<0.05){n.x=c.tx;n.y=c.ty;n.cross=null;n.crossCd=14;}else{n.x+=ddx/d*step;n.y+=ddy/d*step;n.yaw=Math.atan2(ddx,-ddy);}}
+        else if(n.wait){n.waitT+=dt;const trig=n.wait.trig,pst=sigState(trig.j,trig.axis,t),q=at(n.path,n.s),sw=(SIDEW[n.path.kind]??4)*(i%2?1:-1),fsw=sw>0?1:-1;n.yaw=Math.atan2(fsw*q.dy,fsw*q.dx);
+          if(pst==='red'){const rem=24-(((t-trig.redStart)%SIG_CYCLE)+SIG_CYCLE)%SIG_CYCLE,crossTime=Math.hypot(2*sw,3)/(n.speed*2.2);if(rem>crossTime*1.2&&rand()<0.85){n.cross={tx:q.x-sw*-q.dy+q.dx*3,ty:q.y-sw*q.dx+q.dy*3};crossCount++;n.wait=null;}}
+          if(n.wait&&n.waitT>25){n.wait=null;n.crossCd=14;}
+        }
         else{n.s+=dt*n.speed*(n.age==='child'?1.1:1);if(n.crossCd>0)n.crossCd-=dt;const q=at(n.path,n.s);n.yaw=Math.atan2(q.dx,-q.dy);const sw=(SIDEW[n.path.kind]??4)*(i%2?1:-1);n.x=q.x+sw*-q.dy+Math.sin(n.phase*.35)*.7;n.y=q.y+sw*q.dx+Math.cos(n.phase*.35)*.7;
         const crossList=crossTriggers.get(n.path);
-        if(crossList&&(!n.crossCd||n.crossCd<=0)&&n.s<n.path.len-8){for(const trig of crossList){if(Math.abs(trig.s-n.s)>=1.8)continue;const pst=sigState(trig.j,trig.axis,t);if(pst!=='red')break;const rem=24-(((t-trig.redStart)%SIG_CYCLE)+SIG_CYCLE)%SIG_CYCLE;const crossTime=Math.hypot(2*sw,3)/(n.speed*2.2);if(rem>crossTime*1.2&&rand()<0.45){n.cross={tx:q.x-sw*-q.dy+q.dx*3,ty:q.y-sw*q.dx+q.dy*3};crossCount++;}break;}}
+        if(crossList&&(!n.crossCd||n.crossCd<=0)&&n.s<n.path.len-8){for(const trig of crossList){if(Math.abs(trig.s-n.s)>=1.8)continue;const pst=sigState(trig.j,trig.axis,t);
+          if(pst==='red'){const rem=24-(((t-trig.redStart)%SIG_CYCLE)+SIG_CYCLE)%SIG_CYCLE,crossTime=Math.hypot(2*sw,3)/(n.speed*2.2);if(rem>crossTime*1.2&&rand()<0.45){n.cross={tx:q.x-sw*-q.dy+q.dx*3,ty:q.y-sw*q.dx+q.dy*3};crossCount++;}}
+          else if(rand()<0.3){n.wait={trig};n.waitT=0;const fsw=sw>0?1:-1;n.yaw=Math.atan2(fsw*q.dy,fsw*q.dx);}
+          break;}}
         if(n.s>n.path.len-5){n.s=0;n.mode=rand()<.18?'idle':'walk';n.idle=2+rand()*5;}}}
       else {n.x+=Math.cos(n.phase)*dt*n.speed;n.y+=Math.sin(n.phase)*dt*n.speed;}
       if(!n.riding)n.worldY=groundY(n.x,n.y);
       const yaw=n.yaw??(n.path?Math.atan2(n.path.pts[1][0]-n.path.pts[0][0],n.path.pts[1][1]-n.path.pts[0][1]):0);
-      const walking=n.mode==='walk', sitting=n.mode==='sit', bob=walking?Math.abs(Math.sin(n.phase))*0.06:Math.sin(t+n.phase)*0.012;
+      const walking=n.mode==='walk'&&!n.wait, sitting=n.mode==='sit', bob=walking?Math.abs(Math.sin(n.phase))*0.06:Math.sin(t+n.phase)*0.012;
       if(n.assetActor){const a=n.assetActor;a.model.position.set(n.x,(n.worldY||0)-a.minY*a.scale,-n.y);a.model.rotation.y=yaw;if(a.mixer){const state=sitting?'sit':walking?'walk':'idle',clip=a.clips[state]||a.clips.idle||a.clips.walk;if(clip&&clip!==a.current){if(a.action)a.action.fadeOut(.18);a.action=a.mixer.clipAction(clip);a.action.reset().fadeIn(.18).play();a.current=clip;}a.mixer.update(dt);}dummy.position.set(0,0,0);dummy.scale.set(0,0,0);dummy.updateMatrix();for(const mesh of [bodies,heads,legsA,legsB,armsA,armsB,hair])mesh.setMatrixAt(i,dummy.matrix);for(let e=0;e<2;e++){eyes.setMatrixAt(i*2+e,dummy.matrix);pupils.setMatrixAt(i*2+e,dummy.matrix);}placeUmbrella(i,n,yaw,bob);continue;}
       dummy.position.set(n.x,(n.worldY||0)+(sitting?0.82:0.98)*n.scale+bob,-n.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(n.scale,n.scale,n.scale);dummy.updateMatrix();bodies.setMatrixAt(i,dummy.matrix);
       dummy.position.set(n.x,(n.worldY||0)+(sitting?1.36:1.58)*n.scale+bob,-n.y);dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);

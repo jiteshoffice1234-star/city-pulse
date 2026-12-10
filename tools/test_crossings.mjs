@@ -55,5 +55,5 @@ for (const [p, list] of map) {
 }
 ok(total >= 60, 'total triggers >= 60, got ' + total);
 ok(bad === 0, 'bad triggers = 0, got ' + bad);
-for (const w of ['crossTriggers.get(n.path)', 'n.cross={tx:', 'crossingsWalked:crossCount', 'buildCrossTriggers(junctions,activePaths,at,SIDEW,SIG_CYCLE)']) ok(src.includes(w), 'wiring: ' + w);
+for (const w of ['crossTriggers.get(n.path)', 'n.cross={tx:', 'crossingsWalked:crossCount', 'buildCrossTriggers(junctions,activePaths,at,SIDEW,SIG_CYCLE)', 'n.wait={trig}', "n.mode==='walk'&&!n.wait", 'n.waitT>25']) ok(src.includes(w), 'wiring: ' + w);
 if (!fails) console.log('CROSSINGS_OK triggers=' + total + ' paths=' + map.size); else process.exit(1);
