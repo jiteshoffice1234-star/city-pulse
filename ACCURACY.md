@@ -313,3 +313,7 @@ Street lamps, park benches and market stalls are CC0 models instanced at determi
 ### Train coach interiors (Dec 8, 2026)
 
 Coach interiors (floor, ceiling, handrail poles, ceiling light strip) are a procedural stylized approximation placed from the same coach transforms, not measured from real EMU carriages. Visible through the window band and when the camera enters a coach in Fly mode; hidden together with the procedural rake whenever the (still unbundled) detailed GLB rake loads.
+
+### Lit windows at night (Dec 10, 2026)
+
+After dark the town shows scattered lit windows: a single instanced layer of small warm/cool quads placed flush against building facades, candidates collected per facade slot and per floor then shuffled and capped (700/1800/3400 per low/med/high; touch halves the cap). Lit fraction (58 percent) and colours are random, and placement derives from the mapped building footprints, not a survey of where real windows are or which are actually lit. Daytime shows none (opacity 0); temples (ty 4) are skipped. On hilly terrain each window samples the elevation grid for its own height.

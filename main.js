@@ -21,9 +21,9 @@ window.addEventListener('unhandledrejection', (e) => errors.push('rej:' + String
 const hash = new URLSearchParams(location.hash.slice(1));
 const isTouch = matchMedia('(pointer:coarse)').matches || innerWidth < 720;
 const QUAL = {
-  low: { pr: Math.min(devicePixelRatio, 1.25), cull: 3600, cars: 250, lights: 3500, trees: 3500, shadows: false, label: 'Low' },
-  med: { pr: Math.min(devicePixelRatio, 1.5), cull: 7500, cars: 650, lights: 9000, trees: 9000, shadows: true, label: 'Medium' },
-  high: { pr: Math.min(devicePixelRatio, 2), cull: 1e9, cars: 1100, lights: 16000, trees: 16000, shadows: true, label: 'High' },
+  low: { pr: Math.min(devicePixelRatio, 1.25), cull: 3600, cars: 250, lights: 3500, wins: 700, trees: 3500, shadows: false, label: 'Low' },
+  med: { pr: Math.min(devicePixelRatio, 1.5), cull: 7500, cars: 650, lights: 9000, wins: 1800, trees: 9000, shadows: true, label: 'Medium' },
+  high: { pr: Math.min(devicePixelRatio, 2), cull: 1e9, cars: 1100, lights: 16000, wins: 3400, trees: 16000, shadows: true, label: 'High' },
 };
 let quality = hash.get('q') || (isTouch ? ((navigator.deviceMemory || 8) <= 2 ? 'low' : 'med') : 'high');
 
@@ -194,6 +194,7 @@ async function load() {
   try { bakeAO(groundMat, DATA.b, DATA.win); } catch (e) { console.warn('AO bake skipped', e); }
   const bc = buildBuildings(DATA.b, { hAt: TERR ? terrainHAt : null }); // Phase 1.5: raise buildings onto the relief in the hills
   for (const c of bc) { const m = new THREE.Mesh(c.geom, bm); m.renderOrder = 6; m.castShadow = true; m.receiveShadow = true; scene.add(m); layers.buildings.push({ m, cx: c.cx, cz: c.cz }); buildingMeshes.push(m); }
+  makeWindowLights(); // Phase 3: scattered lit windows after dark
 
   setProgress(72, 'Street lights and traffic');
   await tick();
@@ -284,6 +285,54 @@ function makeStreetLights() {
   const mat = new THREE.PointsMaterial({ size: 22, sizeAttenuation: true, map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false });
   lightPts = new THREE.Points(g, mat); lightPts.renderOrder = 8; lightPts.frustumCulled = false; scene.add(lightPts);
   lightPts.userData.total = pos.length / 3;
+}
+
+let winMesh = null;
+function makeWindowLights() {
+  // Phase 3: after dark the town shows scattered lit windows. Candidates are
+  // collected per facade slot and floor, then shuffled and capped, so lit
+  // windows spread across the whole town instead of stopping at the first cap.
+  const r = rng(20261);
+  const cand = [];
+  const step = 3.4, litP = 0.58;
+  for (const [h, , f, ty] of DATA.b) {
+    if (h < 2.6 || ty === 4) continue; // temples get spires, not window grids
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1; // fixes the outward normal for either winding
+    const maxF = Math.max(1, Math.min(4, Math.floor((h - 2) / 3)));
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 2.2) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const cnt = Math.floor(L / step);
+      for (let k = 0; k < cnt; k++) {
+        const t = (k + 0.5) * (L / cnt);
+        const px = xi + dx * t, py = yi + dy * t;
+        const baseY = TERR && terrainHAt ? terrainHAt(px, py) : 0;
+        for (let fl = 0; fl < maxF; fl++) {
+          const wy = baseY + 1.9 + fl * 3.0;
+          if (wy > baseY + h - 0.9 || r() > litP) continue;
+          cand.push([px + nx * 0.07, wy, -(py + ny * 0.07), Math.atan2(nx, -ny), r() < 0.78 ? 0xffd28a : 0xbfd4ff]);
+        }
+      }
+    }
+  }
+  for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
+  const cap = Math.min(cand.length, isTouch ? 1200 : 3600);
+  const use = cand.slice(0, cap);
+  const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 0.62), mat, Math.max(1, use.length));
+  for (let i = 0; i < use.length; i++) {
+    dummy.position.set(use[i][0], use[i][1], use[i][2]); dummy.rotation.set(0, use[i][3], 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix); mesh.setColorAt(i, new THREE.Color(use[i][4]));
+  }
+  mesh.renderOrder = 7; mesh.frustumCulled = false;
+  mesh.userData.total = use.length;
+  scene.add(mesh); winMesh = mesh;
 }
 
 // ---------- trees ----------
@@ -1219,6 +1268,7 @@ function loop() {
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   if (lightPts) { lightPts.material.opacity = Math.min(1, U.night.value * 1.1); lightPts.visible = U.night.value > 0.02; lightPts.geometry.setDrawRange(0, Math.min(Q.lights, lightPts.userData.total)); lightPts.material.size = 22; }
+  if (winMesh) { winMesh.material.opacity = Math.min(0.92, U.night.value * 1.05); winMesh.visible = U.night.value > 0.02 && winMesh.userData.total > 0; winMesh.count = Math.min(winMesh.userData.total, Q.wins); winMesh.instanceMatrix.needsUpdate = true; }
   if (livingCity) livingCity.update(dt, T, env.st.t, camera.position, e.wet); // Phase 1.6: distance-cull far actors
   updateBoats(T);
   if (frame % 2 === 0) updateLabels();
