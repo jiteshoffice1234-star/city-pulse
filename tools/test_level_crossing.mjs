@@ -11,7 +11,7 @@ const need = [
   "if(ahead<130||L-ahead<257){closed=true;break;} // 257 m: the full 12-coach rake (12x20.4) plus clearance, so the barriers hold until the last coach clears",
   "cr.ang+=((closed?0.07:1.35)-cr.ang)*Math.min(1,dt*1.6);",
   "lcM1.multiply(lcM2).multiply(lcM3);lcArmM.setMatrixAt(ci*2+side,lcM1);",
-  "sigLampR,sigLampA,sigLampGr,lcPostM,lcArmM,crowMesh",
+  "sigLampR,sigLampA,sigLampGr,lcPostM,lcArmM,lcLampM,shelterGroup,crowMesh",
   "signals:junctions.length,crossings:crossings.length,",
 ];
 for (const n of need) if (!src.includes(n)) { console.error("MISSING " + n); process.exit(1); }
