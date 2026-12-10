@@ -310,6 +310,10 @@ vehicles are illustrative.
 
 Street lamps, park benches and market stalls are CC0 models instanced at deterministic placements derived from real road and POI geometry: lamps every 55 m along class 0-1 roads, offset 5.4 m from the centreline on alternating sides, skipped within 15 m of a mapped junction or 25 m of another lamp (max 8 per road); up to 3 benches per mapped park zone and 1-2 stalls per marketplace zone. Placement is decorative approximation from mapped geometry, not a survey of where real furniture stands. Counts are capped per quality tier (lamps 50/100/170, benches 12/22/32, stalls 4/8/12 for low/med/high). Lamp glow at night is an emissive approximation (warm spheres at the arm tips plus a faint additive ground pool), not real light sources. Furniture, palms, street trees, bushes and traffic signals are draped on the same elevation grid at placement time, so lamps, benches, stalls and signals no longer float over or sink into hilly ground. Like the actors, placement samples the 24 m grid, so on steep stretches a lamp or signal can sit a fraction of a metre off the draped road edge; on the plain the sampler returns 0 m and placement is unchanged.
 
+### Railway level crossings (Dec 10, 2026)
+
+Where the corridor crosses a major road, a barrier pair stands on the road shoulders and drops while a train is within 130 m ahead on the corridor (or until the full 12-coach rake, about 257 m, has cleared behind it), lifting again once it clears. Crossings are found geometrically (rail samples against the road-segment grid, near-parallel stretches rejected) and capped at 16. Barriers are visual only: road traffic is governed by the junction signals and does not stop for the barriers (a known limitation, noted here rather than claimed as simulated).
+
 ### Train headlamps at night (Dec 10, 2026)
 
 Each rake's lead coach carries a warm headlamp pair at the front, fading in with dusk (same day-factor as the vehicle lamps) and hidden together with the procedural rake whenever the detailed GLB rake loads. Placement is stylized (two 16 cm spheres on the lead coach's front face), not measured from a real EMU headstock.

@@ -551,6 +551,43 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     if(umbrellaOpenNow&&holder){dummy.position.set(n.x,(n.worldY||0)+1.86*n.scale+bob,-n.y);dummy.rotation.set(0,yaw,0.1+((i%5)-2)*.05);dummy.scale.set(1.15*n.scale,1.15*n.scale,1.15*n.scale);dummy.updateMatrix();umbCanopy.setMatrixAt(i,dummy.matrix);dummy.position.set(n.x,(n.worldY||0)+1.62*n.scale+bob,-n.y);dummy.rotation.set(0,0,0);dummy.scale.set(1,1.15*n.scale,1);dummy.updateMatrix();umbStick.setMatrixAt(i,dummy.matrix);umbOpenCount++;}
     else{umbCanopy.setMatrixAt(i,ZERO);umbStick.setMatrixAt(i,ZERO);}
   }
+  // Phase 3: railway level crossings. Where the corridor crosses a major road,
+  // a barrier pair stands on the road shoulders and drops while a train is
+  // close along the corridor, lifting again once the last coach has cleared.
+  // Barriers are visual only: road traffic is governed by the junction signals.
+  const crossings=(function(){
+    const roadHalf={0:5.5,1:5.0,2:4.5,3:4.0}, segs=[], cell=48, grid=new Map();
+    (DATA.r||[]).forEach(r=>{const k=r[0];if(k>2||!r[2])return;const f=r[2];for(let i=0;i+3<f.length;i+=2)segs.push({x1:f[i],y1:f[i+1],x2:f[i+2],y2:f[i+3],k});});
+    segs.forEach((sg,i)=>{const x0=Math.floor(Math.min(sg.x1,sg.x2)/cell),x1=Math.floor(Math.max(sg.x1,sg.x2)/cell),y0=Math.floor(Math.min(sg.y1,sg.y2)/cell),y1=Math.floor(Math.max(sg.y1,sg.y2)/cell);for(let gx=x0;gx<=x1;gx++)for(let gy=y0;gy<=y1;gy++){const key=gx+','+gy;let a=grid.get(key);if(!a){a=[];grid.set(key,a);}a.push(i);}});
+    const segHit=(sg,px,py)=>{const dx=sg.x2-sg.x1,dy=sg.y2-sg.y1,L2=dx*dx+dy*dy||1;let t=((px-sg.x1)*dx+(py-sg.y1)*dy)/L2;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(sg.x1+dx*t),py-(sg.y1+dy*t));};
+    const nearHit=(q)=>{const gx=Math.floor(q.x/cell),gy=Math.floor(q.y/cell);for(let ax=-1;ax<=1;ax++){for(let ay=-1;ay<=1;ay++){const a=grid.get((gx+ax)+','+(gy+ay));if(!a)continue;for(const i of a){const sg=segs[i];if(segHit(sg,q.x,q.y)>=4.5)continue;const rl=Math.hypot(sg.x2-sg.x1,sg.y2-sg.y1)||1;if(Math.abs((sg.x2-sg.x1)*q.dx+(sg.y2-sg.y1)*q.dy)/rl>0.9)continue;return sg;}}}return null;};
+    const out=[];
+    for(const p of rails){
+      let s=0;
+      while(s<p.len&&out.length<16){
+        const q=at(p,s),hit=nearHit(q);
+        if(hit){
+          const a=Math.atan2(q.dx,-q.dy),off=(roadHalf[hit.k]||4.5)+0.9,L=Math.max(2.2,off-3.4);
+          out.push({p,s,x:q.x,y:q.y,a,off,L,ang:1.35});
+          s+=45;
+        } else s+=3;
+      }
+    }
+    return out;
+  })();
+  const lcPostM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.24,3.4,0.24).translate(0,1.7,0),new THREE.MeshLambertMaterial({color:0x4a4a4e}),Math.max(2,crossings.length*2));
+  const lcArmM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.16,0.16,1),new THREE.MeshLambertMaterial({color:0xd23b2f}),Math.max(2,crossings.length*2));
+  lcPostM.count=lcArmM.count=crossings.length*2;
+  for(const m of [lcPostM,lcArmM]){m.frustumCulled=false;m.renderOrder=6;scene.add(m);}
+  crossings.forEach((cr,ci)=>{
+    for(let side=0;side<2;side++){
+      const sgn=side?1:-1,px=cr.x+sgn*Math.sin(cr.a)*cr.off,py=cr.y-sgn*Math.cos(cr.a)*cr.off;
+      dummy.position.set(px,groundY(px,py),-py);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
+      lcPostM.setMatrixAt(ci*2+side,dummy.matrix);
+    }
+  });
+  lcPostM.instanceMatrix.needsUpdate=true;
+  const lcM1=new THREE.Matrix4(),lcM2=new THREE.Matrix4(),lcM3=new THREE.Matrix4();
   // Walk animation / traffic / train schedule.
   function update(dt, simTime, dayTime=12, cam=null, rainWet=0) {
     const CULL=2600;
@@ -718,7 +755,24 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
         if(ci===0){trainGlow.setMatrixAt(tr.base+ci,dummy.matrix);trainLampMesh.setMatrixAt(ti*2,coachM.clone().multiply(new THREE.Matrix4().makeTranslation(-0.85,-1.4,9.78)));trainLampMesh.setMatrixAt(ti*2+1,coachM.clone().multiply(new THREE.Matrix4().makeTranslation(0.85,-1.4,9.78)));}
       }
     }
-    for(const m of [...trainRenderMeshes,...passengerMeshes])m.instanceMatrix.needsUpdate=true;trainLampMesh.instanceMatrix.needsUpdate=true;
+        for(const m of [...trainRenderMeshes,...passengerMeshes])m.instanceMatrix.needsUpdate=true;trainLampMesh.instanceMatrix.needsUpdate=true;
+    // Level crossings: barriers drop while a train is within 130 m ahead on the
+    // corridor and stay down until the full 12-coach rake (about 257 m) has
+    // cleared behind the crossing.
+    if(crossings.length){
+      for(let ci=0;ci<crossings.length;ci++){
+        const cr=crossings[ci];let closed=false;
+        for(let ti=0;ti<activeTrainCount;ti++){const tr=trains[ti];if(!tr||tr.p!==cr.p)continue;const L=tr.p.len,ahead=tr.dir>0?(cr.s-tr.s+L)%L:(tr.s-cr.s+L)%L;if(ahead<130||L-ahead<257){closed=true;break;} // 257 m: the full 12-coach rake (12x20.4) plus clearance, so the barriers hold until the last coach clears
+        }
+        cr.ang+=((closed?0.07:1.35)-cr.ang)*Math.min(1,dt*1.6);
+        for(let side=0;side<2;side++){
+          const sgn=side?1:-1,px=cr.x+sgn*Math.sin(cr.a)*cr.off,py=cr.y-sgn*Math.cos(cr.a)*cr.off;
+          lcM1.makeTranslation(px,groundY(px,py)+2.4,-py);lcM2.makeRotationY(side?cr.a+Math.PI:cr.a);lcM3.makeRotationX(cr.ang);
+          lcM1.multiply(lcM2).multiply(lcM3);lcArmM.setMatrixAt(ci*2+side,lcM1);
+        }
+      }
+      lcArmM.instanceMatrix.needsUpdate=true;
+    }
     if(detailedTrainAvailable){
       detailedRakes.forEach((entry,i)=>{const tr=entry.train;entry.model.visible=i<activeTrainCount;if(i>=activeTrainCount)return;const q=at(tr.p,tr.s-5.5*20.4*tr.dir);entry.model.position.set(q.x,0.02,-q.y);entry.model.rotation.set(0,Math.atan2(q.dx*tr.dir,-q.dy*tr.dir),0);entry.doors.forEach(d=>{d.obj.position.z=d.base.z+(tr.stopTimer>0?d.side*.48:0);});});
     }
@@ -727,6 +781,6 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   }
   function setQuality(q='high'){const cfg={low:{people:Math.min(npcCount,isTouch?55:85),animals:Math.min(animalN,8),vehicles:Math.min(vehicleN,18),trains:2,crows:4,pigeons:6},med:{people:Math.min(npcCount,isTouch?95:160),animals:Math.min(animalN,16),vehicles:Math.min(vehicleN,42),trains:Math.min(4,trains.length),crows:8,pigeons:12},high:{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length,crows:crowN,pigeons:pigeonN}}[q]||{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length,crows:crowN,pigeons:pigeonN};qualityPeople=cfg.people;qualityVehicles=cfg.vehicles;qualityCrows=Math.min(cfg.crows||0,crows.length);qualityPigeons=Math.min(cfg.pigeons||0,pigeons.length);bodies.count=heads.count=legsA.count=legsB.count=armsA.count=armsB.count=hair.count=cfg.people;eyes.count=pupils.count=cfg.people*2;animalMesh.count=animalHeads.count=animalTails.count=cfg.animals;animalLegs.count=cfg.animals*4;animalEars.count=cfg.animals*2;carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=busWindows.count=autoWindows.count=cfg.vehicles;roadWheels.count=cfg.vehicles*6;activeTrainCount=Math.min(cfg.trains,trains.length,detailedTrainAvailable?detailedRakes.length:trains.length);trainBodies.count=trainRoofs.count=activeTrainCount*12;trainLowerWalls.count=trainUpperWalls.count=activeTrainCount*24;trainWindows.count=activeTrainCount*144;trainSeats.count=activeTrainCount*96;trainDoors.count=activeTrainCount*48;trainGlow.count=activeTrainCount*12;trainWheels.count=activeTrainCount*48;trainFloors.count=trainCeils.count=trainStrips.count=activeTrainCount*12;trainPoles.count=activeTrainCount*60;riderBodyMesh.count=riderHeadMesh.count=activeTrainCount*144;crowMesh.count=Math.min(cfg.crows||0,crows.length);pigeonMesh.count=Math.min(cfg.pigeons||0,pigeons.length);furnitureQuality(q);umbCanopy.instanceMatrix.needsUpdate=true;umbStick.instanceMatrix.needsUpdate=true;}
   setQuality(isTouch?'med':'high');
-  function setVisible(visible){layerVisible=visible;for(const o of [benchGroup,bodies,heads,eyes,pupils,legsA,legsB,armsA,armsB,hair,umbCanopy,umbStick,animalMesh,animalHeads,animalLegs,animalEars,animalTails,carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows,roadWheels,vehHeadMesh,vehTailMesh,sigPoleM,sigHeadM,sigLampR,sigLampA,sigLampGr,crowMesh,pigeonMesh,...passengerMeshes])o.visible=visible;for(const o of trainRenderMeshes)o.visible=visible&&!detailedTrainAvailable;for(const a of [...humanActors,...animalActors,...vehicleActors])a.model.visible=visible;for(const a of detailedRakes)a.model.visible=visible;for(const o of [...Object.values(furnMeshes),furnGlowMesh,furnPoolMesh])if(o)o.visible=visible;if(sigModelMesh){sigModelMesh.visible=visible;sigPoleM.visible=false;sigHeadM.visible=false;}if(palmMesh)palmMesh.visible=visible;if(treeMesh)treeMesh.visible=visible;if(bushMesh)bushMesh.visible=visible;}
-  return {update,setQuality,setVisible,timetable,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length,detailedTrain:detailedTrainAvailable,animatedHumans:humanActors.length,animatedAnimals:animalActors.length,detailedVehicles:vehicleActors.length,culled:cullStats,signals:junctions.length,birds:crowMesh.count+pigeonMesh.count,furniture:{lights:furnMeshes.lights?furnMeshes.lights.count:0,benches:furnMeshes.benches?furnMeshes.benches.count:0,stalls:furnMeshes.stalls?furnMeshes.stalls.count:0,palms:palmMesh?palmMesh.count:0,trees:treeMesh?treeMesh.count:0,bushes:bushMesh?bushMesh.count:0},boardings:boardCount,disembarks:disembarkCount,umbrellas:umbOpenCount,peopleOut:bodies.count})};
+  function setVisible(visible){layerVisible=visible;for(const o of [benchGroup,bodies,heads,eyes,pupils,legsA,legsB,armsA,armsB,hair,umbCanopy,umbStick,animalMesh,animalHeads,animalLegs,animalEars,animalTails,carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows,roadWheels,vehHeadMesh,vehTailMesh,sigPoleM,sigHeadM,sigLampR,sigLampA,sigLampGr,lcPostM,lcArmM,crowMesh,pigeonMesh,...passengerMeshes])o.visible=visible;for(const o of trainRenderMeshes)o.visible=visible&&!detailedTrainAvailable;for(const a of [...humanActors,...animalActors,...vehicleActors])a.model.visible=visible;for(const a of detailedRakes)a.model.visible=visible;for(const o of [...Object.values(furnMeshes),furnGlowMesh,furnPoolMesh])if(o)o.visible=visible;if(sigModelMesh){sigModelMesh.visible=visible;sigPoleM.visible=false;sigHeadM.visible=false;}if(palmMesh)palmMesh.visible=visible;if(treeMesh)treeMesh.visible=visible;if(bushMesh)bushMesh.visible=visible;}
+  return {update,setQuality,setVisible,timetable,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length,detailedTrain:detailedTrainAvailable,animatedHumans:humanActors.length,animatedAnimals:animalActors.length,detailedVehicles:vehicleActors.length,culled:cullStats,signals:junctions.length,crossings:crossings.length,birds:crowMesh.count+pigeonMesh.count,furniture:{lights:furnMeshes.lights?furnMeshes.lights.count:0,benches:furnMeshes.benches?furnMeshes.benches.count:0,stalls:furnMeshes.stalls?furnMeshes.stalls.count:0,palms:palmMesh?palmMesh.count:0,trees:treeMesh?treeMesh.count:0,bushes:bushMesh?bushMesh.count:0},boardings:boardCount,disembarks:disembarkCount,umbrellas:umbOpenCount,peopleOut:bodies.count})};
 }
