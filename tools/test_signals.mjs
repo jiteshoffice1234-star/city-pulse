@@ -31,7 +31,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const paths = [];
 
 const factory = new Function('THREE', 'DATA', 'paths', 'scene', 'groundY', 'clamp',
-  block + '\n;return { junctions, sigState, refreshSignals, sigPoleM, sigHeadM, sigLampR, sigLampA, sigLampGr, zebraM };');
+  block + '\n;return { junctions, sigState, refreshSignals, sigPoleM, sigHeadM, sigLampR, sigLampA, sigLampGr, zebraM, pedLampR, pedLampG };');
 const S = factory(THREE, DATA, paths, scene, groundY, clamp);
 let fails = 0; const ok = (c, msg) => { if (!c) { fails++; console.error('FAIL:', msg); } };
 
@@ -54,6 +54,18 @@ ok(h0 && Math.abs(h0.p[1] - (4 + 4.7)) < 1e-6, 'head draped at groundY+4.7');
 
 for (let T = 0; T < 88; T++) S.refreshSignals(T);
 ok(true, 'refreshSignals ran 88 simulated seconds without throwing');
+// Pedestrian lamps: walk green exactly while the vehicle approach is red.
+let pedOK = 0, pedChecked = 0;
+for (let T = 0; T < 44; T++) {
+  S.refreshSignals(T);
+  const st = S.sigState(j0, 'ns', T);
+  const pr = S.pedLampR.mats[0], pg = S.pedLampG.mats[0];
+  pedChecked++;
+  if (st === 'red') { if (pg && pg.s[0] === 1 && pr && pr.s[0] === 0) pedOK++; }
+  else { if (pr && pr.s[0] === 1 && pg && pg.s[0] === 0) pedOK++; }
+}
+ok(pedOK === pedChecked, 'ped lamps inverse of the vehicle phase every second, ' + pedOK + '/' + pedChecked);
+
 let redSeen = 0, greenSeen = 0, checked = 0;
 for (let T = 0; T < 44; T++) {
   S.refreshSignals(T);

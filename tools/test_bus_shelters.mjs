@@ -7,7 +7,7 @@ const need = [
   "const road=nearestPath(sx,sy,activePaths);if(!road||road.d>55*55)continue;",
   "const qx=road.q.x+road.q.dy*6.2,qy=road.q.y-road.q.dx*6.2;",
   "g.position.set(qx,groundY(qx,qy),-qy);g.rotation.y=Math.atan2(road.q.dy,road.q.dx);shelterGroup.add(g);",
-  "lcPostM,lcArmM,lcLampM,shelterGroup,zebraM,crowMesh,pigeonMesh",
+  "lcPostM,lcArmM,lcLampM,shelterGroup,zebraM,pedLampR,pedLampG,crowMesh,pigeonMesh",
 ];
 for (const n of need) if (!src.includes(n)) { console.error("MISSING " + n); process.exit(1); }
 // Placement: 6.2 m off the road centreline clears the widest road half on file (5.5 m).
