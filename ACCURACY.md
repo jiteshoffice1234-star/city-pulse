@@ -312,7 +312,7 @@ Street lamps, park benches and market stalls are CC0 models instanced at determi
 
 ### Railway level crossings (Dec 10, 2026)
 
-Where the corridor crosses a major road, a barrier pair stands on the road shoulders and drops while a train is within 130 m ahead on the corridor (or until the full 12-coach rake, about 257 m, has cleared behind it), lifting again once it clears. Crossings are found geometrically (rail samples against the road-segment grid, near-parallel stretches rejected) and capped at 16. Barriers are visual only: road traffic is governed by the junction signals and does not stop for the barriers (a known limitation, noted here rather than claimed as simulated).
+Where the corridor crosses a major road, a barrier pair stands on the road shoulders and drops while a train is within 130 m ahead on the corridor (or until the full 12-coach rake, about 257 m, has cleared behind it), lifting again once it clears. Crossings are found geometrically (rail samples against the road-segment grid, near-parallel stretches rejected) and capped at 16. Road traffic respects the barriers: drivable paths are matched to each crossing at build time (same grid search as the signal crossings) and a vehicle eases down from 26 m out, holds hard from 13 m, and clears through if it is already within 4.5 m of the tracks so nobody stops on them. The barrier trigger itself stays signal-independent (train position only). Vehicles read the barrier state one frame behind, which is visually irrelevant.
 
 ### Train headlamps at night (Dec 10, 2026)
 

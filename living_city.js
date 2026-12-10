@@ -573,6 +573,19 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
         } else s+=3;
       }
     }
+    // per-path level crossings: which drivable paths run over each rail crossing,
+    // at what distance, so vehicles can hold for a dropped barrier (mirrors the
+    // per-path signal-crossing precompute above)
+    const pgrid2=new Map();
+    paths.forEach((p,pi)=>{for(const[x,y]of p.pts){const key=Math.round(x/cell)+','+Math.round(y/cell);let a=pgrid2.get(key);if(!a){a=[];pgrid2.set(key,a);}a.push(pi);}});
+    for(const cr of out){
+      const piSet=new Set();const gx=Math.round(cr.x/cell),gy=Math.round(cr.y/cell);
+      for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const arr=pgrid2.get((gx+a)+','+(gy+b));if(arr)for(const pi of arr)piSet.add(pi);}
+      for(const pi of piSet){const p=paths[pi];let best=null,sAcc=0;
+        for(let i=1;i<p.pts.length;i++){const A=p.pts[i-1],B=p.pts[i],l=Math.hypot(B[0]-A[0],B[1]-A[1])||1e-6;const t=clamp(((cr.x-A[0])*(B[0]-A[0])+(cr.y-A[1])*(B[1]-A[1]))/(l*l),0,1);const px=A[0]+(B[0]-A[0])*t,py=A[1]+(B[1]-A[1])*t;const d2=(px-cr.x)**2+(py-cr.y)**2;if(!best||d2<best.d2)best={d2,s:sAcc+t*l};sAcc+=l;}
+        if(best&&best.d2<81)(p.lcs=p.lcs||[]).push({cr,s:best.s});}
+    }
+    for(const p of paths) if(p.lcs) p.lcs.sort((a,b)=>a.s-b.s);
     return out;
   })();
   const lcPostM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.24,3.4,0.24).translate(0,1.7,0),new THREE.MeshLambertMaterial({color:0x4a4a4e}),Math.max(2,crossings.length*2));
@@ -711,9 +724,11 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       const v=vehicles[i]; if(!v||!v.p)continue;
       let sigF=1; // Phase 2: hold or ease down for red/amber signals on the path ahead
       if(v.p.sigs&&v.p.sigs.length){const L=v.p.len;let best=null;for(const sg of v.p.sigs){const dist=v.dir>0?(sg.s-v.s+L)%L:(v.s-sg.s+L)%L;if(dist<=45&&(!best||dist<best.dist))best={sg,dist};}if(best){const st=sigState(best.sg.j,best.sg.axis,t);if(st!=='green'){if(best.dist<4.5)sigF=1;else if(best.dist<13)sigF=0;else if(best.dist<26)sigF=Math.min(1,(best.dist-13)/13);}}}
+      let lcF=1; // level crossings: hold for a dropped barrier; clear through if already at the tracks
+      if(v.p.lcs&&v.p.lcs.length){const L=v.p.len;let best=null;for(const lc of v.p.lcs){const dist=v.dir>0?(lc.s-v.s+L)%L:(v.s-lc.s+L)%L;if(dist<=26&&(!best||dist<best.dist))best={lc,dist};}if(best&&best.lc.cr.ang<0.7){const d=best.dist;if(d<4.5)lcF=1;else if(d<13)lcF=0;else lcF=Math.min(1,(d-13)/13);}}
       if(v.type==='bus'&&v.stopTimer>0)v.stopTimer-=dt;
-      else if(v.type==='bus'&&v.routeStops.length){const ahead=v.dir>0?v.routeStops.find(x=>x>=v.s)??v.routeStops[0]:[...v.routeStops].reverse().find(x=>x<=v.s)??v.routeStops[v.routeStops.length-1],distance=v.dir>0?(ahead-v.s+v.p.len)%v.p.len:(v.s-ahead+v.p.len)%v.p.len;if(distance<13&&ahead!==v.lastStop){v.s=ahead;v.lastStop=ahead;v.stopTimer=6+rand()*8;}else{v.s=(v.s+advCap(v,v.speed*dt*sigF)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;if(distance>30)v.lastStop=null;}}
-      else{v.s=(v.s+advCap(v,v.speed*dt*sigF)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;}
+      else if(v.type==='bus'&&v.routeStops.length){const ahead=v.dir>0?v.routeStops.find(x=>x>=v.s)??v.routeStops[0]:[...v.routeStops].reverse().find(x=>x<=v.s)??v.routeStops[v.routeStops.length-1],distance=v.dir>0?(ahead-v.s+v.p.len)%v.p.len:(v.s-ahead+v.p.len)%v.p.len;if(distance<13&&ahead!==v.lastStop){v.s=ahead;v.lastStop=ahead;v.stopTimer=6+rand()*8;}else{v.s=(v.s+advCap(v,v.speed*dt*sigF*lcF)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;if(distance>30)v.lastStop=null;}}
+      else{v.s=(v.s+advCap(v,v.speed*dt*sigF*lcF)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;}
       const q=at(v.p,v.s),yaw=Math.atan2(q.dx,-q.dy),vy=groundY(q.x,q.y);
       if(cam){const cd=Math.hypot(q.x-cam.x,q.y+cam.z);if(cd>CULL){cullStats.vehicles++;if(v.assetActor)v.assetActor.model.visible=false;for(const mesh of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,busWindows,autoWindows])mesh.setMatrixAt(i,ZERO);for(let wi=0;wi<6;wi++)roadWheels.setMatrixAt(i*6+wi,ZERO);for(let li=0;li<2;li++){vehHeadMesh.setMatrixAt(i*2+li,ZERO);vehTailMesh.setMatrixAt(i*2+li,ZERO);}continue;}}
       if(v.assetActor)v.assetActor.model.visible=true;
