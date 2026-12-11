@@ -133,6 +133,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   }
   scene.add(shelterGroup);
   const npcCount=isTouch?180:420, npc=[], zonePathCache=new Map();
+  let busDwellers=[]; // buses dwelling this frame (one frame stale for the ped loop, dwell lasts 6-14 s)
   const stationZones=crowdZones.filter(z=>z.kind==='station'), marketZones=crowdZones.filter(z=>['marketplace','mall','cinema','cafe','hotel'].includes(z.kind));
   const skin=[0x9b684d,0xb77e5c,0xd09a75,0x81543e,0xe0b18d];
   const shirts=[0x2364aa,0xd64a3c,0x3c8658,0xe0b83f,0xede7dc,0x7b4c99,0x283846,0xd18b52,0x4e8791,0x9a4d58];
@@ -711,12 +712,13 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       if(cam){const cd=Math.hypot(n.x-cam.x,n.y+cam.z);if(cd>CULL){cullStats.npc++;if(n.assetActor)n.assetActor.model.visible=false;bodies.setMatrixAt(i,ZERO);heads.setMatrixAt(i,ZERO);hair.setMatrixAt(i,ZERO);legsA.setMatrixAt(i,ZERO);legsB.setMatrixAt(i,ZERO);armsA.setMatrixAt(i,ZERO);armsB.setMatrixAt(i,ZERO);for(let e=0;e<2;e++){eyes.setMatrixAt(i*2+e,ZERO);pupils.setMatrixAt(i*2+e,ZERO);}umbCanopy.setMatrixAt(i,ZERO);umbStick.setMatrixAt(i,ZERO);continue;}}
       if(n.assetActor)n.assetActor.model.visible=true;
       if(n.riding){const rt=n.rideTrain, q=at(rt.p,rt.s-n.rideCoach*20.2*rt.dir);n.x=q.x+(n.rideSide||0);n.y=q.y+1.0;n.worldY=0.45;n.rideTime+=dt;if(n.rideTime>34){if(rt.stopTimer>0){const st=stops.filter(s=>s.p===rt.p).sort((a,b)=>Math.abs(a.s-rt.s)-Math.abs(b.s-rt.s))[0];const q2=st?at(st.p,st.s+(rand()*24-12)):null;if(q2){n.riding=false;n.worldY=0;n.x=q2.x;n.y=q2.y+14;n.boardTimer=0;const exitPath=nearestPath(n.x,n.y,activePaths);if(exitPath){n.path=exitPath.p;n.s=exitPath.s;}n.mode='idle';n.idle=2+rand()*3;disembarkCount++;}}}}
+      else if(n.rideBus){const b=n.rideBus,q=at(b.p,b.s);n.x=q.x;n.y=q.y;}
       else if(n.mode==='sit'||n.mode==='talk'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
       else if(n.mode==='idle'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
       else if(n.path&&n.path.len>0){
         if(n.cross){const c=n.cross,step=dt*n.speed*2.2,ddx=c.tx-n.x,ddy=c.ty-n.y,d=Math.hypot(ddx,ddy);if(d<=step||d<0.05){n.x=c.tx;n.y=c.ty;n.cross=null;n.crossCd=14;}else{n.x+=ddx/d*step;n.y+=ddy/d*step;n.yaw=Math.atan2(ddx,-ddy);}}
         else if(n.wait){n.waitT+=dt;const q=at(n.path,n.s),sw=(SIDEW[n.path.kind]??4)*(i%2?1:-1),fsw=sw>0?1:-1;n.yaw=Math.atan2(fsw*q.dy,fsw*q.dx);
-          if(n.wait.bus){if(n.waitT>=n.busTtl){n.wait=null;n.stopCd=20;}}
+          if(n.wait.bus){if(n.waitT>=n.busTtl){n.wait=null;n.stopCd=20;}else{for(const b of busDwellers){const bq=at(b.p,b.s);if((bq.x-n.wait.bus.x)**2+(bq.y-n.wait.bus.y)**2<225){n.wait=null;n.rideBus=b;n.boardS=b.lastStop;n.boardSign=(i%2?1:-1);n.mode='sit';break;}}}}
           else{const trig=n.wait.trig,pst=sigState(trig.j,trig.axis,t);
             if(pst==='red'){const rem=24-(((t-trig.redStart)%SIG_CYCLE)+SIG_CYCLE)%SIG_CYCLE,crossTime=Math.hypot(2*sw,3)/(n.speed*2.2);if(rem>crossTime*1.2&&rand()<0.85){n.cross={tx:q.x-sw*-q.dy+q.dx*3,ty:q.y-sw*q.dx+q.dy*3};crossCount++;n.wait=null;}}
             if(n.wait&&n.waitT>25){n.wait=null;n.crossCd=14;}}
@@ -824,14 +826,15 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       }
     }
     const advCap=(v,base)=>{if(v.gap===undefined)return base;const cf=v.gap<=0.4?0:Math.min(1,(v.gap-0.4)/8);return Math.min(base*cf,Math.max(0,v.gap));};
+      busDwellers=[];
     for(let i=0;i<carMesh.count;i++){
-      const v=vehicles[i]; if(!v||!v.p)continue;
+      const v=vehicles[i]; if(!v||!v.p)continue;if(v.type==='bus'&&v.stopTimer>0)busDwellers.push(v);
       let sigF=1; // Phase 2: hold or ease down for red/amber signals on the path ahead
       if(v.p.sigs&&v.p.sigs.length){const L=v.p.len;let best=null;for(const sg of v.p.sigs){const dist=v.dir>0?(sg.s-v.s+L)%L:(v.s-sg.s+L)%L;if(dist<=45&&(!best||dist<best.dist))best={sg,dist};}if(best){const st=sigState(best.sg.j,best.sg.axis,t);if(st!=='green'){if(best.dist<4.5)sigF=1;else if(best.dist<13)sigF=0;else if(best.dist<26)sigF=Math.min(1,(best.dist-13)/13);}}}
       let lcF=1; // level crossings: hold for a dropped barrier; clear through if already at the tracks
       if(v.p.lcs&&v.p.lcs.length){const L=v.p.len;let best=null;for(const lc of v.p.lcs){const dist=v.dir>0?(lc.s-v.s+L)%L:(v.s-lc.s+L)%L;if(dist<=26&&(!best||dist<best.dist))best={lc,dist};}if(best&&best.lc.cr.ang<0.7){const d=best.dist;if(d<4.5)lcF=1;else if(d<13)lcF=0;else lcF=Math.min(1,(d-13)/13);}}
       if(v.type==='bus'&&v.stopTimer>0)v.stopTimer-=dt;
-      else if(v.type==='bus'&&v.routeStops.length){const ahead=v.dir>0?v.routeStops.find(x=>x>=v.s)??v.routeStops[0]:[...v.routeStops].reverse().find(x=>x<=v.s)??v.routeStops[v.routeStops.length-1],distance=v.dir>0?(ahead-v.s+v.p.len)%v.p.len:(v.s-ahead+v.p.len)%v.p.len;if(distance<13&&ahead!==v.lastStop){v.s=ahead;v.lastStop=ahead;v.stopTimer=6+rand()*8;}else{v.s=(v.s+advCap(v,v.speed*dt*sigF*lcF)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;if(distance>30)v.lastStop=null;}}
+      else if(v.type==='bus'&&v.routeStops.length){const ahead=v.dir>0?v.routeStops.find(x=>x>=v.s)??v.routeStops[0]:[...v.routeStops].reverse().find(x=>x<=v.s)??v.routeStops[v.routeStops.length-1],distance=v.dir>0?(ahead-v.s+v.p.len)%v.p.len:(v.s-ahead+v.p.len)%v.p.len;if(distance<13&&ahead!==v.lastStop){v.s=ahead;v.lastStop=ahead;v.stopTimer=6+rand()*8;for(const pn of npc){if(pn.rideBus===v&&pn.boardS!==v.lastStop){pn.rideBus=null;pn.path=v.p;pn.s=Math.min(v.p.len-6,Math.max(4,v.lastStop+2));pn.mode='walk';pn.crossCd=10;pn.stopCd=25;const q0=at(v.p,v.lastStop),swa=(SIDEW[v.p.kind]??4)*pn.boardSign;pn.cross={tx:q0.x-swa*q0.dy,ty:q0.y+swa*q0.dx};}}}else{v.s=(v.s+advCap(v,v.speed*dt*sigF*lcF)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;if(distance>30)v.lastStop=null;}}
       else{v.s=(v.s+advCap(v,v.speed*dt*sigF*lcF)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;}
       const q=at(v.p,v.s),yaw=Math.atan2(q.dx*v.dir,-q.dy*v.dir),vy=groundY(q.x,q.y);
       const lo=(LANE[v.p.kind]??2.35)*v.dir,ox=lo*-q.dy,oy=lo*q.dx; // left-hand side of the travel direction
