@@ -134,6 +134,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   scene.add(shelterGroup);
   const npcCount=isTouch?180:420, npc=[], zonePathCache=new Map();
   let busDwellers=[]; // buses dwelling this frame (one frame stale for the ped loop, dwell lasts 6-14 s)
+  let crossers=[]; // pedestrians mid-crossing this frame, for vehicle yield
   const stationZones=crowdZones.filter(z=>z.kind==='station'), marketZones=crowdZones.filter(z=>['marketplace','mall','cinema','cafe','hotel'].includes(z.kind));
   const skin=[0x9b684d,0xb77e5c,0xd09a75,0x81543e,0xe0b18d];
   const shirts=[0x2364aa,0xd64a3c,0x3c8658,0xe0b83f,0xede7dc,0x7b4c99,0x283846,0xd18b52,0x4e8791,0x9a4d58];
@@ -832,16 +833,18 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       }
     }
     const advCap=(v,base)=>{if(v.gap===undefined)return base;const cf=v.gap<=0.4?0:Math.min(1,(v.gap-0.4)/8);return Math.min(base*cf,Math.max(0,v.gap));};
-      busDwellers=[];
+      busDwellers=[];crossers.length=0;for(const cn of npc)if(cn.cross&&!cn.riding)crossers.push(cn);
     for(let i=0;i<carMesh.count;i++){
       const v=vehicles[i]; if(!v||!v.p)continue;if(v.type==='bus'&&v.stopTimer>0)busDwellers.push(v);
       let sigF=1,redInfo=null; // Phase 2: hold or ease down for red/amber signals on the path ahead
       if(v.p.sigs&&v.p.sigs.length){const L=v.p.len;let best=null;for(const sg of v.p.sigs){const dist=v.dir>0?(sg.s-v.s+L)%L:(v.s-sg.s+L)%L;if(dist<=45&&(!best||dist<best.dist))best={sg,dist};}if(best){const st=sigState(best.sg.j,best.sg.axis,t);if(st==='red')redInfo=best.dist;if(st!=='green'){if(best.dist<4.5)sigF=1;else if(best.dist<13)sigF=0;else if(best.dist<26)sigF=Math.min(1,(best.dist-13)/13);}}}
       let lcF=1; // level crossings: hold for a dropped barrier; clear through if already at the tracks
       if(v.p.lcs&&v.p.lcs.length){const L=v.p.len;let best=null;for(const lc of v.p.lcs){const dist=v.dir>0?(lc.s-v.s+L)%L:(v.s-lc.s+L)%L;if(dist<=26&&(!best||dist<best.dist))best={lc,dist};}if(best&&best.lc.cr.ang<0.7){const d=best.dist;if(d<4.5)lcF=1;else if(d<13)lcF=0;else lcF=Math.min(1,(d-13)/13);}}
+      let pedHold=false; // hold for a pedestrian actually crossing this road
+      if(crossers.length){const qa=at(v.p,(v.s+v.dir*6+v.p.len)%v.p.len);for(const cn of crossers){if((qa.x-cn.x)**2+(qa.y-cn.y)**2<9){pedHold=true;break;}}}
       if(v.type==='bus'&&v.stopTimer>0)v.stopTimer-=dt;
-      else if(v.type==='bus'&&v.routeStops.length){const ahead=v.dir>0?v.routeStops.find(x=>x>=v.s)??v.routeStops[0]:[...v.routeStops].reverse().find(x=>x<=v.s)??v.routeStops[v.routeStops.length-1],distance=v.dir>0?(ahead-v.s+v.p.len)%v.p.len:(v.s-ahead+v.p.len)%v.p.len;if(distance<13&&ahead!==v.lastStop){v.s=ahead;v.lastStop=ahead;const q0=at(v.p,ahead),hasA=npc.some(pn=>pn.rideBus===v&&pn.boardS===ahead),hasW=npc.some(hw=>hw.wait&&hw.wait.bus&&(hw.wait.bus.x-q0.x)**2+(hw.wait.bus.y-q0.y)**2<625);if(hasA||hasW){v.stopTimer=6+rand()*8;for(const pn of npc){if(pn.rideBus===v&&pn.boardS!==v.lastStop){pn.rideBus=null;pn.path=v.p;pn.s=Math.min(v.p.len-6,Math.max(4,v.lastStop+2));pn.mode='walk';pn.crossCd=10;pn.stopCd=25;const q0=at(v.p,v.lastStop),al=(busStops.get(v.p)||[]).find(o=>Math.abs(o.s-v.lastStop)<1),swa=(SIDEW[v.p.kind]??4)*(al?al.side:(pn.boardSign||1));pn.cross={tx:q0.x-swa*q0.dy,ty:q0.y+swa*q0.dx};}}}}else{v.s=(v.s+advCap(v,v.speed*rainDrive*dt*sigF*lcF)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;if(distance>30)v.lastStop=null;}}
-      else{let spd=v.speed*dt*sigF*lcF*rainDrive;if(v.type==='bike'&&redInfo!==null&&redInfo>5.2&&lcF>0&&spd===0)spd=0.65*dt;v.s=(v.s+advCap(v,spd)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;}
+      else if(v.type==='bus'&&v.routeStops.length){const ahead=v.dir>0?v.routeStops.find(x=>x>=v.s)??v.routeStops[0]:[...v.routeStops].reverse().find(x=>x<=v.s)??v.routeStops[v.routeStops.length-1],distance=v.dir>0?(ahead-v.s+v.p.len)%v.p.len:(v.s-ahead+v.p.len)%v.p.len;if(distance<13&&ahead!==v.lastStop){v.s=ahead;v.lastStop=ahead;const q0=at(v.p,ahead),hasA=npc.some(pn=>pn.rideBus===v&&pn.boardS===ahead),hasW=npc.some(hw=>hw.wait&&hw.wait.bus&&(hw.wait.bus.x-q0.x)**2+(hw.wait.bus.y-q0.y)**2<625);if(hasA||hasW){v.stopTimer=6+rand()*8;for(const pn of npc){if(pn.rideBus===v&&pn.boardS!==v.lastStop){pn.rideBus=null;pn.path=v.p;pn.s=Math.min(v.p.len-6,Math.max(4,v.lastStop+2));pn.mode='walk';pn.crossCd=10;pn.stopCd=25;const q0=at(v.p,v.lastStop),al=(busStops.get(v.p)||[]).find(o=>Math.abs(o.s-v.lastStop)<1),swa=(SIDEW[v.p.kind]??4)*(al?al.side:(pn.boardSign||1));pn.cross={tx:q0.x-swa*q0.dy,ty:q0.y+swa*q0.dx};}}}}else{v.s=(v.s+advCap(v,pedHold?0:v.speed*rainDrive*dt*sigF*lcF)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;if(distance>30)v.lastStop=null;}}
+      else{let spd=v.speed*dt*sigF*lcF*rainDrive;if(pedHold)spd=0;else if(v.type==='bike'&&redInfo!==null&&redInfo>5.2&&lcF>0&&spd===0)spd=0.65*dt;v.s=(v.s+advCap(v,spd)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;}
       const q=at(v.p,v.s),yaw=Math.atan2(q.dx*v.dir,-q.dy*v.dir),vy=groundY(q.x,q.y);
       const lo=(LANE[v.p.kind]??2.35)*v.dir,ox=lo*-q.dy,oy=lo*q.dx; // left-hand side of the travel direction
       if(cam){const cd=Math.hypot(q.x+ox-cam.x,q.y+oy+cam.z);if(cd>CULL){cullStats.vehicles++;if(v.assetActor)v.assetActor.model.visible=false;for(const mesh of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,busWindows,autoWindows])mesh.setMatrixAt(i,ZERO);for(let wi=0;wi<6;wi++)roadWheels.setMatrixAt(i*6+wi,ZERO);for(let li=0;li<2;li++){vehHeadMesh.setMatrixAt(i*2+li,ZERO);vehTailMesh.setMatrixAt(i*2+li,ZERO);}continue;}}
