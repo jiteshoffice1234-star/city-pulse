@@ -707,6 +707,10 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     umbOpenCount=0;
     cullStats.npc=cullStats.animals=cullStats.vehicles=0;
     const t=simTime||0;
+    // Phase 2: footpath crowding. Same path+side walkers compress into queues behind slower peds instead of walking through them; a slow shuffle floor keeps any jam temporary.
+    const pedGroups=new Map();
+    for(let i=0;i<bodies.count;i++){const n=npc[i];if(n.riding||n.rideBus||!n.path||n.path.len<=0||n.cross)continue;let g=pedGroups.get(n.path);if(!g){g={0:[],1:[]};pedGroups.set(n.path,g);}g[i%2].push(n);}
+    pedGroups.forEach(g=>{for(const side of [0,1]){const L=g[side];if(L.length<2)continue;L.sort((a,b)=>a.s-b.s);const eff=new Array(L.length);for(let k=L.length-1;k>=0;k--){const cur=L[k],ahead=L[(k+1)%L.length];const base=cur.mode==='walk'&&!cur.wait?cur.speed:0;const aEff=k===L.length-1?(ahead.mode==='walk'&&!ahead.wait?ahead.speed:0):eff[k+1];let gap=ahead.s-cur.s;if(k===L.length-1&&gap<0)gap+=cur.path.len;if(gap<1.5)eff[k]=Math.max(0.25,Math.min(aEff,base));else eff[k]=base;cur.followF=cur.speed>0.001?eff[k]/cur.speed:1;}}});
     for(let i=0;i<bodies.count;i++){
       const n=npc[i];n.phase+=dt*(n.mode==='walk'?n.speed*4:0.4);
       if(cam){const cd=Math.hypot(n.x-cam.x,n.y+cam.z);if(cd>CULL){cullStats.npc++;if(n.assetActor)n.assetActor.model.visible=false;bodies.setMatrixAt(i,ZERO);heads.setMatrixAt(i,ZERO);hair.setMatrixAt(i,ZERO);legsA.setMatrixAt(i,ZERO);legsB.setMatrixAt(i,ZERO);armsA.setMatrixAt(i,ZERO);armsB.setMatrixAt(i,ZERO);for(let e=0;e<2;e++){eyes.setMatrixAt(i*2+e,ZERO);pupils.setMatrixAt(i*2+e,ZERO);}umbCanopy.setMatrixAt(i,ZERO);umbStick.setMatrixAt(i,ZERO);continue;}}
@@ -724,7 +728,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
             if(pst==='red'){const rem=24-(((t-trig.redStart)%SIG_CYCLE)+SIG_CYCLE)%SIG_CYCLE,crossTime=Math.hypot(2*sw,3)/(n.speed*2.2);if(rem>crossTime*1.2&&rand()<0.85){n.cross={tx:q.x-sw*-q.dy+q.dx*3,ty:q.y-sw*q.dx+q.dy*3};crossCount++;n.wait=null;}}
             if(n.wait&&n.waitT>25){n.wait=null;n.crossCd=14;}}
         }
-        else{if(n.path.lcs&&n.path.lcs.length&&(!n.crossCd||n.crossCd<=0)){for(const lc of n.path.lcs){const dl=lc.s-n.s;if(dl>0.3&&dl<3&&lc.cr.ang<0.7){n.wait={lc};n.waitT=0;break;}}}n.s+=dt*n.speed*(n.age==='child'?1.1:1);if(n.crossCd>0)n.crossCd-=dt;if(n.stopCd>0)n.stopCd-=dt;const q=at(n.path,n.s);n.yaw=Math.atan2(q.dx,-q.dy);const sw=(SIDEW[n.path.kind]??4)*(i%2?1:-1);n.x=q.x+sw*-q.dy+Math.sin(n.phase*.35)*.7;n.y=q.y+sw*q.dx+Math.cos(n.phase*.35)*.7;
+        else{if(n.path.lcs&&n.path.lcs.length&&(!n.crossCd||n.crossCd<=0)){for(const lc of n.path.lcs){const dl=lc.s-n.s;if(dl>0.3&&dl<3&&lc.cr.ang<0.7){n.wait={lc};n.waitT=0;break;}}}n.s+=dt*n.speed*(n.followF||1)*(n.age==='child'?1.1:1);if(n.crossCd>0)n.crossCd-=dt;if(n.stopCd>0)n.stopCd-=dt;const q=at(n.path,n.s);n.yaw=Math.atan2(q.dx,-q.dy);const sw=(SIDEW[n.path.kind]??4)*(i%2?1:-1);n.x=q.x+sw*-q.dy+Math.sin(n.phase*.35)*.7;n.y=q.y+sw*q.dx+Math.cos(n.phase*.35)*.7;
         const crossList=crossTriggers.get(n.path);
         if(crossList&&(!n.crossCd||n.crossCd<=0)&&n.s<n.path.len-8){for(const trig of crossList){if(Math.abs(trig.s-n.s)>=1.8)continue;const pst=sigState(trig.j,trig.axis,t);
           if(pst==='red'){const rem=24-(((t-trig.redStart)%SIG_CYCLE)+SIG_CYCLE)%SIG_CYCLE,crossTime=Math.hypot(2*sw,3)/(n.speed*2.2);if(rem>crossTime*1.2&&rand()<0.45){n.cross={tx:q.x-sw*-q.dy+q.dx*3,ty:q.y-sw*q.dx+q.dy*3};crossCount++;}}
