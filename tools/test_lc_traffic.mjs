@@ -13,7 +13,9 @@ const need = [
 for (const n of need) if (!src.includes(n)) { console.error("MISSING " + n); process.exit(1); }
 // The movement multiplier replaced the signal-only factor in BOTH movement sites
 // and left exactly two of them.
-if (src.split("v.speed*dt*sigF*lcF").length - 1 !== 2) { console.error("FAIL: expected 2 movement sites multiplied by lcF"); process.exit(1); }
+// Dec 12 rain slow-down scales the base speed (rainDrive) at the same two sites
+const moves = (src.match(/v\.speed(\*rainDrive)?\*dt\*sigF\*lcF(\*rainDrive)?/g) || []).length;
+if (moves !== 2) { console.error("FAIL: expected 2 movement sites multiplied by lcF, found " + moves); process.exit(1); }
 // Hold math mirror: barrier closed (ang 0.07) vs open (ang 1.35).
 const lcF = (dist, ang) => {
   if (ang >= 0.7) return 1;
