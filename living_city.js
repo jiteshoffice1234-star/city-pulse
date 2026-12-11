@@ -376,6 +376,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   // Station coordinates are snapped to the closest real rail segment.
   // Phase 3 street furniture (CC0 Mint models): deterministic placements, instanced once the GLBs load.
   const furnPlacements = furniturePlacements(paths, junctions, parkZones, marketZones, at);
+  const furnStalls=furnPlacements.stalls;
   const furnMax = { lights: furnPlacements.lights.length, benches: furnPlacements.benches.length, stalls: furnPlacements.stalls.length };
   const furnMeshes = {};
   const furnGlowMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.32, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffc87a, transparent: true, opacity: 0, depthWrite: false }), Math.max(1, furnMax.lights * 2));
@@ -728,7 +729,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
             if(pst==='red'){const rem=24-(((t-trig.redStart)%SIG_CYCLE)+SIG_CYCLE)%SIG_CYCLE,crossTime=Math.hypot(2*sw,3)/(n.speed*2.2);if(rem>crossTime*1.2&&rand()<0.85){n.cross={tx:q.x-sw*-q.dy+q.dx*3,ty:q.y-sw*q.dx+q.dy*3};crossCount++;n.wait=null;}}
             if(n.wait&&n.waitT>25){n.wait=null;n.crossCd=14;}}
         }
-        else{if(n.path.lcs&&n.path.lcs.length&&(!n.crossCd||n.crossCd<=0)){for(const lc of n.path.lcs){const dl=lc.s-n.s;if(dl>0.3&&dl<3&&lc.cr.ang<0.7){n.wait={lc};n.waitT=0;break;}}}n.s+=dt*n.speed*(n.followF||1)*(n.age==='child'?1.1:1)*pedHurry;if(n.crossCd>0)n.crossCd-=dt;if(n.stopCd>0)n.stopCd-=dt;const q=at(n.path,n.s);n.yaw=Math.atan2(q.dx,-q.dy);const sw=(SIDEW[n.path.kind]??4)*(i%2?1:-1);n.x=q.x+sw*-q.dy+Math.sin(n.phase*.35)*.7;n.y=q.y+sw*q.dx+Math.cos(n.phase*.35)*.7;
+        else{if(n.path.lcs&&n.path.lcs.length&&(!n.crossCd||n.crossCd<=0)){for(const lc of n.path.lcs){const dl=lc.s-n.s;if(dl>0.3&&dl<3&&lc.cr.ang<0.7){n.wait={lc};n.waitT=0;break;}}}if(n.browseCd>0)n.browseCd-=dt;else if(rainWet<0.3&&rand()<dt*0.008){const st=furnStalls.find(q=>(q.x-n.x)**2+(q.y-n.y)**2<49);if(st){n.mode='idle';n.idle=4+rand()*8;n.browseCd=90+rand()*90;}}n.s+=dt*n.speed*(n.followF||1)*(n.age==='child'?1.1:1)*pedHurry;if(n.crossCd>0)n.crossCd-=dt;if(n.stopCd>0)n.stopCd-=dt;const q=at(n.path,n.s);n.yaw=Math.atan2(q.dx,-q.dy);const sw=(SIDEW[n.path.kind]??4)*(i%2?1:-1);n.x=q.x+sw*-q.dy+Math.sin(n.phase*.35)*.7;n.y=q.y+sw*q.dx+Math.cos(n.phase*.35)*.7;
         const crossList=crossTriggers.get(n.path);
         if(crossList&&(!n.crossCd||n.crossCd<=0)&&n.s<n.path.len-8){for(const trig of crossList){if(Math.abs(trig.s-n.s)>=1.8)continue;const pst=sigState(trig.j,trig.axis,t);
           if(pst==='red'){const rem=24-(((t-trig.redStart)%SIG_CYCLE)+SIG_CYCLE)%SIG_CYCLE,crossTime=Math.hypot(2*sw,3)/(n.speed*2.2);if(rem>crossTime*1.2&&rand()<0.45){n.cross={tx:q.x-sw*-q.dy+q.dx*3,ty:q.y-sw*q.dx+q.dy*3};crossCount++;}}
