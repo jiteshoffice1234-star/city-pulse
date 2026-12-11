@@ -686,6 +686,8 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     return out;
   }
   const crossTriggers=buildCrossTriggers(junctions,activePaths,at,SIDEW,SIG_CYCLE);
+  // Bus shelter waits: per road path, the refined s of every mapped bus stop (nearestPath is a coarse sampler, refine with a 2 m scan) and which side of the road the shelter sits on.
+  const busStops=(()=>{const m=new Map();for(const p of activePaths){if((p.kind??0)>3)continue;const list=[];for(const [sx,sy] of BUSSTOPS){const hit=nearestPath(sx,sy,[p]);if(!hit||hit.d>85*85)continue;let bs=hit.s,bd=hit.d;for(let ss=Math.max(0,hit.s-45),e=Math.min(p.len,hit.s+45);ss<=e;ss+=2){const q2=at(p,ss),d2=(q2.x-sx)**2+(q2.y-sy)**2;if(d2<bd){bd=d2;bs=ss;}}const side=Math.sign((sx-hit.q.x)*-hit.q.dy+(sy-hit.q.y)*hit.q.dx)||1;list.push({s:bs,x:sx,y:sy,side});}if(list.length)m.set(p,list);}return m;})();
   let crossCount=0;
   // Walk animation / traffic / train schedule.
   function update(dt, simTime, dayTime=12, cam=null, rainWet=0) {
@@ -713,16 +715,20 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       else if(n.mode==='idle'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
       else if(n.path&&n.path.len>0){
         if(n.cross){const c=n.cross,step=dt*n.speed*2.2,ddx=c.tx-n.x,ddy=c.ty-n.y,d=Math.hypot(ddx,ddy);if(d<=step||d<0.05){n.x=c.tx;n.y=c.ty;n.cross=null;n.crossCd=14;}else{n.x+=ddx/d*step;n.y+=ddy/d*step;n.yaw=Math.atan2(ddx,-ddy);}}
-        else if(n.wait){n.waitT+=dt;const trig=n.wait.trig,pst=sigState(trig.j,trig.axis,t),q=at(n.path,n.s),sw=(SIDEW[n.path.kind]??4)*(i%2?1:-1),fsw=sw>0?1:-1;n.yaw=Math.atan2(fsw*q.dy,fsw*q.dx);
-          if(pst==='red'){const rem=24-(((t-trig.redStart)%SIG_CYCLE)+SIG_CYCLE)%SIG_CYCLE,crossTime=Math.hypot(2*sw,3)/(n.speed*2.2);if(rem>crossTime*1.2&&rand()<0.85){n.cross={tx:q.x-sw*-q.dy+q.dx*3,ty:q.y-sw*q.dx+q.dy*3};crossCount++;n.wait=null;}}
-          if(n.wait&&n.waitT>25){n.wait=null;n.crossCd=14;}
+        else if(n.wait){n.waitT+=dt;const q=at(n.path,n.s),sw=(SIDEW[n.path.kind]??4)*(i%2?1:-1),fsw=sw>0?1:-1;n.yaw=Math.atan2(fsw*q.dy,fsw*q.dx);
+          if(n.wait.bus){if(n.waitT>=n.busTtl){n.wait=null;n.stopCd=20;}}
+          else{const trig=n.wait.trig,pst=sigState(trig.j,trig.axis,t);
+            if(pst==='red'){const rem=24-(((t-trig.redStart)%SIG_CYCLE)+SIG_CYCLE)%SIG_CYCLE,crossTime=Math.hypot(2*sw,3)/(n.speed*2.2);if(rem>crossTime*1.2&&rand()<0.85){n.cross={tx:q.x-sw*-q.dy+q.dx*3,ty:q.y-sw*q.dx+q.dy*3};crossCount++;n.wait=null;}}
+            if(n.wait&&n.waitT>25){n.wait=null;n.crossCd=14;}}
         }
-        else{n.s+=dt*n.speed*(n.age==='child'?1.1:1);if(n.crossCd>0)n.crossCd-=dt;const q=at(n.path,n.s);n.yaw=Math.atan2(q.dx,-q.dy);const sw=(SIDEW[n.path.kind]??4)*(i%2?1:-1);n.x=q.x+sw*-q.dy+Math.sin(n.phase*.35)*.7;n.y=q.y+sw*q.dx+Math.cos(n.phase*.35)*.7;
+        else{n.s+=dt*n.speed*(n.age==='child'?1.1:1);if(n.crossCd>0)n.crossCd-=dt;if(n.stopCd>0)n.stopCd-=dt;const q=at(n.path,n.s);n.yaw=Math.atan2(q.dx,-q.dy);const sw=(SIDEW[n.path.kind]??4)*(i%2?1:-1);n.x=q.x+sw*-q.dy+Math.sin(n.phase*.35)*.7;n.y=q.y+sw*q.dx+Math.cos(n.phase*.35)*.7;
         const crossList=crossTriggers.get(n.path);
         if(crossList&&(!n.crossCd||n.crossCd<=0)&&n.s<n.path.len-8){for(const trig of crossList){if(Math.abs(trig.s-n.s)>=1.8)continue;const pst=sigState(trig.j,trig.axis,t);
           if(pst==='red'){const rem=24-(((t-trig.redStart)%SIG_CYCLE)+SIG_CYCLE)%SIG_CYCLE,crossTime=Math.hypot(2*sw,3)/(n.speed*2.2);if(rem>crossTime*1.2&&rand()<0.45){n.cross={tx:q.x-sw*-q.dy+q.dx*3,ty:q.y-sw*q.dx+q.dy*3};crossCount++;}}
           else if(rand()<0.3){n.wait={trig};n.waitT=0;const fsw=sw>0?1:-1;n.yaw=Math.atan2(fsw*q.dy,fsw*q.dx);}
           break;}}
+        const stopList=busStops.get(n.path);
+        if(!n.cross&&stopList&&(!n.stopCd||n.stopCd<=0)&&n.s<n.path.len-8&&rand()<0.25){for(const st of stopList){if(Math.abs(st.s-n.s)>=2)continue;if(st.side!==(sw>0?1:-1))break;n.wait={bus:st};n.waitT=0;n.busTtl=5+rand()*9;break;}}
         if(n.s>n.path.len-5){n.s=0;n.mode=rand()<.18?'idle':'walk';n.idle=2+rand()*5;}}}
       else {n.x+=Math.cos(n.phase)*dt*n.speed;n.y+=Math.sin(n.phase)*dt*n.speed;}
       if(!n.riding)n.worldY=groundY(n.x,n.y);
