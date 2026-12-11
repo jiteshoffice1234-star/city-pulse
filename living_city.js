@@ -719,11 +719,12 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
         if(n.cross){const c=n.cross,step=dt*n.speed*2.2,ddx=c.tx-n.x,ddy=c.ty-n.y,d=Math.hypot(ddx,ddy);if(d<=step||d<0.05){n.x=c.tx;n.y=c.ty;n.cross=null;n.crossCd=14;}else{n.x+=ddx/d*step;n.y+=ddy/d*step;n.yaw=Math.atan2(ddx,-ddy);}}
         else if(n.wait){n.waitT+=dt;const q=at(n.path,n.s),sw=(SIDEW[n.path.kind]??4)*(i%2?1:-1),fsw=sw>0?1:-1;n.yaw=Math.atan2(fsw*q.dy,fsw*q.dx);
           if(n.wait.bus){if(n.waitT>=n.busTtl){n.wait=null;n.stopCd=20;}else{const q0=at(n.path,n.wait.bus.s);for(const b of busDwellers){const bq=at(b.p,b.s);if((bq.x-n.wait.bus.x)**2+(bq.y-n.wait.bus.y)**2<225&&(Math.sign((bq.x-q0.x)*-q0.dy+(bq.y-q0.y)*q0.dx)||1)===n.wait.bus.side){n.wait=null;n.rideBus=b;n.boardS=b.lastStop;n.boardSign=(i%2?1:-1);n.mode='sit';break;}}}}
+          else if(n.wait.lc){const lc=n.wait.lc;if(lc.cr.ang>=0.7){n.wait=null;n.crossCd=8;}else if(n.waitT>60){n.wait=null;n.crossCd=20;}}
           else{const trig=n.wait.trig,pst=sigState(trig.j,trig.axis,t);
             if(pst==='red'){const rem=24-(((t-trig.redStart)%SIG_CYCLE)+SIG_CYCLE)%SIG_CYCLE,crossTime=Math.hypot(2*sw,3)/(n.speed*2.2);if(rem>crossTime*1.2&&rand()<0.85){n.cross={tx:q.x-sw*-q.dy+q.dx*3,ty:q.y-sw*q.dx+q.dy*3};crossCount++;n.wait=null;}}
             if(n.wait&&n.waitT>25){n.wait=null;n.crossCd=14;}}
         }
-        else{n.s+=dt*n.speed*(n.age==='child'?1.1:1);if(n.crossCd>0)n.crossCd-=dt;if(n.stopCd>0)n.stopCd-=dt;const q=at(n.path,n.s);n.yaw=Math.atan2(q.dx,-q.dy);const sw=(SIDEW[n.path.kind]??4)*(i%2?1:-1);n.x=q.x+sw*-q.dy+Math.sin(n.phase*.35)*.7;n.y=q.y+sw*q.dx+Math.cos(n.phase*.35)*.7;
+        else{if(n.path.lcs&&n.path.lcs.length&&(!n.crossCd||n.crossCd<=0)){for(const lc of n.path.lcs){const dl=lc.s-n.s;if(dl>0.3&&dl<3&&lc.cr.ang<0.7){n.wait={lc};n.waitT=0;break;}}}n.s+=dt*n.speed*(n.age==='child'?1.1:1);if(n.crossCd>0)n.crossCd-=dt;if(n.stopCd>0)n.stopCd-=dt;const q=at(n.path,n.s);n.yaw=Math.atan2(q.dx,-q.dy);const sw=(SIDEW[n.path.kind]??4)*(i%2?1:-1);n.x=q.x+sw*-q.dy+Math.sin(n.phase*.35)*.7;n.y=q.y+sw*q.dx+Math.cos(n.phase*.35)*.7;
         const crossList=crossTriggers.get(n.path);
         if(crossList&&(!n.crossCd||n.crossCd<=0)&&n.s<n.path.len-8){for(const trig of crossList){if(Math.abs(trig.s-n.s)>=1.8)continue;const pst=sigState(trig.j,trig.axis,t);
           if(pst==='red'){const rem=24-(((t-trig.redStart)%SIG_CYCLE)+SIG_CYCLE)%SIG_CYCLE,crossTime=Math.hypot(2*sw,3)/(n.speed*2.2);if(rem>crossTime*1.2&&rand()<0.45){n.cross={tx:q.x-sw*-q.dy+q.dx*3,ty:q.y-sw*q.dx+q.dy*3};crossCount++;}}
