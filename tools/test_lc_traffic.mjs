@@ -8,12 +8,12 @@ const need = [
   "for(const p of paths) if(p.lcs) p.lcs.sort((a,b)=>a.s-b.s);",
   "let lcF=1; // level crossings: hold for a dropped barrier; clear through if already at the tracks",
   "if(best&&best.lc.cr.ang<0.7){const d=best.dist;if(d<4.5)lcF=1;else if(d<13)lcF=0;else lcF=Math.min(1,(d-13)/13);}",
-  "v.speed*dt*sigF*lcF)",
+  "v.speed*dt*sigF*lcF",
 ];
 for (const n of need) if (!src.includes(n)) { console.error("MISSING " + n); process.exit(1); }
 // The movement multiplier replaced the signal-only factor in BOTH movement sites
 // and left exactly two of them.
-if (src.split("v.speed*dt*sigF*lcF)").length - 1 !== 2) { console.error("FAIL: expected 2 movement sites multiplied by lcF"); process.exit(1); }
+if (src.split("v.speed*dt*sigF*lcF").length - 1 !== 2) { console.error("FAIL: expected 2 movement sites multiplied by lcF"); process.exit(1); }
 // Hold math mirror: barrier closed (ang 0.07) vs open (ang 1.35).
 const lcF = (dist, ang) => {
   if (ang >= 0.7) return 1;
