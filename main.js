@@ -1,5 +1,5 @@
 import * as THREE from './three.module.js?v=4.22';
-import { createLivingCity } from './living_city.js?v=4.50';
+import { createLivingCity } from './living_city.js?v=4.51';
 import { GLTFLoader } from './GLTFLoader.js?v=4.22';
 import { OrbitControls } from './OrbitControls.js?v=4.22';
 import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.22';
@@ -390,6 +390,19 @@ function makeRoofProps() {
 let roofProps = [];
 let roofLists = null; const tm_ph = null;
 
+// ---------- station nameboards (Mumbai-local yellow boards, canvas-rendered) ----------
+function makeStationBoard(name) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+  const x = c.getContext('2d');
+  x.fillStyle = '#f6c500'; x.fillRect(0, 0, 512, 160);
+  x.strokeStyle = '#111'; x.lineWidth = 6; x.strokeRect(6, 6, 500, 148);
+  x.fillStyle = '#111'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  let size = 64; x.font = 'bold ' + size + 'px Arial, sans-serif';
+  while (x.measureText(name).width > 460 && size > 34) { size -= 4; x.font = 'bold ' + size + 'px Arial, sans-serif'; }
+  x.fillText(name, 256, 80);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+}
+
 // ---------- station landmarks (railway stations as platform + blue canopy) ----------
 function makeStations() {
   const names = ['Bhayandar', 'Mira Road', 'Mira Road Station East'];
@@ -400,7 +413,7 @@ function makeStations() {
   const fobMat = new THREE.MeshLambertMaterial({ color: 0x74889e });
   const fobRoofMat = new THREE.MeshLambertMaterial({ color: 0x3f6ea8 });
   const g = new THREE.Group();
-  for (const [, , sx, sy] of spots) {
+  for (const [nm, , sx, sy] of spots) {
     let best = null;
     for (const [, , f] of DATA.rail) {
       for (let i = 0; i < f.length / 2 - 1; i++) {
@@ -448,6 +461,19 @@ function makeStations() {
         post.position.set(bx + Math.cos(best.ang + Math.PI / 2) * 14 * e + Math.cos(best.ang) * ps * 4, 4.5, -(by + Math.sin(best.ang + Math.PI / 2) * 14 * e + Math.sin(best.ang) * ps * 4));
         g.add(post);
       }
+    }
+    // station nameboards: two yellow boards per platform, double-sided, facing along the track normal
+    const boardTex = makeStationBoard(nm);
+    for (const sB of [-60, 60]) {
+      const px2 = cxp - nx * 6 + Math.cos(best.ang) * sB, py2 = cyp - ny * 6 + Math.sin(best.ang) * sB;
+      const pole2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.8, 0.14), colMat);
+      pole2.position.set(px2, 2.3, -py2);
+      const th = Math.atan2(nx, -ny);
+      const face1 = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.05), new THREE.MeshLambertMaterial({ map: boardTex }));
+      face1.position.set(px2, 3.55, -py2); face1.rotation.y = th;
+      const face2 = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.05), new THREE.MeshLambertMaterial({ map: boardTex }));
+      face2.position.set(px2, 3.55, -py2); face2.rotation.y = th + Math.PI;
+      g.add(pole2, face1, face2);
     }
   }
   scene.add(g);

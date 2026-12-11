@@ -335,6 +335,13 @@ After dark the town shows scattered lit windows: a single instanced layer of sma
 ## Thu Dec 10, 8:55 PM IST - Phase 3: zebra crossings at signal junctions
 Every signalised junction now carries white zebra bands across each real approach leg: five 0.5 m stripes at 0.92 m pitch per leg, the band centred 10.5 m out from the junction centre, so it sits between the signal head (7 m) and the vehicle stop line (13 m hold). Stripe length spans the approach road's true width from its class (18/15/12 m for classes 0/1/2, minus a 1.5 m edge margin), draped on the relief at road-surface height +5 cm, with per-class surface offsets (0.3 + (6-k)*0.03). Legs are placed only on axes that actually carry a mapped road (the hasB gate records whether a cross-classified road was found), so bends and one-road junctions get no phantom stripes. One static InstancedMesh allocated at junctions*4*5 quads with the count trimmed to the real total (1,960 stripes across 131 junctions on the current data), added to the layer toggle and to stats(). Verified by the new tools/test_zebra.mjs (placement, pitch, rotation, draping, allocation, hasB leg counts against real city.json) plus extended assertions in tools/test_signals.mjs; all fourteen tests and validate_city_data pass. Cache 4.46.
 
+## Fri Dec 11, 6:25 AM IST - station nameboards
+
+- Each of the three built stations (Bhayandar, Mira Road, Mira Road Station East) now carries two Mumbai-local yellow nameboards: a canvas-rendered texture (#f6c500 background, black border, bold auto-shrinking station name from the real POI data) on a 3.4 x 1.05 m double-sided panel on a pole at the platform edge (6 m toward the track from platform centre), one at each end of the 200 m platform (s = +/-60 m along the track).
+- Panels face along the platform normal; a second opposed plane makes the board readable from both sides. MeshLambert so the boards darken after dark with the rest of the scene.
+- Cache hygiene fix: index.html's main.js?v tag had lagged at 4.44 while main.js had moved to 4.50 through six commits; bumped to 4.51 alongside the living_city import so both loaders version-lockstep again.
+- tools/test_station_boards.mjs: wiring assertions (helper uniqueness, canvas texture, yellow background, auto-shrink, double-sided faces, board count and placement anchors).
+
 ## Fri Dec 11, 4:25 AM IST - pedestrians wait at the kerb on the walk red
 
 - Of the pedestrians that reach a zebra band while the walk signal is red, about 30% stop at the kerb and face the road instead of walking past; they stand (walk-swing animation off, idle bob only) until their walk green arrives, then cross with the same red-time-remaining gate as direct crossers (85% take the first eligible window).
