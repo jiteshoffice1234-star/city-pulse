@@ -31,8 +31,8 @@ A live, Google Earth-style 3D digital twin of **Bhayander East and West** (Mira-
 
 ## Architecture
 
-- Static site: `index.html` + `style.css` + ES modules in `js/`, vendored [three.js](https://threejs.org) (MIT) in `vendor/`. No build step; GitHub Pages serves the repo root.
-- All geographic data is baked at build time into flat files in `data/` and loaded once; the site calls no live map or tile API except the imagery and elevation tile CDNs listed below.
+- Static site: `index.html` + `style.css` + ES modules and vendored Three.js files at the repository root. No build step; GitHub Pages serves the repo root.
+- Geographic data is served as flat files at the repository root and loaded once; the site calls no live map or tile API except the imagery and elevation tile CDNs listed below.
 - `city.json`: buildings, roads, railway, water, landuse, places, POIs (window of 9,560 x 8,940 m around 19.295 N, 72.855 E; equirectangular metre offsets).
 - `roadnames.json`, `crossings.json` (derived road/rail intersections), `busstops.json` (real OSM bus stops), `terrain.bin` (24 m elevation grid, Int16, 0.25 m units, relief above a 20 m urban base).
 - Rendering: buildings, roads and lights merged into 500 m chunks with distance culling; instanced meshes for trees, procedural people, animals, road vehicles and train parts; optional rigged GLB actors and detailed train rake. Adaptive quality reduces actor and vehicle counts on phones and falls back automatically if the frame rate drops.
@@ -62,10 +62,10 @@ measured.
 
 ## Deployment
 
-1. Edit files under `site/`.
-2. `./pack.sh` flattens `site/` into `dist/` (rewrites the `data/` paths).
-3. Upload the changed files in `dist/` to the repo root on `main` (GitHub web upload works).
-4. GitHub Pages serves the repo root. Verify the live URL after each change.
+1. Edit the existing root modules and assets.
+2. Run JavaScript syntax and data validation locally.
+3. Commit and push changes to `main`.
+4. GitHub Pages serves the repository root. Verify the live URL after each change.
 
 Branches: `main` is live. `dev` is for development. `backup-v3.3` is a rollback baseline pinned at the v3.3 build.
 

@@ -10,6 +10,7 @@ Date: 2026-12-12
 - Local HTTP preview: pass for the page, modules, `city.json`, imagery, terrain, and available living-city assets.
 - GitHub Pages CI: pass for the pushed commit.
 - GitHub Pages deployment: pass after the deployment workflow completed.
+- Build 4.14: pass for syntax, city-data validation, local HTTP asset requests, repository CI, and GitHub Pages deployment.
 
 ## Browser verification
 
