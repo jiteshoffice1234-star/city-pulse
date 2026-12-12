@@ -1,5 +1,5 @@
 import * as THREE from './three.module.js?v=4.22';
-import { createLivingCity } from './living_city.js?v=4.71';
+import { createLivingCity } from './living_city.js?v=4.72';
 import { GLTFLoader } from './GLTFLoader.js?v=4.22';
 import { OrbitControls } from './OrbitControls.js?v=4.22';
 import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.22';
@@ -69,6 +69,7 @@ renderer.setSize(innerWidth, innerHeight);
 $('#app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 2, 45000);
+camera.position.set(-1600, 1100, -3400);
 const U = { night: { value: 0 } };
 const env = createEnv(scene, camera, U);
 env.st.t = parseFloat(hash.get('t') || '15.5');
@@ -130,12 +131,10 @@ function makeTerrain(groundMat) {
 scene.add(tagMeshes);
 const buildingMeshes = [];
 
-const setProgress = (p, msg) => { $('#bar').style.width = p + '%'; $('#loadmsg').textContent = msg; };
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 // ---------- load ----------
 async function load() {
-  setProgress(3, 'Downloading map data');
   const res = await fetch('./city.json');
   DATA = await res.json();
   geoSetOrigin(DATA.origin[0], DATA.origin[1]); // the one geographic anchor for the whole app
@@ -143,7 +142,6 @@ async function load() {
   try { RNAMES = await (await fetch('./roadnames.json')).json(); } catch (e) { RNAMES = []; }
   try { XINGS = await (await fetch('./crossings.json')).json(); } catch (e) { XINGS = []; }
   try { BUSSTOPS = await (await fetch('./busstops.json')).json(); } catch (e) { BUSSTOPS = []; }
-  setProgress(20, 'Building ground and water');
   await tick();
 
   const groundMat = makeGroundMaterial();
@@ -179,24 +177,18 @@ async function load() {
   addFlat(buildLines(DATA.rv.filter(([k]) => k !== 0).map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0, TERR ? terrainHAt : null), 3, 0.15, waterMat);
   // main creek in Map/Terrain modes: water mask classified from the Sentinel-2 imagery (smooth, grey-brown, large connected area)
   new THREE.TextureLoader().load('./creek.png?v=4.22', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
-
-  setProgress(35, 'Laying railway and roads');
   await tick();
   addFlat(buildLines(DATA.rail.map(([k, b, f]) => ({ f, k, b })), (i) => (i.k === 0 ? 4.2 : 3), () => 0x3b3a3c, () => 0, TERR ? terrainHAt : null), 4, 0.4);
   const roadChunks = buildRoads(DATA.r, TERR ? terrainHAt : null); // Phase 1.5: drape roads on the relief
   const roadMat = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
   for (const c of roadChunks) { const m = new THREE.Mesh(c.geom, roadMat); m.renderOrder = 5; scene.add(m); layers.roads.push({ m, cx: c.cx, cz: c.cz }); }
   window.__roadMat = roadMat;
-
-  setProgress(50, 'Raising buildings');
   await tick();
   const bm = makeBuildingMaterial(U); bm.userData.sat = groundMat.userData.sat;
   try { bakeAO(groundMat, DATA.b, DATA.win); } catch (e) { console.warn('AO bake skipped', e); }
   const bc = buildBuildings(DATA.b, { hAt: TERR ? terrainHAt : null }); // Phase 1.5: raise buildings onto the relief in the hills
   for (const c of bc) { const m = new THREE.Mesh(c.geom, bm); m.renderOrder = 6; m.castShadow = true; m.receiveShadow = true; scene.add(m); layers.buildings.push({ m, cx: c.cx, cz: c.cz }); buildingMeshes.push(m); }
   makeWindowLights(); // Phase 3: scattered lit windows after dark
-
-  setProgress(72, 'Street lights and traffic');
   await tick();
   const synth = [];
   const tag = (fn) => { const n0 = scene.children.length; fn(); for (let i = n0; i < scene.children.length; i++) synth.push(scene.children[i]); };
@@ -252,12 +244,9 @@ async function load() {
   { let st = null; try { st = localStorage.getItem('cp_detail'); } catch (e) {} if (st !== '0') { detChk.checked = true; realChk.checked = false; applyReal(); loadDetail(); } }
   window.__detail = { toggle: (on) => { detChk.checked = on; detChk.onchange(); } };
   window.__synth = synth;
-  setProgress(88, 'Labels');
   makeLabels();
   loadTags();
   buildSearchIndex();
-  setProgress(100, 'Ready');
-  if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => openGlobe({ auto: true }), 400);
 }
 
 // ---------- street lights ----------
@@ -935,12 +924,66 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t;
   down = null;
   if (moved > 6 || dt > 500) return;
+  if (measureMode) { const p = pickPoint(e.clientX, e.clientY); if (p) addMeasurePoint(p); return; }
   if (!tagMode) { const q = pickPoint(e.clientX, e.clientY); if (q) showBuildingCard(q.x, q.y); return; }
   const p = pickPoint(e.clientX, e.clientY);
   if (!p) return;
   openTagBox(e.clientX, e.clientY, p);
 });
 let tagMode = false;
+let measureMode = false;
+const measurePoints = [];
+const measureMarkers = [];
+let measureLine = null;
+function clearMeasurement() {
+  measurePoints.length = 0;
+  for (const marker of measureMarkers) scene.remove(marker);
+  measureMarkers.length = 0;
+  if (measureLine) { scene.remove(measureLine); measureLine.geometry.dispose(); measureLine.material.dispose(); measureLine = null; }
+}
+function addMeasurePoint(p) {
+  const point = new THREE.Vector3(p.x, Math.max(p.h + 2, 2), -p.y);
+  measurePoints.push(point);
+  const marker = new THREE.Mesh(
+    new THREE.SphereGeometry(4.5, 12, 8),
+    new THREE.MeshBasicMaterial({ color: 0xf2b66d, depthTest: false })
+  );
+  marker.position.copy(point); marker.renderOrder = 20; scene.add(marker); measureMarkers.push(marker);
+  if (measurePoints.length === 1) {
+    const [lat, lon] = geoToLatLon(p.x, p.y);
+    $('#cardname').textContent = 'Distance measurement';
+    $('#cardkind').textContent = 'Point 1 selected';
+    $('#cardmeta').textContent = lat.toFixed(6) + ', ' + lon.toFixed(6) + '\nSelect a second point';
+    $('#card').hidden = false;
+  } else if (measurePoints.length === 2) {
+    const geometry = new THREE.BufferGeometry().setFromPoints(measurePoints);
+    measureLine = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: 0xf2b66d, depthTest: false }));
+    measureLine.renderOrder = 20; scene.add(measureLine);
+    const metres = measurePoints[0].distanceTo(measurePoints[1]);
+    const label = metres >= 1000 ? (metres / 1000).toFixed(3) + ' km' : metres.toFixed(1) + ' m';
+    $('#cardname').textContent = label;
+    $('#cardkind').textContent = 'Straight-line distance';
+    const a = geoToLatLon(measurePoints[0].x, -measurePoints[0].z);
+    const b = geoToLatLon(measurePoints[1].x, -measurePoints[1].z);
+    $('#cardmeta').textContent = 'Point 1: ' + a[0].toFixed(6) + ', ' + a[1].toFixed(6) +
+      '\nPoint 2: ' + b[0].toFixed(6) + ', ' + b[1].toFixed(6);
+  } else {
+    clearMeasurement();
+    addMeasurePoint(p);
+  }
+}
+function toggleMeasure(on) {
+  measureMode = typeof on === 'boolean' ? on : !measureMode;
+  $('#measurebtn').classList.toggle('on', measureMode);
+  if (!measureMode) clearMeasurement();
+  if (measureMode) {
+    if (tagMode) { tagMode = false; $('#tagbtn').classList.remove('on'); }
+    clearMeasurement();
+    $('#card').hidden = true;
+    toast('Measure: tap point 1, then point 2. Press M or tap Measure to finish.');
+  }
+  window.__cp && (window.__cp.measureMode = measureMode);
+}
 function openTagBox(cx, cy, p) {
   const box = $('#tagbox'); box.hidden = false;
   box.style.left = Math.min(innerWidth - 250, Math.max(8, cx - 120)) + 'px'; box.style.top = Math.min(innerHeight - 120, cy + 12) + 'px';
@@ -1044,18 +1087,21 @@ function showBuildingCard(x, y) {
   $('#cardkind').style.textTransform = 'none';
   $('#cardkind').innerHTML = 'Likely type: ' + ARCH_LABEL[classifyBuilding(hit[0], Math.abs(a) / 2, mxx - mnx, mxy - mny)] + ' (inferred from shape, not a data field)' +
     '<br>' + (hit[1] === 1 ? 'Height ' + hit[0].toFixed(1) + ' m (dataset value)' : 'Height ~' + hit[0].toFixed(1) + ' m (estimated, not measured)') +
-    '<br>Footprint ~' + Math.round(Math.abs(a) / 2) + ' m\u00b2<br>' + lat.toFixed(5) + ', ' + lon.toFixed(5) +
-    '<br>Source: OSM / Google Open Buildings / Microsoft via Overture. Many dataset heights are level defaults.';
+    '<br>Footprint ~' + Math.round(Math.abs(a) / 2) + ' m\u00b2';
+  $('#cardmeta').textContent = lat.toFixed(6) + ', ' + lon.toFixed(6) +
+    '\nSource: OSM / Google Open Buildings / Microsoft via Overture.\nVerification: source coverage only; height may be estimated.';
   cd.hidden = false;
 }
 function showCard(r) {
-  const cd = $('#card'); const c = controls.target;
-  const d = Math.hypot(r.x - c.x, r.y + c.z);
+  const cd = $('#card');
+  const [lat, lon] = geoToLatLon(r.x, r.y);
   $('#cardname').textContent = r.n; $('#cardkind').style.textTransform = ''; $('#cardkind').textContent = r.k + ' \u00b7 Bhayander';
+  $('#cardmeta').textContent = lat.toFixed(6) + ', ' + lon.toFixed(6) +
+    (r.k === 'Your tag' ? '\nSaved locally in this browser.' : '\nSource: OpenStreetMap. Location/verification status: source coverage, not independently surveyed.');
   cd.hidden = false;
 }
 window.__bcard = showBuildingCard;
-$('#cardclose').onclick = () => { $('#card').hidden = true; };
+$('#cardclose').onclick = () => { $('#card').hidden = true; if (measureMode) toggleMeasure(false); };
 sIn.addEventListener('input', runSearch);
 sIn.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { const b = sOut.querySelector('button'); if (b) b.click(); } });
 
@@ -1137,6 +1183,7 @@ let droneLen = 1;
 function setMode(m) {
   if (m === mode) return;
   const prev = mode; mode = m;
+  if (measureMode) toggleMeasure(false);
   if (prev === 'drone' || prev === 'fly') { controls.target.copy(groundPointAhead()); }
   controls.enabled = m === 'explore'; document.body.dataset.mode = m;
   if (m === 'drone') { if (!droneCurve) buildDrone(); let best = 0, bd = 1e12; for (let u = 0; u < 1; u += 0.01) { const d = droneCurve.getPointAt(u).distanceTo(camera.position); if (d < bd) { bd = d; best = u; } } droneU = best; droneLook.copy(droneCurve.getPointAt((best + 0.01) % 1)); }
@@ -1151,6 +1198,7 @@ addEventListener('keydown', (e) => {
   fly.keys[e.key.toLowerCase()] = true;
   if (e.key === 'h' || e.key === 'H') { document.body.classList.toggle('nohud'); return; }
   if (e.key === '/') { e.preventDefault(); sIn.focus(); return; }
+  if (e.key === 'm' || e.key === 'M') { toggleMeasure(); return; }
   if (e.key === '?') { const hp = $('#help'); hp.hidden = !hp.hidden; return; }
   if (e.key === 'Escape') { $('#help').hidden = true; return; }
   if (mode === 'drone' && e.key === ' ') { setMode('explore'); return; }
@@ -1241,7 +1289,13 @@ function updateCamera(dt) {
 // ---------- UI ----------
 document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
 const tagBtn = $('#tagbtn');
-tagBtn.onclick = () => { tagMode = !tagMode; tagBtn.classList.toggle('on', tagMode); toast(tagMode ? 'Tag mode on. Tap the map to drop a pin.' : 'Tag mode off'); };
+tagBtn.onclick = () => {
+  if (measureMode) toggleMeasure(false);
+  tagMode = !tagMode;
+  tagBtn.classList.toggle('on', tagMode);
+  toast(tagMode ? 'Tag mode on. Tap the map to drop a pin.' : 'Tag mode off');
+};
+$('#measurebtn').onclick = () => toggleMeasure();
 const helpEl = $('#help');
 $('#helpbtn').onclick = () => { helpEl.hidden = !helpEl.hidden; };
 helpEl.addEventListener('click', (e) => { if (e.target === helpEl) helpEl.hidden = true; });
@@ -1273,6 +1327,24 @@ function applyQuality(q) {
 }
 qSel.onchange = () => { autoQ = false; applyQuality(qSel.value); };
 let autoQ = true;
+let railStatusUpdated = -10;
+function updateRailStatus() {
+  if (!livingCity || T - railStatusUpdated < 3) return;
+  railStatusUpdated = T;
+  const s = livingCity.stats();
+  $('#railstatus').textContent = s.trains ? s.trains + ' active' : 'No train';
+  $('#railmeta').textContent =
+    'Visual simulation only \u00b7 ' + s.stops + ' mapped station stops \u00b7 ' +
+    s.trains + ' rakes \u00b7 no official timetable or live railway feed.' +
+    (s.dispatchMode ? ' 5-minute demo dwell enabled.' : '');
+}
+const fiveMinuteDispatch = $('#fiveMinuteDispatch');
+fiveMinuteDispatch.checked = false;
+fiveMinuteDispatch.onchange = () => {
+  if (livingCity) livingCity.setDispatchMode(fiveMinuteDispatch.checked);
+  railStatusUpdated = -10;
+  toast(fiveMinuteDispatch.checked ? '5-minute demonstration dispatch enabled' : 'Normal simulated train dwell restored');
+};
 $('#dockmenu').onclick = () => { $('#panel').classList.toggle('open'); document.body.classList.toggle('nopanel'); };
 $('#nohud').onclick = () => document.body.classList.toggle('nohud');
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); if (composer) composer.setSize(innerWidth, innerHeight); });
@@ -1296,6 +1368,7 @@ function loop() {
   if (lightPts) { lightPts.material.opacity = Math.min(1, U.night.value * 1.1); lightPts.visible = U.night.value > 0.02; lightPts.geometry.setDrawRange(0, Math.min(Q.lights, lightPts.userData.total)); lightPts.material.size = 22; }
   if (winMesh) { winMesh.material.opacity = Math.min(0.92, U.night.value * 1.05); winMesh.visible = U.night.value > 0.02 && winMesh.userData.total > 0; winMesh.count = Math.min(winMesh.userData.total, Q.wins); winMesh.instanceMatrix.needsUpdate = true; }
   if (livingCity) livingCity.update(dt, T, env.st.t, camera.position, e.wet); // Phase 1.6: distance-cull far actors
+  updateRailStatus();
   updateBoats(T);
   if (frame % 2 === 0) updateLabels();
   updateScaleHud();
@@ -1324,13 +1397,13 @@ function loop() {
 window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
 
 load().then(() => {
-  $('#loading').classList.add('done');
   applyQuality(quality);
+  if (fiveMinuteDispatch.checked && livingCity) livingCity.setDispatchMode(true);
   camera.position.set(-1600, 1100, -3400); controls.target.set(-200, 0, -1100); // overview, then settle toward Bhayandar station
   const s = DATA.pois.find((p) => p[0] === 'Bhayandar');
   tSlider.value = env.st.t;
   const m = hash.get('mode') || 'explore';
   if (m === 'drone') { setMode('drone'); } else if (m === 'fly') { camera.position.set(-300, 220, -2300); camera.lookAt(-242, 0, -1500); setMode('fly'); } else { setMode('explore'); if (s) flyTo(s[2] + 200, s[3] + 100, 1500); }
   document.body.dataset.ready = '1';
-}).catch((e) => { errors.push('load:' + e.message); $('#loadmsg').textContent = 'Could not load the map: ' + e.message; });
+}).catch((e) => { errors.push('load:' + e.message); console.error('Could not finish loading City Pulse data', e); document.body.dataset.ready = 'error'; });
 loop();

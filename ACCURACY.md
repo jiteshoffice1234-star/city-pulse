@@ -1,6 +1,6 @@
 # City Pulse - Geographic Accuracy Report
 
-Date: 2026-12-05 (build v3.3)
+Date: 2026-12-12 (build v4.14)
 Area: Bhayander East and West, Mira Road and surroundings, Maharashtra, India.
 Window: 9,560 m x 8,940 m (~85.5 km2), origin 19.295 N, 72.855 E.
 
