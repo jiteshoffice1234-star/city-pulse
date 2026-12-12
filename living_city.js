@@ -736,6 +736,41 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   });
   lcPostM.instanceMatrix.needsUpdate=true;
   const lcM1=new THREE.Matrix4(),lcM2=new THREE.Matrix4(),lcM3=new THREE.Matrix4();
+  // Phase 3: railway colour-light signals guarding each station approach. One
+  // per travel direction per station stop, 90 m before the station along the
+  // travel direction, offset 3.2 m to the driver's left. The head shows red
+  // while an active train on its path is within 240 m ahead of it along the
+  // corridor or already inside the block up to the station (including dwell),
+  // green when the approach is clear. Procedural placement, not a survey of
+  // Indian Railways signalling positions.
+  const railSignals=(function(){
+    const out=[];
+    for(const st of stops)for(const d of [1,-1]){
+      const s0=((st.s-d*90)%st.p.len+st.p.len)%st.p.len,q=at(st.p,s0);
+      const px=q.x+d*(-q.dy)*3.2,py=q.y+d*(q.dx)*3.2;
+      const lx=px-q.dx*d*0.2,ly=py-q.dy*d*0.2;
+      out.push({p:st.p,s:s0,dir:d,x:px,y:py,lx,ly,gy:groundY(px,py)});
+    }
+    return out;
+  })();
+  const rsMastM=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09,0.13,4.6,6).translate(0,2.3,0),new THREE.MeshLambertMaterial({color:0x3f4246}),railSignals.length);
+  const rsHeadM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.52,1.15,0.3),new THREE.MeshLambertMaterial({color:0x2b2d30}),railSignals.length);
+  const rsLampR=new THREE.InstancedMesh(new THREE.SphereGeometry(0.15,8,6),new THREE.MeshBasicMaterial({color:0xff2a1e}),railSignals.length);
+  const rsLampG=new THREE.InstancedMesh(new THREE.SphereGeometry(0.15,8,6),new THREE.MeshBasicMaterial({color:0x2ee06a}),railSignals.length);
+  rsMastM.count=rsHeadM.count=rsLampR.count=rsLampG.count=railSignals.length;
+  rsMastM.frustumCulled=false;rsMastM.renderOrder=6;
+  for(const m of [rsHeadM,rsLampR,rsLampG]){m.frustumCulled=false;m.renderOrder=8;}
+  scene.add(rsMastM,rsHeadM,rsLampR,rsLampG);
+  railSignals.forEach((sg,i)=>{
+    const q=at(sg.p,sg.s),yaw=Math.atan2(q.dx*sg.dir,-q.dy*sg.dir);
+    dummy.position.set(sg.x,sg.gy,-sg.y);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
+    rsMastM.setMatrixAt(i,dummy.matrix);
+    dummy.position.set(sg.x,sg.gy+5.1,-sg.y);dummy.updateMatrix();
+    rsHeadM.setMatrixAt(i,dummy.matrix);
+    rsLampR.setMatrixAt(i,ZERO);rsLampG.setMatrixAt(i,ZERO);
+  });
+  rsMastM.instanceMatrix.needsUpdate=true;rsHeadM.instanceMatrix.needsUpdate=true;rsLampR.instanceMatrix.needsUpdate=true;rsLampG.instanceMatrix.needsUpdate=true;
+  const rsM1=new THREE.Matrix4();let railSigT=0;
   // Lane discipline: India drives on the left. LANE is the per-class lateral
   // offset (road class widths 18/15/12/9.5 -> lane centres at quarter width) that
   // splits opposing traffic off the shared centreline; SIDEW puts pedestrians on
@@ -1006,6 +1041,18 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       }
       lcArmM.instanceMatrix.needsUpdate=true;lcLampM.instanceMatrix.needsUpdate=true;
     }
+    if(railSignals.length){
+      railSigT+=dt;
+      if(railSigT>=0.3){railSigT=0;
+        for(let i=0;i<railSignals.length;i++){
+          const sg=railSignals[i],L=sg.p.len;let red=false;
+          for(let ti=0;ti<activeTrainCount;ti++){const tr=trains[ti];if(!tr||tr.p!==sg.p)continue;const ahead=sg.dir>0?(sg.s-tr.s+L)%L:(tr.s-sg.s+L)%L;if(ahead<240||ahead>L-90){red=true;break;}} // red while a train approaches within 240 m or sits in the block up to the station
+          if(red){rsLampR.setMatrixAt(i,rsM1.makeTranslation(sg.lx,sg.gy+5.4,-sg.ly));rsLampG.setMatrixAt(i,ZERO);}
+          else{rsLampR.setMatrixAt(i,ZERO);rsLampG.setMatrixAt(i,rsM1.makeTranslation(sg.lx,sg.gy+4.8,-sg.ly));}
+        }
+        rsLampR.instanceMatrix.needsUpdate=true;rsLampG.instanceMatrix.needsUpdate=true;
+      }
+    }
     if(detailedTrainAvailable){
       detailedRakes.forEach((entry,i)=>{const tr=entry.train;entry.model.visible=i<activeTrainCount;if(i>=activeTrainCount)return;const q=at(tr.p,tr.s-5.5*20.4*tr.dir);entry.model.position.set(q.x,0.02,-q.y);entry.model.rotation.set(0,Math.atan2(q.dx*tr.dir,-q.dy*tr.dir),0);entry.doors.forEach(d=>{d.obj.position.z=d.base.z+(tr.stopTimer>0?d.side*.48:0);});});
     }
@@ -1014,6 +1061,6 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   }
   function setQuality(q='high'){const cfg={low:{people:Math.min(npcCount,isTouch?55:85),animals:Math.min(animalN,8),vehicles:Math.min(vehicleN,18),trains:2,crows:4,pigeons:6},med:{people:Math.min(npcCount,isTouch?95:160),animals:Math.min(animalN,16),vehicles:Math.min(vehicleN,42),trains:Math.min(4,trains.length),crows:8,pigeons:12},high:{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length,crows:crowN,pigeons:pigeonN}}[q]||{people:npcCount,animals:animalN,vehicles:vehicleN,trains:trains.length,crows:crowN,pigeons:pigeonN};qualityPeople=cfg.people;qualityVehicles=cfg.vehicles;qualityCrows=Math.min(cfg.crows||0,crows.length);qualityPigeons=Math.min(cfg.pigeons||0,pigeons.length);bodies.count=heads.count=legsA.count=legsB.count=armsA.count=armsB.count=hair.count=cfg.people;eyes.count=pupils.count=cfg.people*2;animalMesh.count=animalHeads.count=animalTails.count=cfg.animals;animalLegs.count=cfg.animals*4;animalEars.count=cfg.animals*2;carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=bikeMesh.count=bikeRiderMesh.count=busWindows.count=autoWindows.count=cfg.vehicles;roadWheels.count=cfg.vehicles*6;activeTrainCount=Math.min(cfg.trains,trains.length,detailedTrainAvailable?detailedRakes.length:trains.length);trainBodies.count=trainRoofs.count=activeTrainCount*12;trainLowerWalls.count=trainUpperWalls.count=activeTrainCount*24;trainWindows.count=activeTrainCount*144;trainSeats.count=activeTrainCount*96;trainDoors.count=activeTrainCount*48;trainGlow.count=activeTrainCount*12;trainWheels.count=activeTrainCount*48;trainFloors.count=trainCeils.count=trainStrips.count=activeTrainCount*12;trainPoles.count=activeTrainCount*60;riderBodyMesh.count=riderHeadMesh.count=activeTrainCount*144;crowMesh.count=Math.min(cfg.crows||0,crows.length);pigeonMesh.count=Math.min(cfg.pigeons||0,pigeons.length);furnitureQuality(q);umbCanopy.instanceMatrix.needsUpdate=true;umbStick.instanceMatrix.needsUpdate=true;}
   setQuality(isTouch?'med':'high');
-  function setVisible(visible){layerVisible=visible;for(const o of [benchGroup,bodies,heads,eyes,pupils,legsA,legsB,armsA,armsB,hair,umbCanopy,umbStick,animalMesh,animalHeads,animalLegs,animalEars,animalTails,carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,busWindows,autoWindows,roadWheels,vehHeadMesh,vehTailMesh,sigPoleM,sigHeadM,sigLampR,sigLampA,sigLampGr,lcPostM,lcArmM,lcLampM,shelterGroup,zebraM,pedLampR,pedLampG,crowMesh,pigeonMesh,...passengerMeshes])o.visible=visible;for(const o of trainRenderMeshes)o.visible=visible&&!detailedTrainAvailable;for(const a of [...humanActors,...animalActors,...vehicleActors])a.model.visible=visible;for(const a of detailedRakes)a.model.visible=visible;for(const o of [...Object.values(furnMeshes),furnGlowMesh,furnPoolMesh])if(o)o.visible=visible;if(sigModelMesh){sigModelMesh.visible=visible;sigPoleM.visible=false;sigHeadM.visible=false;}if(palmMesh)palmMesh.visible=visible;if(treeMesh)treeMesh.visible=visible;if(bushMesh)bushMesh.visible=visible;}
-  return {update,setQuality,setVisible,timetable,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length,detailedTrain:detailedTrainAvailable,animatedHumans:humanActors.length,animatedAnimals:animalActors.length,detailedVehicles:vehicleActors.length,culled:cullStats,signals:junctions.length,zebras:zebraM.count,crossings:crossings.length,birds:crowMesh.count+pigeonMesh.count,furniture:{lights:furnMeshes.lights?furnMeshes.lights.count:0,benches:furnMeshes.benches?furnMeshes.benches.count:0,stalls:furnMeshes.stalls?furnMeshes.stalls.count:0,palms:palmMesh?palmMesh.count:0,trees:treeMesh?treeMesh.count:0,bushes:bushMesh?bushMesh.count:0},boardings:boardCount,disembarks:disembarkCount,trainBoards:trainBoards.length,crossingsWalked:crossCount,umbrellas:umbOpenCount,peopleOut:bodies.count})};
+  function setVisible(visible){layerVisible=visible;for(const o of [benchGroup,bodies,heads,eyes,pupils,legsA,legsB,armsA,armsB,hair,umbCanopy,umbStick,animalMesh,animalHeads,animalLegs,animalEars,animalTails,carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,busWindows,autoWindows,roadWheels,vehHeadMesh,vehTailMesh,sigPoleM,sigHeadM,sigLampR,sigLampA,sigLampGr,lcPostM,lcArmM,lcLampM,rsMastM,rsHeadM,rsLampR,rsLampG,shelterGroup,zebraM,pedLampR,pedLampG,crowMesh,pigeonMesh,...passengerMeshes])o.visible=visible;for(const o of trainRenderMeshes)o.visible=visible&&!detailedTrainAvailable;for(const a of [...humanActors,...animalActors,...vehicleActors])a.model.visible=visible;for(const a of detailedRakes)a.model.visible=visible;for(const o of [...Object.values(furnMeshes),furnGlowMesh,furnPoolMesh])if(o)o.visible=visible;if(sigModelMesh){sigModelMesh.visible=visible;sigPoleM.visible=false;sigHeadM.visible=false;}if(palmMesh)palmMesh.visible=visible;if(treeMesh)treeMesh.visible=visible;if(bushMesh)bushMesh.visible=visible;}
+  return {update,setQuality,setVisible,timetable,stats:()=>({pedestrians:bodies.count,animals:animalMesh.count,vehicles:carMesh.count,trains:activeTrainCount,stops:stops.length,detailedTrain:detailedTrainAvailable,animatedHumans:humanActors.length,animatedAnimals:animalActors.length,detailedVehicles:vehicleActors.length,culled:cullStats,signals:junctions.length,zebras:zebraM.count,crossings:crossings.length,railSignals:railSignals.length,birds:crowMesh.count+pigeonMesh.count,furniture:{lights:furnMeshes.lights?furnMeshes.lights.count:0,benches:furnMeshes.benches?furnMeshes.benches.count:0,stalls:furnMeshes.stalls?furnMeshes.stalls.count:0,palms:palmMesh?palmMesh.count:0,trees:treeMesh?treeMesh.count:0,bushes:bushMesh?bushMesh.count:0},boardings:boardCount,disembarks:disembarkCount,trainBoards:trainBoards.length,crossingsWalked:crossCount,umbrellas:umbOpenCount,peopleOut:bodies.count})};
 }

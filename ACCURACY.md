@@ -405,3 +405,9 @@ Lane discipline on the road fleet, which until now drove strung out along the sh
 - A dark gravel ballast band (4.2 m wide) and brown-grey sleepers (2.7 m ties every 2.5 m) are laid under each rail path in living_city.js, instanced once at init and following the terrain.
 - Sleeper spacing 2.5 m is a VISUAL choice for readability at game-camera distances, not a measured Indian Railways spec (real broad-gauge spacing is much denser).
 - Sleeper and ballast heights are chosen so their tops sit just below the EMU wheel bottoms (coach centre 2.0, wheels at -1.58, radius 0.38); they are placement estimates against the shipped geometry, not measured from the corridor.
+
+## Railway colour-light signals (v4.71)
+
+- Each station approach now carries a colour-light signal (mast, two-lamp head, red over green) on each travel direction, one per station stop.
+- Signal placement is procedural, not a survey of Indian Railways signalling: 90 m before the station along the travel direction, 3.2 m to the driver's left of the track, mast 4.6 m, head at 5.1 m.
+- The aspect logic is a readable simplification, not prototype signalling: red while an active train on the path is within 240 m ahead of the signal along the corridor or already inside the block up to the station (including dwell), green when the approach is clear. Real Western Line signalling uses permissive block sections and route locking that are not modelled here.
