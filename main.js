@@ -1,11 +1,11 @@
 import * as THREE from './three.module.js';
-import { createLivingCity } from './living_city.js?v=4.11';
+import { createLivingCity } from './living_city.js?v=4.12';
 import { GLTFLoader } from './GLTFLoader.js';
 import { OrbitControls } from './OrbitControls.js';
-import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.11';
-import { createEnv, WEATHER } from './env.js?v=4.11';
-import { openGlobe, globeOpen } from './globe.js?v=4.11';
-import { setOrigin as geoSetOrigin, scale as geoScale, toLatLon as geoToLatLon, toXY as geoToXY } from './geo.js?v=4.11';
+import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.12';
+import { createEnv, WEATHER } from './env.js?v=4.12';
+import { openGlobe, globeOpen } from './globe.js?v=4.12';
+import { setOrigin as geoSetOrigin, scale as geoScale, toLatLon as geoToLatLon, toXY as geoToXY } from './geo.js?v=4.12';
 import { EffectComposer } from './post/postprocessing/EffectComposer.js';
 import { RenderPass } from './post/postprocessing/RenderPass.js';
 import { ShaderPass } from './post/postprocessing/ShaderPass.js';
@@ -173,7 +173,7 @@ async function load() {
   const RVW = [70, 25, 9, 600];
   addFlat(buildLines(DATA.rv.filter(([k]) => k !== 0).map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15, waterMat);
   // main creek in Map/Terrain modes: water mask classified from the Sentinel-2 imagery (smooth, grey-brown, large connected area)
-  new THREE.TextureLoader().load('./creek.png?v=4.11', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
+  new THREE.TextureLoader().load('./creek.png?v=4.12', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
 
   setProgress(35, 'Laying railway and roads');
   await tick();
@@ -213,7 +213,7 @@ async function load() {
   realChk.onchange = () => { applyReal(); applyDetail(); }; applyReal();
   // Detail look: opt-in, stylized. Facade tiles and roof kit were modelled and rendered in Blender (see /blender), not measured.
   const detChk = $('#detail');
-  const BUILD = '4.9'; let dStat = 'off';
+  const BUILD = '4.12'; let dStat = 'off';
   const showBuild = () => { const e = document.getElementById('build'); if (e) e.textContent = 'Build ' + BUILD + ' \u00b7 Detail ' + dStat; const s = document.getElementById('detailstat'); if (s) s.textContent = 'Build ' + BUILD + '. Detail status: ' + dStat + '.'; };
   showBuild();
   let kitMeshes = null, kitLoading = false;
@@ -228,9 +228,9 @@ async function load() {
   async function loadDetail() {
     if (kitLoading || kitMeshes) return; kitLoading = true; dStat = 'loading'; showBuild();
     const u = layerRefs.groundMat.userData.sat;
-    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png?v=4.11', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
+    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png?v=4.12', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
     try {
-      const kit = await (await fetch('./roofkit.json?v=4.11')).json();
+      const kit = await (await fetch('./roofkit.json?v=4.12')).json();
       const geo = {};
       for (const [n, d] of Object.entries(kit)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(d.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(d.c, 3)); g.setIndex(d.i); g.computeBoundingSphere(); geo[n] = g; }
       const vc = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -855,12 +855,66 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t;
   down = null;
   if (moved > 6 || dt > 500) return;
+  if (measureMode) { const p = pickPoint(e.clientX, e.clientY); if (p) addMeasurePoint(p); return; }
   if (!tagMode) { const q = pickPoint(e.clientX, e.clientY); if (q) showBuildingCard(q.x, q.y); return; }
   const p = pickPoint(e.clientX, e.clientY);
   if (!p) return;
   openTagBox(e.clientX, e.clientY, p);
 });
 let tagMode = false;
+let measureMode = false;
+const measurePoints = [];
+const measureMarkers = [];
+let measureLine = null;
+function clearMeasurement() {
+  measurePoints.length = 0;
+  for (const marker of measureMarkers) scene.remove(marker);
+  measureMarkers.length = 0;
+  if (measureLine) { scene.remove(measureLine); measureLine.geometry.dispose(); measureLine.material.dispose(); measureLine = null; }
+}
+function addMeasurePoint(p) {
+  const point = new THREE.Vector3(p.x, Math.max(p.h + 2, 2), -p.y);
+  measurePoints.push(point);
+  const marker = new THREE.Mesh(
+    new THREE.SphereGeometry(4.5, 12, 8),
+    new THREE.MeshBasicMaterial({ color: 0xf2b66d, depthTest: false })
+  );
+  marker.position.copy(point); marker.renderOrder = 20; scene.add(marker); measureMarkers.push(marker);
+  if (measurePoints.length === 1) {
+    const [lat, lon] = geoToLatLon(p.x, p.y);
+    $('#cardname').textContent = 'Distance measurement';
+    $('#cardkind').textContent = 'Point 1 selected';
+    $('#cardmeta').textContent = lat.toFixed(6) + ', ' + lon.toFixed(6) + '\nSelect a second point';
+    $('#card').hidden = false;
+  } else if (measurePoints.length === 2) {
+    const geometry = new THREE.BufferGeometry().setFromPoints(measurePoints);
+    measureLine = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: 0xf2b66d, depthTest: false }));
+    measureLine.renderOrder = 20; scene.add(measureLine);
+    const metres = measurePoints[0].distanceTo(measurePoints[1]);
+    const label = metres >= 1000 ? (metres / 1000).toFixed(3) + ' km' : metres.toFixed(1) + ' m';
+    $('#cardname').textContent = label;
+    $('#cardkind').textContent = 'Straight-line distance';
+    const a = geoToLatLon(measurePoints[0].x, -measurePoints[0].z);
+    const b = geoToLatLon(measurePoints[1].x, -measurePoints[1].z);
+    $('#cardmeta').textContent = 'Point 1: ' + a[0].toFixed(6) + ', ' + a[1].toFixed(6) +
+      '\nPoint 2: ' + b[0].toFixed(6) + ', ' + b[1].toFixed(6);
+  } else {
+    clearMeasurement();
+    addMeasurePoint(p);
+  }
+}
+function toggleMeasure(on) {
+  measureMode = typeof on === 'boolean' ? on : !measureMode;
+  $('#measurebtn').classList.toggle('on', measureMode);
+  if (!measureMode) clearMeasurement();
+  if (measureMode) {
+    if (tagMode) { tagMode = false; $('#tagbtn').classList.remove('on'); }
+    clearMeasurement();
+    $('#card').hidden = true;
+    toast('Measure: tap point 1, then point 2. Press M or tap Measure to finish.');
+  }
+  window.__cp && (window.__cp.measureMode = measureMode);
+}
 function openTagBox(cx, cy, p) {
   const box = $('#tagbox'); box.hidden = false;
   box.style.left = Math.min(innerWidth - 250, Math.max(8, cx - 120)) + 'px'; box.style.top = Math.min(innerHeight - 120, cy + 12) + 'px';
@@ -962,18 +1016,23 @@ function showBuildingCard(x, y) {
   $('#cardname').textContent = 'Building';
   $('#cardkind').style.textTransform = 'none';
   $('#cardkind').innerHTML = (hit[1] === 1 ? 'Height ' + hit[0].toFixed(1) + ' m (dataset value)' : 'Height ~' + hit[0].toFixed(1) + ' m (estimated, not measured)') +
-    '<br>Footprint ~' + Math.round(Math.abs(a) / 2) + ' m\u00b2<br>' + lat.toFixed(5) + ', ' + lon.toFixed(5) +
-    '<br>Source: OSM / Google Open Buildings / Microsoft via Overture. Many dataset heights are level defaults.';
+    '<br>Footprint ~' + Math.round(Math.abs(a) / 2) + ' m\u00b2';
+  $('#cardmeta').textContent = lat.toFixed(6) + ', ' + lon.toFixed(6) +
+    '\nSource: OSM / Google Open Buildings / Microsoft via Overture.\nVerification: source coverage only; height may be estimated.';
   cd.hidden = false;
 }
 function showCard(r) {
-  const cd = $('#card'); const c = controls.target;
-  const d = Math.hypot(r.x - c.x, r.y + c.z);
-  $('#cardname').textContent = r.n; $('#cardkind').style.textTransform = ''; $('#cardkind').textContent = r.k + ' \u00b7 Bhayander';
+  const cd = $('#card');
+  const [lat, lon] = geoToLatLon(r.x, r.y);
+  $('#cardname').textContent = r.n;
+  $('#cardkind').style.textTransform = '';
+  $('#cardkind').textContent = r.k + ' \u00b7 Bhayander';
+  $('#cardmeta').textContent = lat.toFixed(6) + ', ' + lon.toFixed(6) +
+    (r.k === 'Your tag' ? '\nSaved locally in this browser.' : '\nSource: OpenStreetMap. Location/verification status: source coverage, not independently surveyed.');
   cd.hidden = false;
 }
 window.__bcard = showBuildingCard;
-$('#cardclose').onclick = () => { $('#card').hidden = true; };
+$('#cardclose').onclick = () => { $('#card').hidden = true; if (measureMode) toggleMeasure(false); };
 sIn.addEventListener('input', runSearch);
 sIn.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { const b = sOut.querySelector('button'); if (b) b.click(); } });
 
@@ -1055,6 +1114,7 @@ let droneLen = 1;
 function setMode(m) {
   if (m === mode) return;
   const prev = mode; mode = m;
+  if (measureMode) toggleMeasure(false);
   if (prev === 'drone' || prev === 'fly') { controls.target.copy(groundPointAhead()); }
   controls.enabled = m === 'explore'; document.body.dataset.mode = m;
   if (m === 'drone') { if (!droneCurve) buildDrone(); let best = 0, bd = 1e12; for (let u = 0; u < 1; u += 0.01) { const d = droneCurve.getPointAt(u).distanceTo(camera.position); if (d < bd) { bd = d; best = u; } } droneU = best; droneLook.copy(droneCurve.getPointAt((best + 0.01) % 1)); }
@@ -1069,6 +1129,7 @@ addEventListener('keydown', (e) => {
   fly.keys[e.key.toLowerCase()] = true;
   if (e.key === 'h' || e.key === 'H') { document.body.classList.toggle('nohud'); return; }
   if (e.key === '/') { e.preventDefault(); sIn.focus(); return; }
+  if (e.key === 'm' || e.key === 'M') { toggleMeasure(); return; }
   if (e.key === '?') { const hp = $('#help'); hp.hidden = !hp.hidden; return; }
   if (e.key === 'Escape') { $('#help').hidden = true; return; }
   if (mode === 'drone' && e.key === ' ') { setMode('explore'); return; }
@@ -1159,7 +1220,13 @@ function updateCamera(dt) {
 // ---------- UI ----------
 document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
 const tagBtn = $('#tagbtn');
-tagBtn.onclick = () => { tagMode = !tagMode; tagBtn.classList.toggle('on', tagMode); toast(tagMode ? 'Tag mode on. Tap the map to drop a pin.' : 'Tag mode off'); };
+tagBtn.onclick = () => {
+  if (measureMode) toggleMeasure(false);
+  tagMode = !tagMode;
+  tagBtn.classList.toggle('on', tagMode);
+  toast(tagMode ? 'Tag mode on. Tap the map to drop a pin.' : 'Tag mode off');
+};
+$('#measurebtn').onclick = () => toggleMeasure();
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 3200); }
 let meMarker = null;
 $('#locbtn').onclick = () => {

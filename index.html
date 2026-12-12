@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>City Pulse: 3D map of Bhayander</title>
 <meta name="description" content="A live 3D map of Bhayander East and West, built from OpenStreetMap. Day and night, rain and monsoon, drone tour, and place tagging.">
-<link rel="stylesheet" href="style.css?v=4.11">
+<link rel="stylesheet" href="style.css?v=4.12">
 </head>
 <body>
 <div id="app"></div>
@@ -20,7 +20,7 @@
   
 </header>
 <div id="chips"><button data-chip="stations">🚉 Stations</button><button data-chip="hospitals">🏥 Hospitals</button><button data-chip="pharmacies">💊 Pharmacies</button><button data-chip="banks">🏦 Banks</button><button data-chip="schools">🏫 Schools</button><button data-chip="hotels">🏨 Hotels</button><button data-chip="temples">🛕 Worship</button><button data-chip="parks">🌳 Parks</button></div>
-<div id="card" hidden><button id="cardclose" aria-label="Close">×</button><b id="cardname"></b><span id="cardkind"></span></div>
+<div id="card" hidden><button id="cardclose" aria-label="Close">×</button><b id="cardname"></b><span id="cardkind"></span><span id="cardmeta"></span></div>
 
 <aside id="panel">
   <section>
@@ -67,6 +67,7 @@
   <button class="btn" data-mode="explore">Explore</button>
   <button class="btn" data-mode="drone">Drone</button>
   <button class="btn" data-mode="fly">Fly</button>
+  <button class="btn" id="measurebtn" aria-label="Measure distance" title="Measure distance (M)">📏 Measure</button>
   <button class="btn" id="tagbtn" aria-label="Tag mode">📍 Tag</button>
   <button class="btn" id="locbtn" aria-label="Show my location">◎ Me</button>
   <button class="btn" id="dockmenu" aria-label="Open settings">⚙</button>
@@ -81,13 +82,13 @@
 <li><b>Arrow keys</b> move · <b>Shift + arrows</b> rotate and tilt</li>
 <li><b>Page up / down</b> zoom in and out</li>
 <li><b>N</b> face north · <b>U</b> top-down · <b>R</b> reset view</li>
-<li><b>/</b> search · <b>H</b> hide controls · <b>?</b> this list</li>
+<li><b>/</b> search · <b>M</b> distance measurement · <b>H</b> hide controls · <b>?</b> this list</li>
 </ul><p class="muted small">Click anywhere to close</p></div></div>
 <button id="layerbtn" aria-label="Switch map layer">Map</button>
 <div id="scalehud"><div id="scalebar"></div><span id="scalelabel"></span><span id="altitude"></span><span id="coords" title="Latitude, longitude of the map centre"></span></div>
 <footer id="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), Google Open Buildings and Microsoft ML Buildings via Overture Maps. Ground: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> (contains modified Copernicus Sentinel data 2016, CC BY 4.0). Terrain: <a href="https://registry.opendata.aws/terrain/" target="_blank" rel="noopener">Mapzen Terrarium</a> (AWS Open Data, includes Copernicus GLO-30). <a href="https://github.com/jiteshoffice1234-star/city-pulse" id="repolink" target="_blank" rel="noopener">Source on GitHub</a> <span id="build" style="opacity:.8;white-space:nowrap"></span></footer>
 
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
-<script type="module" src="main.js?v=4.11"></script>
+<script type="module" src="main.js?v=4.12"></script>
 </body>
 </html>

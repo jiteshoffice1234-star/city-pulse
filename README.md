@@ -15,6 +15,7 @@ A live, Google Earth-style 3D digital twin of **Bhayander East and West** (Mira-
 ## What you can do
 
 - **Explore** with drag, pan, zoom-to-cursor, right-drag tilt/rotate, double-click zoom, touch pan/pinch/twist, compass north reset and keyboard shortcuts (press `?` in the app).
+- **Measure** straight-line distances by selecting two ground points; coordinates and distance appear in the place card.
 - **Modes**: Explore, Drone tour, Fly (W A S D, Q E up/down, Shift fast, camera banks into turns), Tag (drop your own pins, saved in your browser only).
 - **Layers**: Satellite (Sentinel-2 photo ground) or clean Map style.
 - **Time of day** slider and a clock that can run on its own: sunrise, dusk, night with lit windows, street lights and train headlights.
