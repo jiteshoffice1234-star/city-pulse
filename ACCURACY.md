@@ -393,3 +393,5 @@ Lane discipline on the road fleet, which until now drove strung out along the sh
 - Pigeon flush (v4.65): a pigeon whose ground sits within 60 m of an active train takes off in a short flight away from the track (8 to 14 m), with a 5 s calm-down before it settles again; the earlier flush from nearby pedestrians is unchanged. Procedural, not an observed flock response; radius chosen for readability, not measured.
 
 - Stray dodge (v4.66): road vehicles cache their ground position each frame; a stray dog or cat within 7.5 m of a vehicle turns away from it (heading normalised) and hurries at up to about 1.9x its walk speed for about a second, then settles. The radius is chosen for readability, not measured from strays; night roosting and wander direction changes are unchanged.
+
+- Stall keepers (v4.67): one vendor per market stall (up to 8) stands about 0.9 m off the stall facing it, anchored idle so the browsing crowd flows around them; vendor vi is hidden whenever stall vi is culled by the quality setting. Standing spots are procedural, not survey positions.

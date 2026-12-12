@@ -378,6 +378,9 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   // Phase 3 street furniture (CC0 Mint models): deterministic placements, instanced once the GLBs load.
   const furnPlacements = furniturePlacements(paths, junctions, parkZones, marketZones, at);
   const furnStalls=furnPlacements.stalls;
+  // Phase 2: stall keepers. A vendor stands beside each market stall, an idle anchor the browsing crowd flows around. Vendor vi is shown only while stall vi is visible at the current quality.
+  const VENDOR_COUNT=Math.min(furnStalls.length,8);
+  for(let vi=0;vi<VENDOR_COUNT&&vi<npc.length;vi++){const st=furnStalls[vi],n=npc[vi];if(!st||!n)continue;n.vendor=vi;n.mode='idle';n.idle=1e9;n.path=null;}
   const furnMax = { lights: furnPlacements.lights.length, benches: furnPlacements.benches.length, stalls: furnPlacements.stalls.length };
   const furnMeshes = {};
   const furnGlowMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.32, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffc87a, transparent: true, opacity: 0, depthWrite: false }), Math.max(1, furnMax.lights * 2));
@@ -754,6 +757,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       if(n.assetActor)n.assetActor.model.visible=true;
       if(n.riding){const rt=n.rideTrain, q=at(rt.p,rt.s-n.rideCoach*20.2*rt.dir);n.x=q.x+(n.rideSide||0);n.y=q.y+1.0;n.worldY=0.45;n.rideTime+=dt;if(n.rideTime>34){if(rt.stopTimer>0){const st=stops.filter(s=>s.p===rt.p).sort((a,b)=>Math.abs(a.s-rt.s)-Math.abs(b.s-rt.s))[0];const q2=st?at(st.p,st.s+(rand()*24-12)):null;if(q2){n.riding=false;n.worldY=0;n.x=q2.x;n.y=q2.y+14;n.boardTimer=0;const exitPath=nearestPath(n.x,n.y,activePaths);if(exitPath){n.path=exitPath.p;n.s=exitPath.s;}n.mode='idle';n.idle=2+rand()*3;disembarkCount++;}}}}
       else if(n.rideBus){const b=n.rideBus,q=at(b.p,b.s);n.x=q.x;n.y=q.y;}
+      else if(n.vendor!==undefined){const st=furnStalls[n.vendor],sm=furnMeshes.stalls;if(!st||!sm||n.vendor>=sm.count){if(n.assetActor)n.assetActor.model.visible=false;bodies.setMatrixAt(i,ZERO);heads.setMatrixAt(i,ZERO);hair.setMatrixAt(i,ZERO);legsA.setMatrixAt(i,ZERO);legsB.setMatrixAt(i,ZERO);armsA.setMatrixAt(i,ZERO);armsB.setMatrixAt(i,ZERO);for(let e=0;e<2;e++){eyes.setMatrixAt(i*2+e,ZERO);pupils.setMatrixAt(i*2+e,ZERO);}umbCanopy.setMatrixAt(i,ZERO);umbStick.setMatrixAt(i,ZERO);continue;}n.x=st.x+Math.cos(st.yaw)*0.9;n.y=st.y+Math.sin(st.yaw)*0.9;n.yaw=Math.atan2(st.x-n.x,-(st.y-n.y));}
       else if(n.mode==='sit'||n.mode==='talk'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
       else if(n.mode==='idle'){n.idle-=dt;if(n.idle<=0){n.mode='walk';n.idle=2+rand()*6;}}
       else if(n.path&&n.path.len>0){
