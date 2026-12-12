@@ -399,3 +399,9 @@ Lane discipline on the road fleet, which until now drove strung out along the sh
 - Stall lanterns (v4.68): a warm lantern sphere (procedural, radius 0.16 m) glows above each market stall after dark, its opacity driven by the same night factor as the street-lamp glow (0.85 vs 0.95), so stalls stay findable at night; lantern count follows the stall quality tier (up to 12 visible on high). Lantern height 1.55 m above the stall ground is a placement estimate, not measured from the stall GLB. New test tools/test_stall_lanterns.mjs checks the wiring.
 
 - Train tail lamps (v4.69): every active rake now carries a red tail lamp pair (procedural spheres, radius 0.14 m) on the last coach rear face at the same wall-band anchor the front headlamps use, always lit as on real EMU rakes, so a rake leaving or facing away is still recognisable as a train at a glance. The lamp mesh is wired beside the headlamp mesh with its own setup line; the existing headlamp wiring and test (tools/test_train_lamp.mjs) stay untouched. New test tools/test_train_tail_lamps.mjs checks the wiring. Lamp size and position are procedural placement, not measured from the coach mesh.
+
+## Rail ballast and sleepers (v4.70)
+
+- A dark gravel ballast band (4.2 m wide) and brown-grey sleepers (2.7 m ties every 2.5 m) are laid under each rail path in living_city.js, instanced once at init and following the terrain.
+- Sleeper spacing 2.5 m is a VISUAL choice for readability at game-camera distances, not a measured Indian Railways spec (real broad-gauge spacing is much denser).
+- Sleeper and ballast heights are chosen so their tops sit just below the EMU wheel bottoms (coach centre 2.0, wheels at -1.58, radius 0.38); they are placement estimates against the shipped geometry, not measured from the corridor.

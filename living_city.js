@@ -89,6 +89,36 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     let len=0; for(let i=1;i<pts.length;i++) len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
     return {pts,len};
   }).filter(p=>p.pts.length>1&&p.len>100);
+  // Phase 3: rail ballast and sleepers under the corridor (visual track bed; sleeper tops sit flush under the wheel bottoms at 2.0-1.58-0.38).
+  const SLEEPER_STEP = 2.5;
+  let sleeperCount = 0;
+  for (const rp of rails) sleeperCount += Math.max(2, Math.floor(rp.len / SLEEPER_STEP));
+  const railBallastMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4.2, 0.1, SLEEPER_STEP + 0.4), new THREE.MeshLambertMaterial({ color: 0x565049 }), sleeperCount);
+  const railSleeperMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(2.7, 0.09, 0.24), new THREE.MeshLambertMaterial({ color: 0x4a4238 }), sleeperCount);
+  railBallastMesh.receiveShadow = true;
+  railSleeperMesh.receiveShadow = true;
+  scene.add(railBallastMesh, railSleeperMesh);
+  {
+    const sd = new THREE.Object3D();
+    let si = 0;
+    for (const rp of rails) {
+      for (let s = 0; s < rp.len && si < sleeperCount; s += SLEEPER_STEP) {
+        const q = at(rp, s);
+        const yaw = Math.atan2(q.dx, -q.dy);
+        sd.position.set(q.x, groundY(q.x, q.y) - 0.02, -q.y);
+        sd.rotation.set(0, yaw, 0);
+        sd.updateMatrix();
+        railBallastMesh.setMatrixAt(si, sd.matrix);
+        sd.position.y = groundY(q.x, q.y);
+        sd.updateMatrix();
+        railSleeperMesh.setMatrixAt(si, sd.matrix);
+        si++;
+      }
+    }
+    railBallastMesh.count = railSleeperMesh.count = si;
+    railBallastMesh.instanceMatrix.needsUpdate = true;
+    railSleeperMesh.instanceMatrix.needsUpdate = true;
+  }
   function at(path,s) {
     let d=((s%path.len)+path.len)%path.len;
     for(let i=1;i<path.pts.length;i++){const a=path.pts[i-1],b=path.pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=l||i===path.pts.length-1){const t=l?d/l:0;return{x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t,dx:(b[0]-a[0])/(l||1),dy:(b[1]-a[1])/(l||1)};}d-=l;}
