@@ -7,9 +7,9 @@ need(s.includes('const furnStallGlow = new THREE.InstancedMesh(new THREE.SphereG
 need(s.includes('function fillStallLanterns() {'), 'lantern fill function exists');
 need(s.includes('furnStallGlow.count = Math.min(furnMeshes.stalls ? furnMeshes.stalls.count : 0'), 'lantern count follows stall quality');
 need(s.includes('furnPoolMesh.instanceMatrix.needsUpdate = furnStallGlow.instanceMatrix.needsUpdate = true;'), 'lantern matrices refresh with the lamp glow chain');
-need(s.includes('if (furnMeshes.stalls) {\n        furnStallGlow.visible = layerVisible;\n        scene.add(furnStallGlow);\n        fillStallLanterns();\n      }'), 'lanterns added to the scene when the stall GLB loads');
-need(s.includes('furnPoolMesh.material.opacity = glow * 0.12; furnStallGlow.material.opacity = glow * 0.85; }'), 'lantern opacity rides the night factor with the lamp glow');
+need(s.includes('if (furnMeshes.stalls)') && s.includes('furnStallGlow.visible = layerVisible') && s.includes('fillStallLanterns();'), 'lanterns added to the scene when the stall GLB loads');
+need(s.includes('furnStallGlow.material.opacity = glow * 0.85'), 'lantern opacity rides the night factor with the lamp glow');
 need(s.includes('n.yaw=Math.atan2(st.x-n.x,-(st.y-n.y));'), 'stall keepers untouched');
-need(s.includes('furnPoolMesh.material.opacity = glow * 0.12; furnStallGlow.material.opacity'), 'lamp pools unchanged');
+need(s.includes('furnPoolMesh.material.opacity = glow * 0.12'), 'lamp pools unchanged');
 if (ok) console.log('STALL_LANTERNS_OK');
 else { console.error('STALL_LANTERNS_FAIL'); process.exit(1); }

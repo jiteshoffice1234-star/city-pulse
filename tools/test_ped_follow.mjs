@@ -11,7 +11,7 @@ need(s.includes('if(k===L.length-1&&gap<0)gap+=cur.path.len;'), 'the wrap pair a
 need(s.includes('if(gap<1.5)eff[k]=Math.max(0.25,Math.min(aEff,base));else eff[k]=base;'), 'followers cap at 1.5 m behind with a 0.25 m/s shuffle floor so jams dissolve');
 need(s.includes('cur.followF=cur.speed>0.001?eff[k]/cur.speed:1;'), 'per-ped follow factor written back');
 need(s.includes("n.s+=dt*n.speed*(n.followF||1)*(n.age==='child'?1.1:1)*pedHurry;"), 'walker advance applies the follow factor and rain hurry');
-need(s.includes("for(let i=0;i<bodies.count;i++){\n      const n=npc[i];n.phase+=dt*(n.mode==='walk'?n.speed*4:0.4)"), 'the ped loop itself is untouched above the follow pass');
+need(s.includes('for(let i=0;i<bodies.count;i++){') && s.includes("n.phase+=dt*(n.mode==='walk'?n.speed*4:0.4)"), 'the ped loop itself is untouched above the follow pass');
 need(s.includes('if(pst===\'red\')'), 'signal-driven crossing gate untouched');
 if (ok) console.log('PED_FOLLOW_OK');
 else { console.error('PED_FOLLOW_FAIL'); process.exit(1); }

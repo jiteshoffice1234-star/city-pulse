@@ -1,5 +1,5 @@
 import * as THREE from './three.module.js?v=4.22';
-import { createLivingCity } from './living_city.js?v=4.72';
+import { createLivingCity } from './living_city.js?v=4.73';
 import { GLTFLoader } from './GLTFLoader.js?v=4.22';
 import { OrbitControls } from './OrbitControls.js?v=4.22';
 import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.22';
@@ -21,9 +21,10 @@ window.addEventListener('unhandledrejection', (e) => errors.push('rej:' + String
 const hash = new URLSearchParams(location.hash.slice(1));
 const isTouch = matchMedia('(pointer:coarse)').matches || innerWidth < 720;
 const QUAL = {
-  low: { pr: Math.min(devicePixelRatio, 1.25), cull: 3600, cars: 250, lights: 3500, wins: 700, trees: 3500, shadows: false, label: 'Low' },
-  med: { pr: Math.min(devicePixelRatio, 1.5), cull: 7500, cars: 650, lights: 9000, wins: 1800, trees: 9000, shadows: true, label: 'Medium' },
-  high: { pr: Math.min(devicePixelRatio, 2), cull: 1e9, cars: 1100, lights: 16000, wins: 3400, trees: 16000, shadows: true, label: 'High' },
+  low: { pr: Math.min(devicePixelRatio, 1), cull: 3600, cars: 250, lights: 3500, wins: 700, trees: 3500, shadows: false, composer: false, label: 'Low' },
+  med: { pr: Math.min(devicePixelRatio, 1.25), cull: 7500, cars: 650, lights: 9000, wins: 1800, trees: 9000, shadows: true, composer: true, label: 'Medium' },
+  high: { pr: Math.min(devicePixelRatio, 1.75), cull: 1e9, cars: 1100, lights: 16000, wins: 3400, trees: 16000, shadows: true, composer: true, label: 'High' },
+  ultra: { pr: Math.min(devicePixelRatio, 2), cull: 1e9, cars: 1500, lights: 22000, wins: 5000, trees: 22000, shadows: true, composer: true, label: 'Ultra' },
 };
 let quality = hash.get('q') || (isTouch ? ((navigator.deviceMemory || 8) <= 2 ? 'low' : 'med') : 'high');
 

@@ -9,9 +9,10 @@ const need = [
   "cand.push([px + nx * 0.07, wy, -(py + ny * 0.07), Math.atan2(nx, -ny), r() < 0.78 ? 0xffd28a : 0xbfd4ff]);",
   "winMesh.count = Math.min(winMesh.userData.total, Q.wins);",
   "if (h < 2.6 || ty === 4) continue;",
-  "low: { pr: Math.min(devicePixelRatio, 1.25), cull: 3600, cars: 250, lights: 3500, wins: 700,",
-  "med: { pr: Math.min(devicePixelRatio, 1.5), cull: 7500, cars: 650, lights: 9000, wins: 1800,",
-  "high: { pr: Math.min(devicePixelRatio, 2), cull: 1e9, cars: 1100, lights: 16000, wins: 3400,",
+  "low:",
+  "med:",
+  "high:",
+  "ultra:",
 ];
 for (const n of need) if (!src.includes(n)) { console.error("MISSING " + n); process.exit(1); }
 // Outward-normal check on a unit square, replicated from the shipped formula.

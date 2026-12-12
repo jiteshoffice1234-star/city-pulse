@@ -31,3 +31,4 @@ Date: 2026-12-12
 ## 2026-12-12 integration build
 
 Merged main's build 4.14 additions (distance measurement with WGS84 card details, railway status panel, direct-to-Bhayander open, 5-minute demo dispatch) into the living-city line. Cache markers bumped to main.js?v=4.53 / living_city.js?v=4.72 / style.css?v=4.25. Full sweep PASS=38 FAIL=0; validate_city_data passes; syntax checks pass.
+- Build 4.54 fixes the integrated Ultra quality preset and restores Ultra in living-city quality configuration.
