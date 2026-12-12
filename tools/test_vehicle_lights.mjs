@@ -11,8 +11,8 @@ const need = [
   "const lp=VLIGHTS[v.type]||VLIGHTS.car;",
   "for(let li=0;li<2;li++){vehHeadMesh.setMatrixAt(i*2+li,vehicleM.clone().multiply(new THREE.Matrix4().makeTranslation(li?lp[0]:-lp[0],lp[1],lp[2])));vehTailMesh.setMatrixAt(i*2+li,vehicleM.clone().multiply(new THREE.Matrix4().makeTranslation(li?lp[0]:-lp[0],lp[1],-lp[2])));}",
   "vehHeadMesh.setMatrixAt(i*2+li,ZERO);vehTailMesh.setMatrixAt(i*2+li,ZERO);",
-  "for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,busWindows,autoWindows,roadWheels,vehHeadMesh,vehTailMesh]){m.frustumCulled=false;m.renderOrder=7;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}",
-  "for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,busWindows,autoWindows,roadWheels,vehHeadMesh,vehTailMesh])m.instanceMatrix.needsUpdate=true;",
+  "for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,taxiMesh,scooterMesh,busWindows,autoWindows,roadWheels,vehHeadMesh,vehTailMesh]){m.frustumCulled=false;m.renderOrder=7;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}",
+  "for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,taxiMesh,scooterMesh,busWindows,autoWindows,roadWheels,vehHeadMesh,vehTailMesh])m.instanceMatrix.needsUpdate=true;",
   "roadWheels,vehHeadMesh,vehTailMesh,sigPoleM,",
 ];
 for (const n of need) if (!src.includes(n)) { console.error("MISSING " + n); process.exit(1); }
