@@ -276,7 +276,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     const p=activePaths[Math.floor(rand()*Math.max(1,activePaths.length))];
     const type=rand()<0.1?'bus':rand()<0.18?'auto':rand()<0.12?'truck':rand()<0.26?'bike':rand()<0.30?'motorcycle':rand()<0.30?'taxi':rand()<0.34?'scooter':'car';
     const routeStops=type==='bus'&&p?BUSSTOPS.map(([sx,sy])=>nearestPath(sx,sy,[p])).filter(q=>q&&q.d<85**2).map(q=>q.s).sort((a,b)=>a-b):[];
-    vehicles.push({p,s:rand()*(p?.len||1),dir:rand()<.5?1:-1,speed:type==='bus'?5:type==='truck'?7:type==='auto'?8:type==='bike'||type==='motorcycle'?11.5:type==='scooter'?10.5:10,type,routeStops,stopTimer:0});
+    vehicles.push({p,s:rand()*(p?.len||1),dir:rand()<.5?1:-1,speed:type==='bus'?5:type==='truck'?7:type==='auto'?8:type==='bike'||type==='motorcycle'?11.5:type==='scooter'?10.5:10,type,routeStops,stopTimer:0,turnCd:0});
     c.set(vehicleColors[Math.floor(rand()*vehicleColors.length)]);carMesh.setColorAt(i,c);c.set(bikeColors[Math.floor(rand()*bikeColors.length)]);bikeMesh.setColorAt(i,c);
   }
   for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,taxiMesh,scooterMesh,busWindows,autoWindows,roadWheels,vehHeadMesh,vehTailMesh]){m.frustumCulled=false;m.renderOrder=7;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
@@ -410,6 +410,11 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     }
   }
   for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,trainWheels,trainFloors,trainCeils,trainPoles,trainStrips,trainLampMesh]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}trainTailMesh.frustumCulled=false;trainTailMesh.renderOrder=8;trainTailMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(trainTailMesh);
+  // Phase 2: junction turn graph - index which drivable paths meet at each
+  // signalised junction, so a vehicle crossing on green can swing onto a
+  // crossing street instead of always running straight through.
+  const jPaths=new Map();
+  for(const p of activePaths){if(!p.sigs)continue;for(const sg of p.sigs){let a=jPaths.get(sg.j);if(!a){a=[];jPaths.set(sg.j,a);}a.push({p,s:sg.s,axis:sg.axis});}}
   // Station coordinates are snapped to the closest real rail segment.
   // Phase 3 street furniture (CC0 Mint models): deterministic placements, instanced once the GLBs load.
   const furnPlacements = furniturePlacements(paths, junctions, parkZones, marketZones, at);
@@ -979,6 +984,8 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       if(v.type==='bus'&&v.stopTimer>0)v.stopTimer-=dt;
       else if(v.type==='bus'&&v.routeStops.length){const ahead=v.dir>0?v.routeStops.find(x=>x>=v.s)??v.routeStops[0]:[...v.routeStops].reverse().find(x=>x<=v.s)??v.routeStops[v.routeStops.length-1],distance=v.dir>0?(ahead-v.s+v.p.len)%v.p.len:(v.s-ahead+v.p.len)%v.p.len;if(distance<13&&ahead!==v.lastStop){v.s=ahead;v.lastStop=ahead;const q0=at(v.p,ahead),hasA=npc.some(pn=>pn.rideBus===v&&pn.boardS===ahead),hasW=npc.some(hw=>hw.wait&&hw.wait.bus&&(hw.wait.bus.x-q0.x)**2+(hw.wait.bus.y-q0.y)**2<625);if(hasA||hasW){v.stopTimer=6+rand()*8;for(const pn of npc){if(pn.rideBus===v&&pn.boardS!==v.lastStop){pn.rideBus=null;pn.path=v.p;pn.s=Math.min(v.p.len-6,Math.max(4,v.lastStop+2));pn.mode='walk';pn.crossCd=10;pn.stopCd=25;const q0=at(v.p,v.lastStop),al=(busStops.get(v.p)||[]).find(o=>Math.abs(o.s-v.lastStop)<1),swa=(SIDEW[v.p.kind]??4)*(al?al.side:(pn.boardSign||1));pn.cross={tx:q0.x-swa*q0.dy,ty:q0.y+swa*q0.dx};}}}}else{v.s=(v.s+advCap(v,pedHold?0:v.speed*rainDrive*dt*sigF*lcF)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;if(distance>30)v.lastStop=null;}}
       else{let spd=v.speed*dt*sigF*lcF*rainDrive;if(pedHold)spd=0;else if(v.type==='bike'&&redInfo!==null&&redInfo>5.2&&lcF>0&&spd===0)spd=0.65*dt;v.s=(v.s+advCap(v,spd)*v.dir)%v.p.len;if(v.s<0)v.s+=v.p.len;}
+      if(v.type!=='bus'&&v.turnCd>0)v.turnCd-=dt;
+      else if(v.type!=='bus'&&jPaths.size&&v.p.sigs){const L=v.p.len;for(const sg of v.p.sigs){const d=v.dir>0?(sg.s-v.s+L)%L:(v.s-sg.s+L)%L;if(d<1.5||d>L-1.5){const cands=(jPaths.get(sg.j)||[]).filter(o=>o.p!==v.p&&o.axis!==sg.axis);if(cands.length&&rand()<0.3){const o=cands[Math.floor(rand()*cands.length)];const s0=Math.max(0,o.s-6),s1=Math.min(o.p.len,o.s+6);let bs=o.s,bd=Infinity;for(let ss=s0;ss<=s1;ss+=0.5){const q2=at(o.p,ss),d2=(q2.x-v.x)**2+(q2.y-v.y)**2;if(d2<bd){bd=d2;bs=ss;}}v.p=o.p;v.s=bs;v.dir=rand()<.5?1:-1;v.gap=undefined;v.turnCd=14+rand()*14;}else v.turnCd=6+rand()*6;break;}}}
       const q=at(v.p,v.s),yaw=Math.atan2(q.dx*v.dir,-q.dy*v.dir),vy=groundY(q.x,q.y);v.x=q.x;v.y=q.y; // cached for the stray-dodge scan and any other proximity work this frame
       const lo=(LANE[v.p.kind]??2.35)*v.dir,ox=lo*-q.dy,oy=lo*q.dx; // left-hand side of the travel direction
       if(cam){const cd=Math.hypot(q.x+ox-cam.x,q.y+oy+cam.z);if(cd>CULL){cullStats.vehicles++;if(v.assetActor)v.assetActor.model.visible=false;for(const mesh of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,taxiMesh,scooterMesh,busWindows,autoWindows])mesh.setMatrixAt(i,ZERO);for(let wi=0;wi<6;wi++)roadWheels.setMatrixAt(i*6+wi,ZERO);for(let li=0;li<2;li++){vehHeadMesh.setMatrixAt(i*2+li,ZERO);vehTailMesh.setMatrixAt(i*2+li,ZERO);}continue;}}

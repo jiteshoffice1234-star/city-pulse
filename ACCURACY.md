@@ -417,3 +417,8 @@ Jitesh's Dec 12 traffic commit added placement lines for taxi and scooter vehicl
 
 ## 2026-12-13, 02:50 IST - traffic mix assigned to the taxi and scooter meshes (v4.74->v4.75)
 Jitesh's taxi/motorcycle/scooter placement lines now get traffic: the spawn ladder assigns bus ~10%, auto ~16%, truck ~9%, bike ~17%, motorcycle ~14%, taxi ~10%, scooter ~8%, car ~17% of the fleet (sequential independent draws, so shares are approximate). Motorcycles reuse the bicycle mesh plus its rider, scooters get a smaller wheel scale (0.62) and the two-wheel layout, taxis run at car speed, and the VLIGHTS lamp-anchor table gains motorcycle, taxi and scooter entries. No surveyed share data stands behind these percentages: they are procedural visual choices for a lively street mix, not a count of real Bhayander traffic.
+
+## 2026-12-13 04:55 IST - junction turns (v4.76 / build 4.57)
+- Non-bus vehicles crossing a signalised junction on green may now swing onto a crossing street instead of always running straight through: a junction turn graph indexes which drivable paths meet at each signalised junction; ~30% of approaches turn when a cross street with a different axis exists.
+- The vehicle switches path at the junction, picks the point on the target path closest to its current position (within +/-6 m of the junction's own nearest point), resets its following gap, and takes a fresh direction. Buses are excluded so their boarding routes stay intact.
+- ESTIMATE, not surveyed: the 30% turn rate and the lane "swing" (an instant lane change onto the cross street, not a curved arc) are visual choices for a believable Bhayander street feel, not counts or geometries measured on real junctions.
