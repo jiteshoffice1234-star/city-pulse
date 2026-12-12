@@ -14,9 +14,11 @@ A live, Google Earth-style 3D digital twin of **Bhayander East and West** (Mira-
 
 ## What you can do
 
+- City Pulse opens directly into an aerial view of Bhayander; no loading screen or Earth intro is shown.
 - **Explore** with drag, pan, zoom-to-cursor, right-drag tilt/rotate, double-click zoom, touch pan/pinch/twist, compass north reset and keyboard shortcuts (press `?` in the app).
 - **Measure** straight-line distances by selecting two ground points; coordinates and distance appear in the place card.
 - **Railway status** clearly labels the moving Western Railway scene as a visual simulation, with no implied official timetable or live feed.
+- **Five-minute demo dispatch** shortens simulated station dwell; it is separate from any real timetable and does not claim live railway scheduling.
 - **Modes**: Explore, Drone tour, Fly (W A S D, Q E up/down, Shift fast, camera banks into turns), Tag (drop your own pins, saved in your browser only).
 - **Layers**: Satellite (Sentinel-2 photo ground) or clean Map style.
 - **Time of day** slider and a clock that can run on its own: sunrise, dusk, night with lit windows, street lights and train headlights.

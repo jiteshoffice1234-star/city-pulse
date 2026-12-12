@@ -6,13 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>City Pulse: 3D map of Bhayander</title>
 <meta name="description" content="A live 3D map of Bhayander East and West, built from OpenStreetMap. Day and night, rain and monsoon, drone tour, and place tagging.">
-<link rel="stylesheet" href="style.css?v=4.13">
+<link rel="stylesheet" href="style.css?v=4.14">
 </head>
 <body>
 <div id="app"></div>
 <div id="labels"></div>
-
-<div id="loading"><div class="card"><h1>City Pulse</h1><p>3D Bhayander, East and West</p><div class="track"><div id="bar"></div></div><p id="loadmsg" class="muted">Starting</p></div></div>
 
 <header id="top">
   <div class="brand">City Pulse <span>Bhayander 3D</span></div>
@@ -39,6 +37,8 @@
   <section>
     <h2>Railway <b id="railstatus">Simulation</b></h2>
     <p class="muted small" id="railmeta">Loading station and train status...</p>
+    <label class="chk"><input id="fiveMinuteDispatch" type="checkbox"> 5-minute demo dispatch</label>
+    <p class="muted small">Short visual dwell cycle, not an official Western Railway timetable or live schedule.</p>
   </section>
   <section>
     <label class="chk"><input id="realonly" type="checkbox"> Real data only</label>
@@ -93,6 +93,6 @@
 <footer id="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), Google Open Buildings and Microsoft ML Buildings via Overture Maps. Ground: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> (contains modified Copernicus Sentinel data 2016, CC BY 4.0). Terrain: <a href="https://registry.opendata.aws/terrain/" target="_blank" rel="noopener">Mapzen Terrarium</a> (AWS Open Data, includes Copernicus GLO-30). <a href="https://github.com/jiteshoffice1234-star/city-pulse" id="repolink" target="_blank" rel="noopener">Source on GitHub</a> <span id="build" style="opacity:.8;white-space:nowrap"></span></footer>
 
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
-<script type="module" src="main.js?v=4.13"></script>
+<script type="module" src="main.js?v=4.14"></script>
 </body>
 </html>

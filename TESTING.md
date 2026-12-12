@@ -23,3 +23,5 @@ Date: 2026-12-12
 - Straight-line measurement was added in build 4.13.
 - Place cards now expose WGS84 coordinates and explicit source/verification status.
 - Railway UI now explicitly states that the simulation has no official timetable and no live feed.
+- Build 4.14 removes the loading/Earth intro and opens directly on the Bhayander aerial view.
+- The 5-minute mode is a configurable visual dwell cycle, not a real departure timetable.
