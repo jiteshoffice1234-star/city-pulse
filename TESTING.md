@@ -1,0 +1,25 @@
+# City Pulse Testing Report
+
+Date: 2026-12-12
+
+## Automated checks
+
+- JavaScript syntax: pass for `main.js`, `city.js`, `living_city.js`, `geo.js`, `globe.js`, and `env.js`.
+- `node tools/validate_city_data.mjs`: pass.
+- `node tools/compare_geo.mjs city.json`: pass; results are source-coverage consistency checks, not independent accuracy validation.
+- Local HTTP preview: pass for the page, modules, `city.json`, imagery, terrain, and available living-city assets.
+- GitHub Pages CI: pass for the pushed commit.
+- GitHub Pages deployment: pass after the deployment workflow completed.
+
+## Browser verification
+
+- A local headless Chromium load successfully requested the page and main modules.
+- Optional detailed-rake and cat models were not present and were correctly handled as optional fallbacks.
+- Physical-device and physical-GPU testing remain pending.
+
+## Feature status
+
+- Search, place cards, coordinate display, satellite/map/terrain layers, weather, time, quality presets, tags, and navigation were present in the audited baseline.
+- Straight-line measurement was added in build 4.13.
+- Place cards now expose WGS84 coordinates and explicit source/verification status.
+- Railway UI now explicitly states that the simulation has no official timetable and no live feed.
