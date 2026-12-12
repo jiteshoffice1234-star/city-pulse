@@ -82,6 +82,26 @@ Branches: `main` is live. `dev` is for development. `backup-v3.3` is a rollback 
 
 `bake.py` and `extract.py` (in `tools/` of the full source tree when present) read a Geofabrik `.pbf`, clip to the Bhayander window and write `city.json`. `terrain.bin` is generated from Terrarium z=13 tiles (elevation = R*256 + G + B/256 - 32768, relief clamped above 20 m). `busstops.json` comes from an Overpass `highway=bus_stop` query.
 
+## Reviewing new building-footprint candidates (safe, non-destructive)
+
+The Overture exporter writes a separate candidate GeoJSON and summary; it never changes `city.json`:
+
+```bash
+pip install duckdb
+python tools/export_overture_candidates.py
+```
+
+Compare those candidates with the current building footprints using Shapely 2:
+
+```bash
+pip install "shapely>=2.0"
+python tools/compare_overture_candidates.py
+```
+
+The comparison writes `data-refresh/overture/review/candidate_comparison.csv` and `summary.json`. It classifies candidates by footprint intersection-over-union (IoU) and nearby-centroid distance. These are triage hints, not proof of accuracy: inspect likely additions and conflicts against suitable imagery or authoritative local references before considering any production merge. Neither script overwrites `city.json`.
+
+The GitHub Actions workflow `.github/workflows/overture-review.yml` also runs this review on relevant pull-request changes and uploads the generated summaries and CSV as a 14-day workflow artifact. It is read-only with respect to the repository: it does not commit generated data or alter `city.json`.
+
 ## Credits
 
 - Map data: © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright). Please keep this credit if you reuse `city.json`.
