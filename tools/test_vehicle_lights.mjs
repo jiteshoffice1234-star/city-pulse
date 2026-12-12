@@ -4,7 +4,7 @@
 import { readFileSync } from 'fs';
 const src = readFileSync('living_city.js', 'utf8');
 const need = [
-  "const VLIGHTS={car:[.6,.6,2.06],auto:[.5,1.05,1.28],bus:[.9,1.05,5.18],truck:[.85,1.1,3.52],bike:[.25,.78,.8]};",
+  "const VLIGHTS={car:[.6,.6,2.06],auto:[.5,1.05,1.28],bus:[.9,1.05,5.18],truck:[.85,1.1,3.52],bike:[.25,.78,.8],motorcycle:[.25,.78,.8],taxi:[.6,.55,2.06],scooter:[.16,.62,.72]};",
   "const vehHeadMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(0.1,7,5),new THREE.MeshBasicMaterial({color:0xfff3c4,transparent:true,opacity:0,depthWrite:false}),vehicleN*2);",
   "const vehTailMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(0.085,7,5),new THREE.MeshBasicMaterial({color:0xff4d38,transparent:true,opacity:0,depthWrite:false}),vehicleN*2);",
   "vehHeadMesh.count=vehTailMesh.count=vehShown*2;vehHeadMesh.material.opacity=vehTailMesh.material.opacity=1-dayF;",

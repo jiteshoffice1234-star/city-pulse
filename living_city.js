@@ -254,7 +254,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   const vehicleN=isTouch?70:180, vehicles=[];
   const carG=new THREE.BoxGeometry(1.9,1.15,4.25).translate(0,0.55,0), carCabG=new THREE.BoxGeometry(1.55,0.78,2.25).translate(0,0.72,-0.12);
   const autoG=new THREE.BoxGeometry(1.55,1.55,2.65).translate(0,0.78,0), busG=new THREE.BoxGeometry(2.55,3.05,10.5).translate(0,1.6,0), truckG=new THREE.BoxGeometry(2.5,2.2,7.2).translate(0,1.1,0), bikeG=new THREE.BoxGeometry(0.62,0.55,1.7).translate(0,0.5,0), bikeRiderG=new THREE.BoxGeometry(0.36,0.52,0.42).translate(0,0.95,0.05);
-  const VLIGHTS={car:[.6,.6,2.06],auto:[.5,1.05,1.28],bus:[.9,1.05,5.18],truck:[.85,1.1,3.52],bike:[.25,.78,.8]}; // [halfWidth, lampHeight, halfLength] per archetype
+  const VLIGHTS={car:[.6,.6,2.06],auto:[.5,1.05,1.28],bus:[.9,1.05,5.18],truck:[.85,1.1,3.52],bike:[.25,.78,.8],motorcycle:[.25,.78,.8],taxi:[.6,.55,2.06],scooter:[.16,.62,.72]}; // [halfWidth, lampHeight, halfLength] per archetype
   const carMesh=new THREE.InstancedMesh(carG,new THREE.MeshLambertMaterial({color:0xffffff}),vehicleN);
   const cabMesh=new THREE.InstancedMesh(carCabG,new THREE.MeshLambertMaterial({color:0x18232d}),vehicleN);
   const autoMesh=new THREE.InstancedMesh(autoG,new THREE.MeshLambertMaterial({color:0xe8b928}),vehicleN);
@@ -274,9 +274,9 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   const bikeColors=[0xd8433b,0x2f6fb2,0x3f9152,0xe8b928,0x1d1f22,0xdedede,0x8e44ad,0xd97b29];
   for(let i=0;i<vehicleN;i++){
     const p=activePaths[Math.floor(rand()*Math.max(1,activePaths.length))];
-    const type=rand()<0.1?'bus':rand()<0.18?'auto':rand()<0.12?'truck':rand()<0.30?'bike':'car';
+    const type=rand()<0.1?'bus':rand()<0.18?'auto':rand()<0.12?'truck':rand()<0.26?'bike':rand()<0.30?'motorcycle':rand()<0.30?'taxi':rand()<0.34?'scooter':'car';
     const routeStops=type==='bus'&&p?BUSSTOPS.map(([sx,sy])=>nearestPath(sx,sy,[p])).filter(q=>q&&q.d<85**2).map(q=>q.s).sort((a,b)=>a-b):[];
-    vehicles.push({p,s:rand()*(p?.len||1),dir:rand()<.5?1:-1,speed:type==='bus'?5:type==='truck'?7:type==='auto'?8:type==='bike'?11.5:10,type,routeStops,stopTimer:0});
+    vehicles.push({p,s:rand()*(p?.len||1),dir:rand()<.5?1:-1,speed:type==='bus'?5:type==='truck'?7:type==='auto'?8:type==='bike'||type==='motorcycle'?11.5:type==='scooter'?10.5:10,type,routeStops,stopTimer:0});
     c.set(vehicleColors[Math.floor(rand()*vehicleColors.length)]);carMesh.setColorAt(i,c);c.set(bikeColors[Math.floor(rand()*bikeColors.length)]);bikeMesh.setColorAt(i,c);
   }
   for(const m of [carMesh,cabMesh,autoMesh,busMesh,truckMesh,bikeMesh,bikeRiderMesh,taxiMesh,scooterMesh,busWindows,autoWindows,roadWheels,vehHeadMesh,vehTailMesh]){m.frustumCulled=false;m.renderOrder=7;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
@@ -993,10 +993,10 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       set(autoMesh,v.type==='auto'?[1,1,1]:[0,0,0]);
       set(busMesh,v.type==='bus'?[1,1,1]:[0,0,0]);
       set(truckMesh,v.type==='truck'?[1,1,1]:[0,0,0]);
-      set(bikeMesh,v.type==='bike'?[1,1,1]:[0,0,0]);set(bikeRiderMesh,v.type==='bike'?[1,1,1]:[0,0,0]);
+      set(bikeMesh,v.type==='bike'?[1,1,1]:[0,0,0]);set(bikeRiderMesh,v.type==='bike'||v.type==='motorcycle'?[1,1,1]:[0,0,0]);
       set(busWindows,v.type==='bus'?[1,1,1]:[0,0,0]);set(autoWindows,v.type==='auto'?[1,1,1]:[0,0,0]);
-      const wheelScale=v.type==='bus'||v.type==='truck'?1.25:v.type==='auto' ? 0.78 : v.type==='bike' ? 0.7 : 1;
-      const wp=v.type==='bus'||v.type==='truck'?[[1.1,-3.7],[-1.1,-3.7],[1.1,0],[-1.1,0],[1.1,3.7],[-1.1,3.7]]:v.type==='auto'?[[0,.9],[.62,-.55],[-.62,-.55]]:v.type==='bike'?[[0,.6],[0,-.6]]:[[.82,-1.3],[-.82,-1.3],[.82,1.3],[-.82,1.3]];
+      const wheelScale=v.type==='bus'||v.type==='truck'?1.25:v.type==='auto' ? 0.78 : v.type==='bike'||v.type==='motorcycle' ? 0.7 : v.type==='scooter' ? 0.62 : 1;
+      const wp=v.type==='bus'||v.type==='truck'?[[1.1,-3.7],[-1.1,-3.7],[1.1,0],[-1.1,0],[1.1,3.7],[-1.1,3.7]]:v.type==='auto'?[[0,.9],[.62,-.55],[-.62,-.55]]:v.type==='bike'||v.type==='motorcycle'||v.type==='scooter'?[[0,.6],[0,-.6]]:[[.82,-1.3],[-.82,-1.3],[.82,1.3],[-.82,1.3]];
       for(let wi=0;wi<6;wi++){const p=wp[wi]||[0,0],wm=vehicleM.clone().multiply(new THREE.Matrix4().makeTranslation(p[0],.2,p[1]));if(wi>=wp.length)wm.multiply(new THREE.Matrix4().makeScale(0,0,0));else wm.multiply(new THREE.Matrix4().makeScale(wheelScale,wheelScale,wheelScale));roadWheels.setMatrixAt(i*6+wi,wm);}
       const lp=VLIGHTS[v.type]||VLIGHTS.car; // one headlight and one tail lamp per side, front is +z (the direction of travel)
       for(let li=0;li<2;li++){vehHeadMesh.setMatrixAt(i*2+li,vehicleM.clone().multiply(new THREE.Matrix4().makeTranslation(li?lp[0]:-lp[0],lp[1],lp[2])));vehTailMesh.setMatrixAt(i*2+li,vehicleM.clone().multiply(new THREE.Matrix4().makeTranslation(li?lp[0]:-lp[0],lp[1],-lp[2])));}
