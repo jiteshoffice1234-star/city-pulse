@@ -829,7 +829,8 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
         if(pgRoost<1){
           pg.dir+=(rand()-.5)*0.9*dt*(1-pgRoost);pg.x+=Math.cos(pg.dir)*0.55*dt*(1-pgRoost);pg.y+=Math.sin(pg.dir)*0.55*dt*(1-pgRoost);
           const dl=Math.hypot(pg.x-pg.z.x,pg.y-pg.z.y);if(dl>pg.z.radius*0.8)pg.dir=Math.atan2(pg.z.y-pg.y,pg.z.x-pg.x);
-          if(pgRoost<=0){if(pg.calm>0)pg.calm-=dt;else for(let k=0;k<npc.length;k++){const o=npc[k];if(o.riding||o.mode!=='walk')continue;const dx=pg.x-o.x,dy=pg.y-o.y;if(dx*dx+dy*dy<5.29){pg.mode='fly';pg.t=0;pg.sx=pg.x;pg.sy=pg.y;const aw=Math.atan2(pg.y-o.y,pg.x-o.x)+(rand()-.5)*.9,d=7+rand()*6;pg.tx=pg.x+Math.cos(aw)*d;pg.ty=pg.y+Math.sin(aw)*d;pg.calm=4;pg.nf=8+rand()*10;break;}}
+          if(pgRoost<=0){if(pg.calm>0)pg.calm-=dt;else{for(let ti=0;ti<activeTrainCount;ti++){const tr=trains[ti];if(!tr)continue;const tq=at(tr.p,tr.s),dxT=pg.x-tq.x,dyT=pg.y-tq.y;if(dxT*dxT+dyT*dyT<3600){pg.mode='fly';pg.t=0;pg.sx=pg.x;pg.sy=pg.y;const aw=Math.atan2(dyT,dxT),d=8+rand()*6;pg.tx=pg.x+Math.cos(aw)*d;pg.ty=pg.y+Math.sin(aw)*d;pg.calm=5;pg.nf=8+rand()*10;break;}}
+          if(pg.mode==='walk')for(let k=0;k<npc.length;k++){const o=npc[k];if(o.riding||o.mode!=='walk')continue;const dx=pg.x-o.x,dy=pg.y-o.y;if(dx*dx+dy*dy<5.29){pg.mode='fly';pg.t=0;pg.sx=pg.x;pg.sy=pg.y;const aw=Math.atan2(pg.y-o.y,pg.x-o.x)+(rand()-.5)*.9,d=7+rand()*6;pg.tx=pg.x+Math.cos(aw)*d;pg.ty=pg.y+Math.sin(aw)*d;pg.calm=4;pg.nf=8+rand()*10;break;}}}
           if(pg.t>pg.nf){pg.mode='fly';pg.t=0;pg.sx=pg.x;pg.sy=pg.y;const ang=rand()*6.28,d=Math.min(6+rand()*10,pg.z.radius*0.8);pg.tx=pg.z.x+Math.cos(ang)*d;pg.ty=pg.z.y+Math.sin(ang)*d;}}
         }
         pg.hgt=(0.05+0.03*Math.abs(Math.sin(pg.ph*2)))*(1-pgRoost);
