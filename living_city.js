@@ -811,11 +811,14 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     // birds
     if (furnMeshes.lights) { const glow = 1 - dayF; furnGlowMesh.material.opacity = glow * 0.95; furnPoolMesh.material.opacity = glow * 0.12; }
     for(let i=0;i<crowMesh.count&&i<crows.length;i++){const cr=crows[i];
-      cr.a+=cr.sp*dt;cr.ph+=dt*(dayF>0.5?7.5:2.5);
+      let flT=0; // flush: a crow bursts upward when a train nears its ground
+      for(let ti=0;ti<activeTrainCount;ti++){const tr=trains[ti];if(!tr)continue;const tq=at(tr.p,tr.s);if((tq.x-cr.dayCx)**2+(tq.y-cr.dayCy)**2<22500){flT=1;break;}}
+      cr.fl=cr.fl===undefined?flT:cr.fl+(flT-cr.fl)*Math.min(1,dt*2.5);
+      cr.a+=cr.sp*dt;cr.ph+=dt*(dayF>0.5?7.5:2.5)+dt*cr.fl*8;
       const cx=cr.dayCx+(cr.nCx-cr.dayCx)*(1-dayF),cy=cr.dayCy+(cr.nCy-cr.dayCy)*(1-dayF);
       const r=cr.r+(cr.nR-cr.r)*(1-dayF),h=cr.h+(cr.nH-cr.h)*(1-dayF);
       const roost=clamp((0.25-dayF)/0.25,0,1),rr=r*(1-roost); // below dayF 0.25 the circle tightens to nothing and the crow lands
-      const x=cx+Math.cos(cr.a)*rr,y=cy+Math.sin(cr.a)*rr,yy=groundY(cx,cy)+(h+Math.sin(cr.a*3)*1.2)*(1-roost)+0.33*roost;
+      const x=cx+Math.cos(cr.a)*rr,y=cy+Math.sin(cr.a)*rr,yy=groundY(cx,cy)+(h+Math.sin(cr.a*3)*1.2)*(1-roost)+0.33*roost+cr.fl*7;
       const dxx=-Math.sin(cr.a)*(cr.sp>0?1:-1),dyy=Math.cos(cr.a)*(cr.sp>0?1:-1);
       const yaw=Math.atan2(dxx,-dyy),flap=0.25+0.75*Math.abs(Math.sin(cr.ph)),wingY=birdGlbLive?1:(1-roost)*flap+roost*0.12;
       birdDummy.position.set(x,yy,-y);birdDummy.rotation.set(0,yaw,0);birdDummy.scale.set(1.5,wingY,1.5);birdDummy.updateMatrix();crowMesh.setMatrixAt(i,birdDummy.matrix);}
