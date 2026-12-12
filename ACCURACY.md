@@ -391,3 +391,5 @@ Lane discipline on the road fleet, which until now drove strung out along the sh
 - Crow flush (v4.64): crows circle on procedural paths; a crow whose ground sits within 150 m of an active train bursts about 7 m upward with faster wing flaps, easing in and out over ~0.4 s. Procedural, not an observed flock response; radius and rise are chosen for readability, not measured.
 
 - Pigeon flush (v4.65): a pigeon whose ground sits within 60 m of an active train takes off in a short flight away from the track (8 to 14 m), with a 5 s calm-down before it settles again; the earlier flush from nearby pedestrians is unchanged. Procedural, not an observed flock response; radius chosen for readability, not measured.
+
+- Stray dodge (v4.66): road vehicles cache their ground position each frame; a stray dog or cat within 7.5 m of a vehicle turns away from it (heading normalised) and hurries at up to about 1.9x its walk speed for about a second, then settles. The radius is chosen for readability, not measured from strays; night roosting and wander direction changes are unchanged.

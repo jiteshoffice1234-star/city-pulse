@@ -7,7 +7,7 @@ const need = [
   "const dayF=clamp(Math.min((dayTime-5.5)/1.5,(19.5-dayTime)/1.5),0,1);",
   "const a=animals[i],anNight=clamp((0.25-dayF)/0.25,0,1);a.phase+=dt*a.speed*(1-anNight);",
   "if(anNight<=0&&Math.sin(a.phase*.13)>0.995)",
-  "a.x+=a.dx*dt*a.speed*2*(1-anNight);a.y+=a.dy*dt*a.speed*2*(1-anNight);",
+  "a.x+=a.dx*dt*a.speed*2*(1-anNight)*(1+a.panic*0.9);a.y+=a.dy*dt*a.speed*2*(1-anNight)*(1+a.panic*0.9);",
   "const clip=anNight>0.5?(m.idle||m.walk):(m.walk||m.idle);",
 ];
 for (const n of need) if (!src.includes(n)) { console.error("MISSING " + n); process.exit(1); }
