@@ -387,6 +387,8 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   const furnPoolMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(5.5, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7a5c2e, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), Math.max(1, furnMax.lights));
   furnGlowMesh.frustumCulled = furnPoolMesh.frustumCulled = false;
   furnGlowMesh.count = 0; furnPoolMesh.count = 0;
+  const furnStallGlow = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffb45e, transparent: true, opacity: 0, depthWrite: false }), Math.max(1, furnMax.stalls));
+  furnStallGlow.frustumCulled = false; furnStallGlow.count = 0; furnStallGlow.renderOrder = 9;
   const furnDummy = new THREE.Object3D();
   let furnLightBox = new THREE.Box3();
   let furnQualityTier = isTouch ? 'med' : 'high';
@@ -424,6 +426,16 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     });
     furnPoolMesh.count = Math.min(mesh.count, furnPoolMesh.instanceMatrix.count); furnPoolMesh.instanceMatrix.needsUpdate = true;
   }
+  function fillStallLanterns() {
+    furnPlacements.stalls.forEach((it, i) => {
+      furnDummy.position.set(it.x, groundY(it.x, it.y) + 1.55, -it.y);
+      furnDummy.rotation.set(0, 0, 0); furnDummy.scale.setScalar(1);
+      furnDummy.updateMatrix();
+      furnStallGlow.setMatrixAt(i, furnDummy.matrix);
+    });
+    furnStallGlow.count = Math.min(furnPlacements.stalls.length, furnStallGlow.instanceMatrix.count);
+    furnStallGlow.instanceMatrix.needsUpdate = true;
+  }
   function furnitureQuality(q) {
     furnQualityTier = q || furnQualityTier;
     const cfg = { low: { lights: 50, benches: 12, stalls: 4 }, med: { lights: 100, benches: 22, stalls: 8 }, high: { lights: 170, benches: 32, stalls: 12 } }[furnQualityTier] || { lights: furnMax.lights, benches: furnMax.benches, stalls: furnMax.stalls };
@@ -431,7 +443,8 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     const lc = furnMeshes.lights ? furnMeshes.lights.count : 0;
     furnGlowMesh.count = Math.min(lc * 2, furnGlowMesh.instanceMatrix.count);
     furnPoolMesh.count = Math.min(lc, furnPoolMesh.instanceMatrix.count);
-    furnGlowMesh.instanceMatrix.needsUpdate = furnPoolMesh.instanceMatrix.needsUpdate = true;
+    furnStallGlow.count = Math.min(furnMeshes.stalls ? furnMeshes.stalls.count : 0, furnStallGlow.instanceMatrix.count);
+    furnGlowMesh.instanceMatrix.needsUpdate = furnPoolMesh.instanceMatrix.needsUpdate = furnStallGlow.instanceMatrix.needsUpdate = true;
   }
 
   const stops=stations.flatMap(st=>rails.map(p=>{let b=null;for(let s=0;s<p.len;s+=Math.max(5,p.len/180)){const q=at(p,s),d=(q.x-st.x)**2+(q.y-st.y)**2;if(!b||d<b.d)b={p,s,q,d};}return b&&b.d<250**2?b:null;})).filter(Boolean);
@@ -546,6 +559,11 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
         furnGlowMesh.visible = layerVisible; furnPoolMesh.visible = layerVisible;
         scene.add(furnGlowMesh, furnPoolMesh);
         fillLampGlow(); fillLampPools();
+      }
+      if (furnMeshes.stalls) {
+        furnStallGlow.visible = layerVisible;
+        scene.add(furnStallGlow);
+        fillStallLanterns();
       }
       furnitureQuality(furnQualityTier);
     });
@@ -815,7 +833,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     }
     for(const m of [animalMesh,animalHeads,animalLegs,animalEars,animalTails])m.instanceMatrix.needsUpdate=true;
     // birds
-    if (furnMeshes.lights) { const glow = 1 - dayF; furnGlowMesh.material.opacity = glow * 0.95; furnPoolMesh.material.opacity = glow * 0.12; }
+    if (furnMeshes.lights) { const glow = 1 - dayF; furnGlowMesh.material.opacity = glow * 0.95; furnPoolMesh.material.opacity = glow * 0.12; furnStallGlow.material.opacity = glow * 0.85; }
     for(let i=0;i<crowMesh.count&&i<crows.length;i++){const cr=crows[i];
       let flT=0; // flush: a crow bursts upward when a train nears its ground
       for(let ti=0;ti<activeTrainCount;ti++){const tr=trains[ti];if(!tr)continue;const tq=at(tr.p,tr.s);if((tq.x-cr.dayCx)**2+(tq.y-cr.dayCy)**2<22500){flT=1;break;}}
