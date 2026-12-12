@@ -349,6 +349,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   const coachBodyMat=new THREE.MeshLambertMaterial({color:0xe7e7e3}), windowMat=new THREE.MeshLambertMaterial({color:0x263d54,transparent:true,opacity:0.82}), seatMat=new THREE.MeshLambertMaterial({color:0x244d82}), doorMat=new THREE.MeshLambertMaterial({color:0xd3d6d4});
   const coachCount=Math.max(1,rails.length*2)*12, trainBodies=new THREE.InstancedMesh(coachBodyG,coachBodyMat,coachCount), trainRoofs=new THREE.InstancedMesh(roofG,coachBodyMat,coachCount), trainLowerWalls=new THREE.InstancedMesh(lowerWallG,coachBodyMat,coachCount*2), trainUpperWalls=new THREE.InstancedMesh(upperWallG,coachBodyMat,coachCount*2), trainWindows=new THREE.InstancedMesh(windowG,windowMat,coachCount*12), trainSeats=new THREE.InstancedMesh(seatG,seatMat,coachCount*8), trainDoors=new THREE.InstancedMesh(doorG,doorMat,coachCount*4);
   const trainLampMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(0.16,7,5),new THREE.MeshBasicMaterial({color:0xffefc0,transparent:true,opacity:0,depthWrite:false}),Math.max(2,coachCount/12*2)); // headlamp pair on each rake's lead coach
+  const trainTailMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(0.14,7,5),new THREE.MeshBasicMaterial({color:0xff2a1e,transparent:true,opacity:0,depthWrite:false}),Math.max(2,coachCount/12*2)); // red tail lamp pair on each rake's last coach
   const trainGlow=new THREE.InstancedMesh(new THREE.BoxGeometry(0.18,0.18,0.18),new THREE.MeshBasicMaterial({color:0xfff2c0}),coachCount), trainWheels=new THREE.InstancedMesh(new THREE.CylinderGeometry(.38,.38,.18,10).rotateZ(Math.PI/2),new THREE.MeshLambertMaterial({color:0x25282b}),coachCount*4);
   // Phase 3 selective interiors: coach interiors (floor, ceiling, handrail poles, light strip) so the ride reads as a real carriage up close. Procedural stylized approximation, not measured.
   const floorG=new THREE.BoxGeometry(2.8,0.12,19.2).translate(0,-0.76,0), ceilG=new THREE.BoxGeometry(2.8,0.1,19.2).translate(0,0.94,0), poleG=new THREE.CylinderGeometry(0.045,0.045,1.6,8).translate(0,0.09,0), stripG=new THREE.BoxGeometry(0.35,0.04,17.5).translate(0,0.86,0);
@@ -373,7 +374,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       trainDummy.position.set(side*1.53,-0.12,-4.5+d*9);trainDummy.updateMatrix();trainDoors.setMatrixAt(doorIndex++,trainDummy.matrix);
     }
   }
-  for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,trainWheels,trainFloors,trainCeils,trainPoles,trainStrips,trainLampMesh]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}
+  for(const m of [trainBodies,trainRoofs,trainLowerWalls,trainUpperWalls,trainWindows,trainSeats,trainDoors,trainGlow,trainWheels,trainFloors,trainCeils,trainPoles,trainStrips,trainLampMesh]){m.frustumCulled=false;m.renderOrder=8;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);}trainTailMesh.frustumCulled=false;trainTailMesh.renderOrder=8;trainTailMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(trainTailMesh);
   // Station coordinates are snapped to the closest real rail segment.
   // Phase 3 street furniture (CC0 Mint models): deterministic placements, instanced once the GLBs load.
   const furnPlacements = furniturePlacements(paths, junctions, parkZones, marketZones, at);
@@ -871,7 +872,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     // deep-night hours and ramps back at dawn.
     const trafF=(dayTime<4.5||dayTime>=22.5)?0.25:(dayTime<7?0.25+(dayTime-4.5)/2.5*0.75:(dayTime<21.5?1:1-(dayTime-21.5)*0.75));
     const vehShown=Math.max(2,Math.round((qualityVehicles||vehicleN)*trafF));
-    carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=bikeMesh.count=bikeRiderMesh.count=busWindows.count=autoWindows.count=vehShown;roadWheels.count=vehShown*6;vehHeadMesh.count=vehTailMesh.count=vehShown*2;vehHeadMesh.material.opacity=vehTailMesh.material.opacity=1-dayF;trainLampMesh.count=activeTrainCount*2;trainLampMesh.material.opacity=1-dayF;
+    carMesh.count=cabMesh.count=autoMesh.count=busMesh.count=truckMesh.count=bikeMesh.count=bikeRiderMesh.count=busWindows.count=autoWindows.count=vehShown;roadWheels.count=vehShown*6;vehHeadMesh.count=vehTailMesh.count=vehShown*2;vehHeadMesh.material.opacity=vehTailMesh.material.opacity=1-dayF;trainLampMesh.count=activeTrainCount*2;trainLampMesh.material.opacity=1-dayF;trainTailMesh.count=activeTrainCount*2;trainTailMesh.material.opacity=1;
     const vis={car:0,auto:0,bus:0,truck:0,bike:0};
     // Phase 2: car-following — each vehicle keeps a gap to the vehicle ahead in its lane (same path, same direction) and never passes through it.
     const LEN2={car:2.1,auto:1.3,bus:4.75,truck:3.75,bike:0.9};
@@ -948,10 +949,10 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
         apply(trainDoors,idx*4,4,j=>({x:(j<2?-1:1)*1.53,y:-.12,z:-4.5+(j%2)*9+(tr.stopTimer>0?(j%2?0.6:-0.6):0)}));
         for(let j=0;j<12;j++){const seated=j<8,x=seated?(j%2?0.65:-0.65):(j%2?0.45:-0.45),z=seated?-7.2+Math.floor(j/2)*3.4:[-6.7,-2.2,2.2,6.7][j-8],bodyLocal=new THREE.Matrix4().makeTranslation(x,seated?-.12:.22,z),headLocal=new THREE.Matrix4().makeTranslation(x,seated ? 0.42 : 0.92,z);riderBodyMesh.setMatrixAt(idx*12+j,coachM.clone().multiply(bodyLocal));riderHeadMesh.setMatrixAt(idx*12+j,coachM.clone().multiply(headLocal));}
         trainFloors.setMatrixAt(idx,coachM);trainCeils.setMatrixAt(idx,coachM);trainStrips.setMatrixAt(idx,coachM);apply(trainPoles,idx*5,5,j=>({x:0,y:0,z:-8.5+j*4.25}));
-        if(ci===0){trainGlow.setMatrixAt(tr.base+ci,dummy.matrix);trainLampMesh.setMatrixAt(ti*2,coachM.clone().multiply(new THREE.Matrix4().makeTranslation(-0.85,-1.4,9.78)));trainLampMesh.setMatrixAt(ti*2+1,coachM.clone().multiply(new THREE.Matrix4().makeTranslation(0.85,-1.4,9.78)));}
+        if(ci===0){trainGlow.setMatrixAt(tr.base+ci,dummy.matrix);trainLampMesh.setMatrixAt(ti*2,coachM.clone().multiply(new THREE.Matrix4().makeTranslation(-0.85,-1.4,9.78)));trainLampMesh.setMatrixAt(ti*2+1,coachM.clone().multiply(new THREE.Matrix4().makeTranslation(0.85,-1.4,9.78)));}if(ci===11){trainTailMesh.setMatrixAt(ti*2,coachM.clone().multiply(new THREE.Matrix4().makeTranslation(-0.85,-1.4,-9.78)));trainTailMesh.setMatrixAt(ti*2+1,coachM.clone().multiply(new THREE.Matrix4().makeTranslation(0.85,-1.4,-9.78)));}
       }
     }
-        for(const m of [...trainRenderMeshes,...passengerMeshes])m.instanceMatrix.needsUpdate=true;trainLampMesh.instanceMatrix.needsUpdate=true;
+        for(const m of [...trainRenderMeshes,...passengerMeshes])m.instanceMatrix.needsUpdate=true;trainLampMesh.instanceMatrix.needsUpdate=true;trainTailMesh.instanceMatrix.needsUpdate=true;
     // Level crossings: barriers drop while a train is within 130 m ahead on the
     // corridor and stay down until the full 12-coach rake (about 257 m) has
     // cleared behind the crossing.
