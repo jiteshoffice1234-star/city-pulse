@@ -39,6 +39,7 @@ jobs:
           node --input-type=module --check < living_city.js
           node --input-type=module --check < geo.js
           node --input-type=module --check < globe.js
+          node --input-type=module --check < archetypes.js
           node --input-type=module --check < tools/compare_geo.mjs
       - name: Validate map data integrity
         run: node tools/validate_city_data.mjs

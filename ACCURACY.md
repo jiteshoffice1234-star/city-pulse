@@ -28,6 +28,155 @@ brief is NOT claimed as met, because key metrics are unmeasured.
 | Count coverage | 97.9% | source-coverage (same OSM/Overture pipeline) |
 | Positional accuracy vs independent imagery | - | unmeasured |
 
+## Performance architecture (Phase 1.6, started 2026-12-07, branch build)
+
+What was already in place before this phase: per-chunk distance culling for
+buildings and roads (visible within the quality's cull radius + 500 m),
+frustum culling on chunk meshes with computed bounding spheres, instanced
+meshes for trees, boats, street furniture, train rakes and the living-city
+crowd and traffic, per-quality caps on trees/lights/vehicles/people, and an
+adaptive quality drop when measured fps falls below 26.
+
+Added in this pass, both measurable GPU-cost cuts:
+
+- The night bloom pass runs its mip chain at half canvas resolution. Bloom
+  is a blur, so the visual result is unchanged while the pass costs roughly
+  a quarter of the pixels it did.
+- Shadow-caster windowing: building chunks more than 1,700 m from the
+  camera stop casting shadows each frame. The sun's shadow camera covers
+  about +/-520 m around the focus point, so far chunks were being prepared
+  for a shadow pass that could not include them. (At very low sun angles a
+  distant tall building can throw a long shadow; the 1,700 m window is
+  deliberately generous about that.)
+
+Fourth pass, Tue 8 Dec early hours: birds join the living city.
+Twelve crows (7 on touch) circle overhead by day on wandering orbits
+14-32 m up, and as night falls each eases down to a tight low roost at the
+nearest park (day factor blends orbit radius, height and flap rate, so the
+transition is continuous). Twenty pigeons (12 on touch) work the market,
+station and park forecourts: they walk within their zone, steer back at the
+edge, and every 8-18 s hop into a short flight with a smooth rise-and-fall
+arc peaking around 3.2 m, verified in a node run (arc 0.05 -> 3.25 -> 0.05
+m, state machine returns to walk). Birds are two instanced meshes sharing a
+4-triangle swept-wing geometry whose Y-flap is driven per instance; quality
+tiers set crow and pigeon counts, stats() reports the bird total. Vehicles carry headlights and tail lamps after dark (same pass): two warm-white
+lamps at the front and two red at the rear of every shown vehicle, sized to each
+archetype's body, fading in with the dusk glow. Road traffic thins late too (same Thu Dec 10 pass): a vehicle curve holds
+the full fleet through the day and evening and eases to about a quarter of it
+across the deep-night hours (23:00 to 04:30), ramping back at dawn. Streets
+quiet down late (Thu Dec 10 early-hours pass): a pedestrian
+activity curve holds full crowds through the day and evening, eases to about
+15 percent across the late-night hours (22:30 to 04:30) and ramps back at
+dawn, with a floor at the station-crowd block so train riders and platform
+people stay rendered. Dogs and cats rest at night as well (Wed Dec 9 night pass): their walk
+speed and gait ease to zero below the same day-factor 0.25 threshold, and a
+GLB animal plays its idle clip while resting. Pigeons settle at night too (same Wed Dec 9 evening pass): their walk
+speed eases to zero below the same day-factor 0.25 threshold, startle and
+hop-flight triggers switch off while roosted, and the procedural bird's
+standing wing squash eases to a roosted value; a pigeon already mid-flight
+finishes landing. Crows land at night (Wed Dec 9 evening pass): once the day factor drops
+below 0.25 their orbit radius eases to nothing and each crow settles on the
+park ground about a third of a metre up, reversing smoothly at dawn; the
+procedural fallback bird also folds its wings (wing squash eases to a fixed
+perched value), while the GLB crow keeps its static spread-wing pose while
+perched, a known visual limit. Before this pass crows circled tightly at
+1.1-2.5 m all night instead of landing. A Wed Dec 9
+afternoon pass added startle behaviour: a walking pedestrian closing to
+about 2.3 m sends a ground pigeon into a short flight directly away from
+the threat (7-13 m, slight jitter), with a 4 s calm-down after landing
+before it can be startled again; sitting or riding actors and vehicles do
+not trigger it.
+
+Third pass, Mon night 8 Dec: traffic signals and junction behaviour.
+Major-road junctions are detected from the shared-vertex data of road
+classes 0-2 (131 junctions on the current data), each with a two-phase
+signal cycle (44 s: green 17 s, amber 3 s, all-red 2 s, staggered per
+junction). Signal state is a pure function of simulated time, so every
+viewer sees the same phase. Vehicles precompute which junctions lie on
+their path (417 path-junction crossings across 230 of the 2,291 drivable
+paths) and hold or ease down approaching a red or amber light, clearing the
+box if they are already in it. The phase logic was verified conflict-free
+(opposite axes never both green) over four simulated cycles in a node run.
+Signal geometry is instanced (two poles, two heads, three lamps per head)
+and lamp states refresh once per second of simulated time. Car-following
+(added the next morning) keeps stopped vehicles spaced. A Wed Dec 9 4:30 PM
+pass moved each head off the junction centre onto its approach side, about
+7 m out along its axis (the north-south head south of the centre, the
+east-west head east of it), each on its own pole with the lamps facing the
+approaching traffic; which side each axis takes is a stylized
+approximation, not a survey of where real signals stand. The same pass
+fixed a bug the 12:42 PM draping pass had introduced in the lamp refresh
+(an out-of-scope height reference that would throw on every
+simulated-second refresh in the browser; syntax checks cannot catch scope
+errors, so tools/test_signals.mjs now extracts the signal block and runs
+it against a minimal THREE stub, asserting placement, terrain draping and
+lamp states over a full cycle).
+
+Second pass, same day: the living-city layer distance-culls its actors.
+Every simulated person, animal and vehicle more than 2,600 m (map distance)
+from the camera skips its per-frame pose and animation work and renders as
+nothing; simulation (walking, bus stops, train rides) keeps running so
+actors resume exactly where they were when the camera comes back. The page
+stats readout now reports how many actors were culled last frame, so the
+number is verifiable in the browser console, not estimated. Far actors were
+previously still paying full matrix-update cost each frame even though they
+are sub-pixel from that distance.
+
+Numbers: the only fps figures on file are from browser spot checks and are
+device-dependent, so this file records the mechanism, not a claimed speedup.
+Living-city actors and traffic counts are already capped per quality tier.
+
+## Terrain / road / rail elevation alignment (added 2026-12-07, branch build)
+
+The 24 m elevation grid (`terrain.bin`, Mapzen Terrarium / Copernicus GLO-30,
+relief above a 20 m urban base) is now the height reference for roads, rail
+and buildings, not only trees:
+
+- Roads, their edge lines, sidewalks and centre dashes are draped on the
+  relief vertex by vertex (roads are painted on the surface, not cut-and-fill
+  terraces, so steep hillside stretches stay an approximation).
+- Rail lines drape the same way; on the real data the whole corridor sits at
+  0 m relief (the Western Railway line runs the coastal plain), so nothing
+  moves there.
+- Buildings sample the terrain at their centroid and four bbox corners and
+  embed 0.5 m into the highest sample; on the flat plain the behaviour is
+  byte-identical to before.
+
+Measured on the current data: 2,022 of 31,215 buildings (6.5%) get a raised
+base (max 93.3 m at the national-park edge), 748 of 31,351 road vertices sit
+above 1 m relief (max 44.1 m), and rail relief is 0.00 m everywhere. These
+are source-coverage numbers against the same elevation grid the render uses,
+not independent validation. Living-city actors (pedestrians, animals,
+birds and road vehicles) now sample the same elevation grid every frame and
+follow the relief on the hilly east edge; on the flat plain the sampler
+returns 0 m and behaviour is unchanged. Trains stay at plain level because
+the mapped rail corridor sits at 0 m relief everywhere. Actor ground height
+comes from bilinear sampling of the 24 m elevation grid while road paint
+drapes vertex by vertex, so on steep hillside stretches feet and wheels can
+sit a fraction of a metre off the painted road; no measured-height claim is
+made for actors.
+
+## Building archetypes (inferred, added 2026-12-07, branch build)
+
+`archetypes.js` infers one of six archetypes for every building from geometry
+only (height, footprint area, elongation): high-rise tower, high-rise slab
+block, mid-rise block, walk-up building, low-rise building, small
+sheet-roofed structure. This is an inference for rendering and the info card,
+not a data field: the source datasets do not carry a per-building land-use
+type into city.json, and every place it is shown says "inferred from shape,
+not a data field".
+
+Distribution on the current data (31,215 buildings): low-rise 21,736,
+walk-up 3,697, small sheet-roofed 3,679, mid-rise 2,028, high-rise slab 63,
+high-rise tower 12. The small tall-building counts follow from the data
+itself: most dataset heights are low level defaults (see Building heights
+above), so few buildings reach the >=24 m tower threshold.
+
+Rendering changes driven by the archetype: small structures get corrugated
+steel / rust sheet roofs instead of tile colours and read slightly darker;
+parapet terraces now extend to tall and mid-rise blocks, not only buildings
+under 14 m. The info card shows the archetype with the inference caveat.
+
 ## Cross-source overlap check (added 2026-12-07, branch build)
 
 `node tools/compare_geo.mjs city.json` indexes every footprint on a 64 m grid,
@@ -137,3 +286,128 @@ heights estimated, level-crossing positions derived from geometry (a crossing
 that is really a bridge may show a gate), hawker stalls and auto-rickshaw
 queues are synthetic placements near stations (not surveyed), people and
 vehicles are illustrative.
+
+## Tue Dec 8, 4:28 AM IST - Phase 2: labelled simulated train timetable
+- living_city.js exposes timetable(): per station (Bhayandar, Mira Road) the next up-to-3 arrivals from each active train's live position, speed and remaining dwell, with a boarding flag when a train is dwelling at that station. Intermediate-stop dwell (22 s est.) only applies when a rail serves more than two stops; with the current two-station geometry each station has exactly one stop per rail, so etas are travel time + remaining dwell only.
+- main.js renders a "Timetable (simulated)" panel in the side panel, refreshed every 30 frames, arrival clock times from the city clock (env.st.t) at its 0.12 h/s rate, and hides the panel body while Real data only is on (trains are simulated extras).
+- The panel is explicitly labelled simulated; the muted note says times follow the trains running in the scene, not a real-world schedule. No real IST timetable data is claimed anywhere.
+- Verified: node --check on living_city.js and main.js; node test of the estimator on a two-station rail (boarding flag, wrap case, remaining dwell added, sorted etas, 3-shown cap); tools/validate_city_data.mjs passed. Cache bumped 4.17 -> 4.18.
+
+## Tue Dec 8, 6:26 AM IST - Phase 2: car-following gap
+- living_city.js now groups vehicles per path and direction each frame, sorts each lane by track position and gives every vehicle a gap to the vehicle directly ahead (circular adjacency on loop-shaped paths, open ends on straight roads so a wrap-teleport never counts as a neighbour). Gap = raw distance minus both half-lengths (car 4.2 m, auto 2.6, bus 9.5, truck 7.5, two-wheeler 1.8) minus a 1.2 m buffer.
+- Movement is capped: a vehicle eases from full speed to a stop across an 8 m gap band and can never advance past its leader's rear. Buses between stops and plain traffic both use the same cap; bus-stop snaps and red-light clearing are untouched.
+- Coincident spawns skip clamping so they separate instead of deadlocking; opposite directions never interact.
+- Verified: node --check on living_city.js and main.js; node test (gap formula, follower never crosses a moving or stopped leader over 200 frames, loop wrap adjacency, coincident spawn separation, opposite-direction isolation); tools/validate_city_data.mjs passed. Cache bumped 4.18 -> 4.19.
+### Phase 2: boarding / dwell / disembark state machine (commit under test)
+- Boarding: station-platform pedestrians walk to the platform during a train's dwell and board after ~6 s on it (pre-existing).
+- Disembark: a riding pedestrian keeps riding past a 34 s threshold but only steps off when its train is dwelling at a station (doors open). It steps onto the platform beside the train (same +14 m platform offset the boarding walk-in targets), picks the nearest pedestrian path, idles 2-5 s, then resumes normal walking. The old behaviour teleported the passenger to a random station the moment the threshold passed, regardless of the train's position.
+- Full loop: disembarked passengers rejoin the platform pool and can board again on a later dwell.
+- Counters: livingCity.stats() now reports boardings and disembarks, so the cycle is observable rather than assumed.
+- Limits: passengers board/disembark as point actors; no per-door flow, no platform crowd density model. The train state machine (dwell 18-26 s, doors open during dwell) is unchanged.
+- Verified: node --check; node test of the replica state machine (board during dwell, stays riding past the 34 s threshold while the train runs between stops, disembarks only at a dwell, re-boards on a later dwell, counters consistent). Note: the first test run failed due to a gating mistake in the test replica itself (the ride-position sync was run unconditionally), not in the module; the module's block is fully gated by the riding flag.
+
+## Street furniture (Phase 3)
+
+Street lamps, park benches and market stalls are CC0 models instanced at deterministic placements derived from real road and POI geometry: lamps every 55 m along class 0-1 roads, offset 5.4 m from the centreline on alternating sides, skipped within 15 m of a mapped junction or 25 m of another lamp (max 8 per road); up to 3 benches per mapped park zone, 1-2 stalls per marketplace zone, and a roofed waiting shelter at every mapped bus stop (set back 6.2 m from the nearest road centreline, aligned along it). Placement is decorative approximation from mapped geometry, not a survey of where real furniture stands. Counts are capped per quality tier (lamps 50/100/170, benches 12/22/32, stalls 4/8/12 for low/med/high). Lamp glow at night is an emissive approximation (warm spheres at the arm tips plus a faint additive ground pool), not real light sources. Furniture, palms, street trees, bushes and traffic signals are draped on the same elevation grid at placement time, so lamps, benches, stalls and signals no longer float over or sink into hilly ground. Like the actors, placement samples the 24 m grid, so on steep stretches a lamp or signal can sit a fraction of a metre off the draped road edge; on the plain the sampler returns 0 m and placement is unchanged.
+
+- Two-wheelers creep to the front at a red light (Dec 11, 2026): while a bike is held fully at red (sigF 0, level-crossing barrier up, red-stop line still 5.2 m or more away) it creeps forward at 0.65 m/s instead of standing still, always capped by the gap to the vehicle ahead, so bikes bunch nose-to-tail toward the stop line. Amber never triggers a creep and the level-crossing hold is unaffected.
+- Platform crowds gather before a train arrives (Dec 11, 2026): the platform crowd shares the same boarding slots the dwell-time boarding uses, and once a train is inbound to its nearest stop (4 to 180 m ahead on the corridor) the standing crowd drifts toward those slots at dt*.3, so people are already lined up along the platform edge when the train pulls in. Sitting NPCs stay seated until dwell, boarding and the dwell cluster are unchanged, and after departure the crowd resumes its normal wander.
+- Buses skip empty stops (Dec 11, 2026): a bus only takes its 6 to 14 s dwell when someone on board is getting off at that stop or a passenger is waiting at the shelter within 25 m of the stop point; with neither, it cruises past and latches the stop as served. Passengers who never got picked up give up on their own existing timer, so a skipped stop reads as a miss, not a freeze.
+- Footpath crowding (Dec 11, 2026): pedestrians on the same footpath lane no longer walk through each other. Walkers compress into queues behind anyone slower or standing (sitting, talking, waiting and idle peds count as stationary), capping their speed to the person ahead within 1.5 m, with a 0.25 m/s shuffle floor so any jam dissolves instead of freezing. Riders, bus riders and mid-road crossers are excluded; the per-ped follow factor is recomputed every frame.
+## Sat Dec 12, 12:25 AM IST - rain changes how people move (inferred)
+Rain is read live from the weather state (rainWet, same source as the umbrellas and crowd thinning notes below). Walking pedestrians hurry: up to 30% faster as rain peaks (child hurry unchanged). Road traffic slows by up to 18% in the same conditions, applied at the same two advance sites that carry the signal and level-crossing factors; the two-wheeler red-queue creep itself stays 0.65 m/s and dwell, boarding and level-crossing hold distances are untouched. No measured Bhayander speeds back this figure; it is a readable simulation convention.
+
+## Sat Dec 12, 2:25 AM IST - market stall browsing (inferred)
+Walking pedestrians who pass within 7 m of a market stall occasionally stop to browse: they idle 4-12 s at their current sidewalk spot, then rejoin the walk with a 90-180 s cooldown before browsing again. Queueing treats them like any stationary pedestrian, so small crowds gather around stalls. Browsing does not start once rain is meaningfully wet (same rainWet source as the umbrellas), and existing placements are untouched. The pause rate is a readable simulation convention, not a measured Bhayander figure.
+
+## Sat Dec 12, 4:25 AM IST - road traffic yields to crossing pedestrians (inferred)
+Road traffic now holds for a pedestrian who is actually mid-crossing on that road: each frame, vehicles (buses included) check the point 6 m ahead of them against a 3 m radius around every active crosser and stop until the crosser clears, instead of driving through the crossing. Signal-gated crossings were already vehicle-red on the ped walk, so this mainly covers mid-block crossings at bus stops and unsignalised spots. The two-wheeler red-queue creep does not run while a crossing pedestrian holds the lane, car-following gap, dwell and level-crossing hold distances are untouched, and riders (train/bus passengers) are never counted as road crossers. The 6 m / 3 m yield window is a readable simulation convention, not a measured Bhayander figure.
+
+## Sat Dec 12, 6:25 AM IST - next-train indicator boards on platforms
+Each station platform now carries a double-sided indicator board (canvas-rendered, 9x3.4 m plane at platform height) refreshed every 2 s of sim time from the same simulated timetable the stats API already exposes: station name, the next two arrivals as destination plus now boarding or whole minutes to go, and a SIMULATED label printed on the board itself so no viewer can mistake it for a real-world departure board. Boards mount on the platform side the crowd gathers on; no real schedule data is used.
+
+### Railway level crossings (Dec 10, 2026)
+
+Where the corridor crosses a major road, a barrier pair stands on the road shoulders and drops while a train is within 130 m ahead on the corridor (or until the full 12-coach rake, about 257 m, has cleared behind it), lifting again once it clears. Crossings are found geometrically (rail samples against the road-segment grid, near-parallel stretches rejected) and capped at 16. Each barrier post carries a red warning lamp that flashes alternately at about 1.6 Hz while the barrier is down and stays dark when it is up. Road traffic respects the barriers: drivable paths are matched to each crossing at build time (same grid search as the signal crossings) and a vehicle eases down from 26 m out, holds hard from 13 m, and clears through if it is already within 4.5 m of the tracks so nobody stops on them. The barrier trigger itself stays signal-independent (train position only). Vehicles read the barrier state one frame behind, which is visually irrelevant.
+
+### Train headlamps at night (Dec 10, 2026)
+
+Each rake's lead coach carries a warm headlamp pair at the front, fading in with dusk (same day-factor as the vehicle lamps) and hidden together with the procedural rake whenever the detailed GLB rake loads. Placement is stylized (two 16 cm spheres on the lead coach's front face), not measured from a real EMU headstock.
+
+### Train coach interiors (Dec 8, 2026)
+
+Coach interiors (floor, ceiling, handrail poles, ceiling light strip) are a procedural stylized approximation placed from the same coach transforms, not measured from real EMU carriages. Visible through the window band and when the camera enters a coach in Fly mode; hidden together with the procedural rake whenever the (still unbundled) detailed GLB rake loads.
+
+### Lit windows at night (Dec 10, 2026)
+
+After dark the town shows scattered lit windows: a single instanced layer of small warm/cool quads placed flush against building facades, candidates collected per facade slot and per floor then shuffled and capped (700/1800/3400 per low/med/high; touch halves the cap). Lit fraction (58 percent) and colours are random, and placement derives from the mapped building footprints, not a survey of where real windows are or which are actually lit. Daytime shows none (opacity 0); temples (ty 4) are skipped. On hilly terrain each window samples the elevation grid for its own height.
+
+## Thu Dec 10, 6:50 PM IST - Phase 2: two-wheeler traffic archetype
+- The road fleet gains a motorcycle/scooter archetype (about 20 percent of spawns, the most common powered two-wheeler share on Mumbai suburban roads is stylised, not measured): a procedural 0.62 x 0.55 x 1.7 m body with a dark rider block on the seat, two instanced wheels (wheel scale 0.7) on the centreline fore and aft, and eight saturated scooter paint colours picked per instance.
+- Two-wheelers run the same road-aware traffic as everything else: car-following gap (half-length 0.9 m, the shortest in the fleet), red-light easing, level-crossing holds, night thinning and per-archetype lamp anchors (two small lamps at +-0.25 m, y 0.78, front/back +-0.8 m). Spawn speed 11.5 m/s, quicker than cars, slower than nothing.
+- No GLB swap: two-wheelers stay procedural (the assets folder has no licensed two-wheeler model), so the asset-actor path zero-scales the bike layers exactly like the other procedural fallbacks.
+- Verified: node --check on living_city.js; node test tools/test_bike.mjs (spawn mix, wheel slots, lamp anchors inside the silhouette, wiring in every mesh list); all twelve earlier node tests and validate_city_data.mjs pass. Cache bumped 4.44 -> 4.45.
+
+## Thu Dec 10, 8:55 PM IST - Phase 3: zebra crossings at signal junctions
+Every signalised junction now carries white zebra bands across each real approach leg: five 0.5 m stripes at 0.92 m pitch per leg, the band centred 10.5 m out from the junction centre, so it sits between the signal head (7 m) and the vehicle stop line (13 m hold). Stripe length spans the approach road's true width from its class (18/15/12 m for classes 0/1/2, minus a 1.5 m edge margin), draped on the relief at road-surface height +5 cm, with per-class surface offsets (0.3 + (6-k)*0.03). Legs are placed only on axes that actually carry a mapped road (the hasB gate records whether a cross-classified road was found), so bends and one-road junctions get no phantom stripes. One static InstancedMesh allocated at junctions*4*5 quads with the count trimmed to the real total (1,960 stripes across 131 junctions on the current data), added to the layer toggle and to stats(). Verified by the new tools/test_zebra.mjs (placement, pitch, rotation, draping, allocation, hasB leg counts against real city.json) plus extended assertions in tools/test_signals.mjs; all fourteen tests and validate_city_data pass. Cache 4.46.
+
+## Fri Dec 11, 8:25 AM IST - pedestrians wait at bus shelters
+
+- Walking pedestrians that pass within 2 m of a mapped bus stop's refined s value, on the same side of the road as its shelter, pause there about 25% of the time for 5-14 s (n.wait={bus:st}, walk swing off, facing the road), then continue with a 20 s cooldown. Stop positions refine the coarse nearestPath projection with a 2 m local scan (step up to 45 m off), and the shelter side is computed from the stop's actual offset direction, so nobody waits across the road from the shelter.
+- Pedestrians hold at level-crossing barriers: a walking ped 0.3-3 m short of a crossing whose barrier is down (cr.ang<0.7, the same gate vehicles use) stops and faces along the road (n.wait={lc}) until the barrier lifts (crosses on lift with an 8 s cross cooldown); a 60 s give-up keeps nobody frozen forever (20 s cooldown after giving up). The check honours the 14 s cross cooldown so freshly crossed peds do not double-wait. Peds already past the stop point keep walking through; new crossings cannot start while the wait holds. The wait branch now has three cases: bus, level crossing, signal.
+- The wait branch now splits signal waits (kerb on walk red, from 82bc738) from shelter waits; the animation gate walking=n.mode==='walk'&&!n.wait covers both. Passengers board: shelter waiters board a dwelling bus within 15 m only when the bus is on the shelter side of the road (side sign gate, so an opposite-direction bus is never boarded), ride it standing, and alight at its next different stop, walking out to the sidewalk on that stop's shelter side when the stop is mapped (parity sign fallback). Far-side commuters: a ped on the opposite sidewalk passing a stop within 2 m jaywalks across (12% per eligible frame, dwelling buses excluded, no vehicle within 28 m approaching from either direction on the same road) to the shelter-side sidewalk at the stop, then waits there under the same rules.
+- tools/test_shelter_wait.mjs: wiring assertions (map build, trigger, side check, refinement scan, cooldowns, kerb-wait strings intact).
+
+## Fri Dec 11, 6:25 AM IST - station nameboards
+
+- Each of the three built stations (Bhayandar, Mira Road, Mira Road Station East) now carries two Mumbai-local yellow nameboards: a canvas-rendered texture (#f6c500 background, black border, bold auto-shrinking station name from the real POI data) on a 3.4 x 1.05 m double-sided panel on a pole at the platform edge (6 m toward the track from platform centre), one at each end of the 200 m platform (s = +/-60 m along the track).
+- Panels face along the platform normal; a second opposed plane makes the board readable from both sides. MeshLambert so the boards darken after dark with the rest of the scene.
+- Cache hygiene fix: index.html's main.js?v tag had lagged at 4.44 while main.js had moved to 4.50 through six commits; bumped to 4.51 alongside the living_city import so both loaders version-lockstep again.
+- tools/test_station_boards.mjs: wiring assertions (helper uniqueness, canvas texture, yellow background, auto-shrink, double-sided faces, board count and placement anchors).
+
+## Fri Dec 11, 4:25 AM IST - pedestrians wait at the kerb on the walk red
+
+- Of the pedestrians that reach a zebra band while the walk signal is red, about 30% stop at the kerb and face the road instead of walking past; they stand (walk-swing animation off, idle bob only) until their walk green arrives, then cross with the same red-time-remaining gate as direct crossers (85% take the first eligible window).
+- Waiters give up after 25 s and continue along the sidewalk with the usual 14 s cooldown, so nobody waits forever at a band they arrived at late in the red phase.
+- Waiting peds hold their along-path position (s frozen) while waiting; crossing resumes the normal walk state afterwards. Animation gate walking=n.mode==='walk'&&!n.wait covers both the procedural and GLB human paths.
+- test_crossings.mjs wiring extended (n.wait={trig}, animation gate, 25 s give-up).
+
+## Fri Dec 11, 2:25 AM IST - pedestrians cross at the zebra crossings
+
+- Crossing sites: for each zebra band, the s value on the matching road path where a sidewalk pedestrian reaches it, found by grid-hash junction lookup, axis-alignment and per-sample lateral/along checks (buildCrossTriggers, 82 sites across 62 road paths).
+- Pedestrians walking their sidewalk now cross the road at the band when the walk signal is green: crossing starts only while that approach holds vehicles at red with enough red time left to finish (distance over 2x the sidewalk offset at 2.2x walk speed plus a 20% buffer), some peds keep walking instead, and a cooldown stops immediate re-triggers. Crossing peds walk the diagonal from one sidewalk centre to the other plus 3 m forward, then rejoin normal walking.
+- Vehicles already hold at red 13 m out with the bands at 10.5 m, so crossing peds cross in front of the stopped queue.
+- New tools/test_crossings.mjs extracts buildCrossTriggers plus the shared at() sampler and verifies every trigger: on the aligned axis, 8-13 m along the axis from the junction centre, within 5 m lateral, red-start offset inside the 44 s cycle. Stats gains crossingsWalked.
+
+## Fri Dec 11, 12:35 AM IST - pedestrian signal lamps
+
+- Two 0.15 m sphere lamps (red 0xff3b30, green 0x30d158) mounted on each of the 262 signal poles at 2.4 m height, 0.4 m offset toward that approach's zebra crossing.
+- Phase logic is the inverse of the vehicle phase on the same approach: walk green lights exactly while vehicles hold at red, walk red whenever vehicles see green or amber. Same per-second refreshSignals path, same InstancedMesh treatment (frustumCulled false, renderOrder 8), added to the visibility toggles.
+- 131 junctions x 2 poles = 262 ped lamp pairs. New test tools/test_ped_signals.mjs checks the wiring; test_signals.mjs now asserts the inverse phase over 44 simulated seconds.
+
+## Thu Dec 10, 10:35 PM IST - Phase 2: left-hand traffic lanes and sidewalk walking
+Lane discipline on the road fleet, which until now drove strung out along the shared path centreline with opposing traffic overlapping head-on. Every vehicle now sits in the left-hand lane of its travel direction: the lateral offset is LANE[kind] (4.5/3.75/3/2.35 m, a quarter of the class-0-3 road widths 18/15/12/9.5), signed by travel direction (India drives left), applied at all three placement sites (camera cull, asset-actor GLB vehicles, procedural instanced vehicles; wheels and lamps follow the vehicle matrix). Also fixed in the same pass: road vehicles faced the path direction regardless of travel direction, so every dir<0 vehicle drove backwards; heading now flips with dir (yaw = atan2(q.dx*dir, -q.dy*dir)), the same correction the trains already had. Pedestrians leave the road centreline entirely: they now walk the sidewalk ribbons (SIDEW[kind] = w/2+1.3 for classes 0-2, matching the 2.4 m sidewalk geometry offsets in city.js buildRoads) or the kerb (4 m) on class-3 roads, sign by index parity, with the wander tightened from 2 m to 0.7 m so nobody drifts into traffic. Along-path logic (car-following gaps, signal and level-crossing holds, bus stop dwell distances) is unchanged - offsets are purely lateral. Verified by the new tools/test_lanes.mjs (tables, wiring at all five sites, stale-string absence, left-hand math for four sample headings, dir-flip forward vectors); all fifteen tests and validate_city_data pass. Cache 4.47.
+
+- Crow flush (v4.64): crows circle on procedural paths; a crow whose ground sits within 150 m of an active train bursts about 7 m upward with faster wing flaps, easing in and out over ~0.4 s. Procedural, not an observed flock response; radius and rise are chosen for readability, not measured.
+
+- Pigeon flush (v4.65): a pigeon whose ground sits within 60 m of an active train takes off in a short flight away from the track (8 to 14 m), with a 5 s calm-down before it settles again; the earlier flush from nearby pedestrians is unchanged. Procedural, not an observed flock response; radius chosen for readability, not measured.
+
+- Stray dodge (v4.66): road vehicles cache their ground position each frame; a stray dog or cat within 7.5 m of a vehicle turns away from it (heading normalised) and hurries at up to about 1.9x its walk speed for about a second, then settles. The radius is chosen for readability, not measured from strays; night roosting and wander direction changes are unchanged.
+
+- Stall keepers (v4.67): one vendor per market stall (up to 8) stands about 0.9 m off the stall facing it, anchored idle so the browsing crowd flows around them; vendor vi is hidden whenever stall vi is culled by the quality setting. Standing spots are procedural, not survey positions.
+
+- Stall lanterns (v4.68): a warm lantern sphere (procedural, radius 0.16 m) glows above each market stall after dark, its opacity driven by the same night factor as the street-lamp glow (0.85 vs 0.95), so stalls stay findable at night; lantern count follows the stall quality tier (up to 12 visible on high). Lantern height 1.55 m above the stall ground is a placement estimate, not measured from the stall GLB. New test tools/test_stall_lanterns.mjs checks the wiring.
+
+- Train tail lamps (v4.69): every active rake now carries a red tail lamp pair (procedural spheres, radius 0.14 m) on the last coach rear face at the same wall-band anchor the front headlamps use, always lit as on real EMU rakes, so a rake leaving or facing away is still recognisable as a train at a glance. The lamp mesh is wired beside the headlamp mesh with its own setup line; the existing headlamp wiring and test (tools/test_train_lamp.mjs) stay untouched. New test tools/test_train_tail_lamps.mjs checks the wiring. Lamp size and position are procedural placement, not measured from the coach mesh.
+
+## Rail ballast and sleepers (v4.70)
+
+- A dark gravel ballast band (4.2 m wide) and brown-grey sleepers (2.7 m ties every 2.5 m) are laid under each rail path in living_city.js, instanced once at init and following the terrain.
+- Sleeper spacing 2.5 m is a VISUAL choice for readability at game-camera distances, not a measured Indian Railways spec (real broad-gauge spacing is much denser).
+- Sleeper and ballast heights are chosen so their tops sit just below the EMU wheel bottoms (coach centre 2.0, wheels at -1.58, radius 0.38); they are placement estimates against the shipped geometry, not measured from the corridor.
+
+## Railway colour-light signals (v4.71)
+
+- Each station approach now carries a colour-light signal (mast, two-lamp head, red over green) on each travel direction, one per station stop.
+- Signal placement is procedural, not a survey of Indian Railways signalling: 90 m before the station along the travel direction, 3.2 m to the driver's left of the track, mast 4.6 m, head at 5.1 m.
+- The aspect logic is a readable simplification, not prototype signalling: red while an active train on the path is within 240 m ahead of the signal along the corridor or already inside the block up to the station (including dwell), green when the approach is clear. Real Western Line signalling uses permissive block sections and route locking that are not modelled here.

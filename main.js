@@ -1,16 +1,17 @@
-import * as THREE from './three.module.js';
-import { createLivingCity } from './living_city.js?v=4.15';
-import { GLTFLoader } from './GLTFLoader.js';
-import { OrbitControls } from './OrbitControls.js';
-import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.15';
-import { createEnv, WEATHER } from './env.js?v=4.15';
-import { openGlobe, globeOpen } from './globe.js?v=4.15';
-import { setOrigin as geoSetOrigin, scale as geoScale, toLatLon as geoToLatLon, toXY as geoToXY } from './geo.js?v=4.15';
-import { EffectComposer } from './post/postprocessing/EffectComposer.js';
-import { RenderPass } from './post/postprocessing/RenderPass.js';
-import { ShaderPass } from './post/postprocessing/ShaderPass.js';
-import { UnrealBloomPass } from './post/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from './post/postprocessing/OutputPass.js';
+import * as THREE from './three.module.js?v=4.22';
+import { createLivingCity } from './living_city.js?v=4.72';
+import { GLTFLoader } from './GLTFLoader.js?v=4.22';
+import { OrbitControls } from './OrbitControls.js?v=4.22';
+import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.22';
+import { createEnv, WEATHER } from './env.js?v=4.22';
+import { openGlobe, globeOpen } from './globe.js?v=4.22';
+import { setOrigin as geoSetOrigin, scale as geoScale, toLatLon as geoToLatLon, toXY as geoToXY } from './geo.js?v=4.22';
+import { classifyBuilding, ARCH_LABEL } from './archetypes.js?v=4.22';
+import { EffectComposer } from './post/postprocessing/EffectComposer.js?v=4.22';
+import { RenderPass } from './post/postprocessing/RenderPass.js?v=4.22';
+import { ShaderPass } from './post/postprocessing/ShaderPass.js?v=4.22';
+import { UnrealBloomPass } from './post/postprocessing/UnrealBloomPass.js?v=4.22';
+import { OutputPass } from './post/postprocessing/OutputPass.js?v=4.22';
 
 const $ = (s) => document.querySelector(s);
 const errors = [];
@@ -20,17 +21,19 @@ window.addEventListener('unhandledrejection', (e) => errors.push('rej:' + String
 const hash = new URLSearchParams(location.hash.slice(1));
 const isTouch = matchMedia('(pointer:coarse)').matches || innerWidth < 720;
 const QUAL = {
-  low: { pr: Math.min(devicePixelRatio, 1), cull: 2800, cars: 18, lights: 2400, trees: 2800, shadows: false, composer: false, label: 'Low' },
-  med: { pr: Math.min(devicePixelRatio, 1.25), cull: 5500, cars: 42, lights: 7000, trees: 7000, shadows: true, composer: true, label: 'Medium' },
-  high: { pr: Math.min(devicePixelRatio, 1.75), cull: 9000, cars: 90, lights: 14000, trees: 14000, shadows: true, composer: true, label: 'High' },
-  ultra: { pr: Math.min(devicePixelRatio, 2), cull: 1e9, cars: 180, lights: 22000, trees: 22000, shadows: true, composer: true, label: 'Ultra' },
+  low: { pr: Math.min(devicePixelRatio, 1.25), cull: 3600, cars: 250, lights: 3500, wins: 700, trees: 3500, shadows: false, label: 'Low' },
+  med: { pr: Math.min(devicePixelRatio, 1.5), cull: 7500, cars: 650, lights: 9000, wins: 1800, trees: 9000, shadows: true, label: 'Medium' },
+  high: { pr: Math.min(devicePixelRatio, 2), cull: 1e9, cars: 1100, lights: 16000, wins: 3400, trees: 16000, shadows: true, label: 'High' },
 };
-let quality = hash.get('q') || (isTouch ? 'med' : ((navigator.deviceMemory || 4) >= 8 ? 'high' : 'med'));
+let quality = hash.get('q') || (isTouch ? ((navigator.deviceMemory || 8) <= 2 ? 'low' : 'med') : 'high');
 
 // ---------- renderer / scene ----------
 const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, powerPreference: 'high-performance' });
 renderer.setPixelRatio(QUAL[quality].pr);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+// Mobile GPUs drop WebGL contexts under memory pressure; recover with one clean reload instead of a frozen black canvas.
+let ctxReloaded = false;
+renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (!ctxReloaded) { ctxReloaded = true; toast('Graphics reset. Reloading the city…'); setTimeout(() => location.reload(), 1200); } });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.22;
 
 // ---------- post pass: night bloom + GTA-style colour grade (medium/high quality only) ----------
@@ -54,7 +57,8 @@ function buildComposer() {
   if (composer || !scene) return;
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.35, 0.55, 0.82);
+  // Phase 1.6: bloom mip chain at half canvas resolution; the pass blurs anyway, so this halves its cost with no visible change
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.35, 0.55, 0.82);
   composer.addPass(bloomPass);
   gradePass = new ShaderPass(GradeShader);
   composer.addPass(gradePass);
@@ -73,7 +77,6 @@ env.st.weather = hash.get('w') || 'clear';
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.dampingFactor = 0.08;
-controls.target.set(-200, 0, -1100);
 controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 25; controls.maxDistance = 12000;
 controls.screenSpacePanning = false;
 // Google Earth-style controls: left-drag moves the map, right-drag tilts/rotates, scroll zooms toward the cursor
@@ -171,23 +174,21 @@ async function load() {
   addFlat(flatPolys(DATA.w.filter((w) => w[0] === 1).map(([k, f]) => ({ f, k })), 0, (i) => WT[i.k]), 2, 0.1, waterMat);
   addFlat(flatPolys(DATA.sea.map((f) => ({ f, k: 0 })), 0, () => 0x3f82ad), 2, 0.12, waterMat);
   const RVW = [70, 25, 9, 600];
-  addFlat(buildLines(DATA.rv.filter(([k]) => k !== 0).map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0), 3, 0.15, waterMat);
+  addFlat(buildLines(DATA.rv.filter(([k]) => k !== 0).map(([k, f]) => ({ f, k })), (i) => RVW[i.k], () => 0x4f8fb5, () => 0, TERR ? terrainHAt : null), 3, 0.15, waterMat);
   // main creek in Map/Terrain modes: water mask classified from the Sentinel-2 imagery (smooth, grey-brown, large connected area)
-  new THREE.TextureLoader().load('./creek.png?v=4.15', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
-
+  new THREE.TextureLoader().load('./creek.png?v=4.22', (t) => { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const u = groundMat.userData.sat; u.uCreek.value = t; u.uCreekTile.value.set(11505, 7294, 6, 5); u.uCreekOn.value = 1; });
   await tick();
-  addFlat(buildLines(DATA.rail.map(([k, b, f]) => ({ f, k, b })), (i) => (i.k === 0 ? 4.2 : 3), () => 0x3b3a3c, () => 0), 4, 0.4);
-  const roadChunks = buildRoads(DATA.r);
+  addFlat(buildLines(DATA.rail.map(([k, b, f]) => ({ f, k, b })), (i) => (i.k === 0 ? 4.2 : 3), () => 0x3b3a3c, () => 0, TERR ? terrainHAt : null), 4, 0.4);
+  const roadChunks = buildRoads(DATA.r, TERR ? terrainHAt : null); // Phase 1.5: drape roads on the relief
   const roadMat = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
   for (const c of roadChunks) { const m = new THREE.Mesh(c.geom, roadMat); m.renderOrder = 5; scene.add(m); layers.roads.push({ m, cx: c.cx, cz: c.cz }); }
   window.__roadMat = roadMat;
-
   await tick();
   const bm = makeBuildingMaterial(U); bm.userData.sat = groundMat.userData.sat;
   try { bakeAO(groundMat, DATA.b, DATA.win); } catch (e) { console.warn('AO bake skipped', e); }
-  const bc = buildBuildings(DATA.b);
+  const bc = buildBuildings(DATA.b, { hAt: TERR ? terrainHAt : null }); // Phase 1.5: raise buildings onto the relief in the hills
   for (const c of bc) { const m = new THREE.Mesh(c.geom, bm); m.renderOrder = 6; m.castShadow = true; m.receiveShadow = true; scene.add(m); layers.buildings.push({ m, cx: c.cx, cz: c.cz }); buildingMeshes.push(m); }
-
+  makeWindowLights(); // Phase 3: scattered lit windows after dark
   await tick();
   const synth = [];
   const tag = (fn) => { const n0 = scene.children.length; fn(); for (let i = n0; i < scene.children.length; i++) synth.push(scene.children[i]); };
@@ -197,7 +198,7 @@ async function load() {
   makeStations();
   tag(makeBoats);
   // Living-city layer replaces the old static crowd/traffic/train placeholders.
-  tag(() => { livingCity = createLivingCity({ THREE, scene, DATA, BUSSTOPS, isTouch, GLTFLoader }); });
+  tag(() => { livingCity = createLivingCity({ THREE, scene, DATA, BUSSTOPS, isTouch, GLTFLoader, terrainHAt }); });
   tag(makeAutoStands);
   makeLevelCrossings();
   makeBusStops();
@@ -210,7 +211,7 @@ async function load() {
   realChk.onchange = () => { applyReal(); applyDetail(); }; applyReal();
   // Detail look: opt-in, stylized. Facade tiles and roof kit were modelled and rendered in Blender (see /blender), not measured.
   const detChk = $('#detail');
-  const BUILD = '4.15'; let dStat = 'off';
+  const BUILD = ((document.querySelector('script[type="module"][src*="main.js"]') || {}).src || '').match(/v=([0-9.]+)/) ? RegExp.$1 : '4.9'; let dStat = 'off';
   const showBuild = () => { const e = document.getElementById('build'); if (e) e.textContent = 'Build ' + BUILD + ' \u00b7 Detail ' + dStat; const s = document.getElementById('detailstat'); if (s) s.textContent = 'Build ' + BUILD + '. Detail status: ' + dStat + '.'; };
   showBuild();
   let kitMeshes = null, kitLoading = false;
@@ -225,9 +226,9 @@ async function load() {
   async function loadDetail() {
     if (kitLoading || kitMeshes) return; kitLoading = true; dStat = 'loading'; showBuild();
     const u = layerRefs.groundMat.userData.sat;
-    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png?v=4.15', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
+    await new Promise((res) => new THREE.TextureLoader().load('./facade_atlas.png?v=4.22', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; u.uAtlas.value = t; res(); }, undefined, res));
     try {
-      const kit = await (await fetch('./roofkit.json?v=4.15')).json();
+      const kit = await (await fetch('./roofkit.json?v=4.22')).json();
       const geo = {};
       for (const [n, d] of Object.entries(kit)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(d.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(d.c, 3)); g.setIndex(d.i); g.computeBoundingSphere(); geo[n] = g; }
       const vc = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -273,6 +274,54 @@ function makeStreetLights() {
   const mat = new THREE.PointsMaterial({ size: 22, sizeAttenuation: true, map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false });
   lightPts = new THREE.Points(g, mat); lightPts.renderOrder = 8; lightPts.frustumCulled = false; scene.add(lightPts);
   lightPts.userData.total = pos.length / 3;
+}
+
+let winMesh = null;
+function makeWindowLights() {
+  // Phase 3: after dark the town shows scattered lit windows. Candidates are
+  // collected per facade slot and floor, then shuffled and capped, so lit
+  // windows spread across the whole town instead of stopping at the first cap.
+  const r = rng(20261);
+  const cand = [];
+  const step = 3.4, litP = 0.58;
+  for (const [h, , f, ty] of DATA.b) {
+    if (h < 2.6 || ty === 4) continue; // temples get spires, not window grids
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1; // fixes the outward normal for either winding
+    const maxF = Math.max(1, Math.min(4, Math.floor((h - 2) / 3)));
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 2.2) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const cnt = Math.floor(L / step);
+      for (let k = 0; k < cnt; k++) {
+        const t = (k + 0.5) * (L / cnt);
+        const px = xi + dx * t, py = yi + dy * t;
+        const baseY = TERR && terrainHAt ? terrainHAt(px, py) : 0;
+        for (let fl = 0; fl < maxF; fl++) {
+          const wy = baseY + 1.9 + fl * 3.0;
+          if (wy > baseY + h - 0.9 || r() > litP) continue;
+          cand.push([px + nx * 0.07, wy, -(py + ny * 0.07), Math.atan2(nx, -ny), r() < 0.78 ? 0xffd28a : 0xbfd4ff]);
+        }
+      }
+    }
+  }
+  for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
+  const cap = Math.min(cand.length, isTouch ? 1200 : 3600);
+  const use = cand.slice(0, cap);
+  const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 0.62), mat, Math.max(1, use.length));
+  for (let i = 0; i < use.length; i++) {
+    dummy.position.set(use[i][0], use[i][1], use[i][2]); dummy.rotation.set(0, use[i][3], 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix); mesh.setColorAt(i, new THREE.Color(use[i][4]));
+  }
+  mesh.renderOrder = 7; mesh.frustumCulled = false;
+  mesh.userData.total = use.length;
+  scene.add(mesh); winMesh = mesh;
 }
 
 // ---------- trees ----------
@@ -330,6 +379,19 @@ function makeRoofProps() {
 let roofProps = [];
 let roofLists = null; const tm_ph = null;
 
+// ---------- station nameboards (Mumbai-local yellow boards, canvas-rendered) ----------
+function makeStationBoard(name) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+  const x = c.getContext('2d');
+  x.fillStyle = '#f6c500'; x.fillRect(0, 0, 512, 160);
+  x.strokeStyle = '#111'; x.lineWidth = 6; x.strokeRect(6, 6, 500, 148);
+  x.fillStyle = '#111'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  let size = 64; x.font = 'bold ' + size + 'px Arial, sans-serif';
+  while (x.measureText(name).width > 460 && size > 34) { size -= 4; x.font = 'bold ' + size + 'px Arial, sans-serif'; }
+  x.fillText(name, 256, 80);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+}
+
 // ---------- station landmarks (railway stations as platform + blue canopy) ----------
 function makeStations() {
   const names = ['Bhayandar', 'Mira Road', 'Mira Road Station East'];
@@ -340,7 +402,7 @@ function makeStations() {
   const fobMat = new THREE.MeshLambertMaterial({ color: 0x74889e });
   const fobRoofMat = new THREE.MeshLambertMaterial({ color: 0x3f6ea8 });
   const g = new THREE.Group();
-  for (const [, , sx, sy] of spots) {
+  for (const [nm, , sx, sy] of spots) {
     let best = null;
     for (const [, , f] of DATA.rail) {
       for (let i = 0; i < f.length / 2 - 1; i++) {
@@ -388,6 +450,19 @@ function makeStations() {
         post.position.set(bx + Math.cos(best.ang + Math.PI / 2) * 14 * e + Math.cos(best.ang) * ps * 4, 4.5, -(by + Math.sin(best.ang + Math.PI / 2) * 14 * e + Math.sin(best.ang) * ps * 4));
         g.add(post);
       }
+    }
+    // station nameboards: two yellow boards per platform, double-sided, facing along the track normal
+    const boardTex = makeStationBoard(nm);
+    for (const sB of [-60, 60]) {
+      const px2 = cxp - nx * 6 + Math.cos(best.ang) * sB, py2 = cyp - ny * 6 + Math.sin(best.ang) * sB;
+      const pole2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.8, 0.14), colMat);
+      pole2.position.set(px2, 2.3, -py2);
+      const th = Math.atan2(nx, -ny);
+      const face1 = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.05), new THREE.MeshLambertMaterial({ map: boardTex }));
+      face1.position.set(px2, 3.55, -py2); face1.rotation.y = th;
+      const face2 = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.05), new THREE.MeshLambertMaterial({ map: boardTex }));
+      face2.position.set(px2, 3.55, -py2); face2.rotation.y = th + Math.PI;
+      g.add(pole2, face1, face2);
     }
   }
   scene.add(g);
@@ -1004,12 +1079,14 @@ function showBuildingCard(x, y) {
   }
   const cd = $('#card');
   if (!hit) { cd.hidden = true; return; }
-  const f = hit[2], n = f.length / 2; let a = 0;
+  const f = hit[2], n = f.length / 2; let a = 0, mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
+  for (let i = 0; i < n; i++) { const X = f[i * 2], Y = f[i * 2 + 1]; if (X < mnx) mnx = X; if (X > mxx) mxx = X; if (Y < mny) mny = Y; if (Y > mxy) mxy = Y; }
   for (let i = 0; i < n; i++) { const j = (i + 1) % n; a += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
   const [lat, lon] = geoToLatLon(x, y);
   $('#cardname').textContent = 'Building';
   $('#cardkind').style.textTransform = 'none';
-  $('#cardkind').innerHTML = (hit[1] === 1 ? 'Height ' + hit[0].toFixed(1) + ' m (dataset value)' : 'Height ~' + hit[0].toFixed(1) + ' m (estimated, not measured)') +
+  $('#cardkind').innerHTML = 'Likely type: ' + ARCH_LABEL[classifyBuilding(hit[0], Math.abs(a) / 2, mxx - mnx, mxy - mny)] + ' (inferred from shape, not a data field)' +
+    '<br>' + (hit[1] === 1 ? 'Height ' + hit[0].toFixed(1) + ' m (dataset value)' : 'Height ~' + hit[0].toFixed(1) + ' m (estimated, not measured)') +
     '<br>Footprint ~' + Math.round(Math.abs(a) / 2) + ' m\u00b2';
   $('#cardmeta').textContent = lat.toFixed(6) + ', ' + lon.toFixed(6) +
     '\nSource: OSM / Google Open Buildings / Microsoft via Overture.\nVerification: source coverage only; height may be estimated.';
@@ -1018,9 +1095,7 @@ function showBuildingCard(x, y) {
 function showCard(r) {
   const cd = $('#card');
   const [lat, lon] = geoToLatLon(r.x, r.y);
-  $('#cardname').textContent = r.n;
-  $('#cardkind').style.textTransform = '';
-  $('#cardkind').textContent = r.k + ' \u00b7 Bhayander';
+  $('#cardname').textContent = r.n; $('#cardkind').style.textTransform = ''; $('#cardkind').textContent = r.k + ' \u00b7 Bhayander';
   $('#cardmeta').textContent = lat.toFixed(6) + ', ' + lon.toFixed(6) +
     (r.k === 'Your tag' ? '\nSaved locally in this browser.' : '\nSource: OpenStreetMap. Location/verification status: source coverage, not independently surveyed.');
   cd.hidden = false;
@@ -1221,6 +1296,9 @@ tagBtn.onclick = () => {
   toast(tagMode ? 'Tag mode on. Tap the map to drop a pin.' : 'Tag mode off');
 };
 $('#measurebtn').onclick = () => toggleMeasure();
+const helpEl = $('#help');
+$('#helpbtn').onclick = () => { helpEl.hidden = !helpEl.hidden; };
+helpEl.addEventListener('click', (e) => { if (e.target === helpEl) helpEl.hidden = true; });
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 3200); }
 let meMarker = null;
 $('#locbtn').onclick = () => {
@@ -1236,6 +1314,7 @@ $('#locbtn').onclick = () => {
 };
 document.querySelectorAll('[data-weather]').forEach((b) => (b.onclick = () => { env.st.weather = b.dataset.weather; document.querySelectorAll('[data-weather]').forEach((x) => x.classList.toggle('on', x === b)); }));
 const tSlider = $('#time'), tLabel = $('#timelabel'), auto = $('#auto');
+const ttBody = $('#ttbody');
 tSlider.oninput = () => { env.st.t = parseFloat(tSlider.value); };
 const fmt = (t) => { const h = Math.floor(t) % 24, m = Math.floor((t % 1) * 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); };
 const qSel = $('#quality');
@@ -1255,8 +1334,8 @@ function updateRailStatus() {
   const s = livingCity.stats();
   $('#railstatus').textContent = s.trains ? s.trains + ' active' : 'No train';
   $('#railmeta').textContent =
-    'Visual simulation only · ' + s.stops + ' mapped station stops · ' +
-    s.trains + ' rakes · no official timetable or live railway feed.' +
+    'Visual simulation only \u00b7 ' + s.stops + ' mapped station stops \u00b7 ' +
+    s.trains + ' rakes \u00b7 no official timetable or live railway feed.' +
     (s.dispatchMode ? ' 5-minute demo dwell enabled.' : '');
 }
 const fiveMinuteDispatch = $('#fiveMinuteDispatch');
@@ -1283,15 +1362,24 @@ function loop() {
   if (waterMat) waterMat.userData.uTime.value = T;
   tLabel.textContent = fmt(env.st.t);
   const Q = QUAL[quality], cp = camera.position;
-  for (const l of layers.buildings) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
+  for (const l of layers.buildings) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; const sh = d < 1700; if (l.m.castShadow !== sh) l.m.castShadow = sh; }
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   if (lightPts) { lightPts.material.opacity = Math.min(1, U.night.value * 1.1); lightPts.visible = U.night.value > 0.02; lightPts.geometry.setDrawRange(0, Math.min(Q.lights, lightPts.userData.total)); lightPts.material.size = 22; }
-  if (livingCity) livingCity.update(dt, T, env.st.t);
+  if (winMesh) { winMesh.material.opacity = Math.min(0.92, U.night.value * 1.05); winMesh.visible = U.night.value > 0.02 && winMesh.userData.total > 0; winMesh.count = Math.min(winMesh.userData.total, Q.wins); winMesh.instanceMatrix.needsUpdate = true; }
+  if (livingCity) livingCity.update(dt, T, env.st.t, camera.position, e.wet); // Phase 1.6: distance-cull far actors
   updateRailStatus();
   updateBoats(T);
   if (frame % 2 === 0) updateLabels();
   updateScaleHud();
+  if (ttBody && livingCity && frame % 30 === 0) {
+    const realChkEl = document.getElementById('realonly');
+    if (realChkEl && realChkEl.checked) ttBody.textContent = 'Hidden while Real data only is on.';
+    else {
+      const rows = livingCity.timetable();
+      ttBody.innerHTML = rows.map((r) => '<b>' + r.name + '</b>' + (r.arrivals.length ? '<br>' + r.arrivals.map((a) => a.boarding ? 'boarding &middot; to ' + a.dest : fmt((env.st.t + a.eta * 0.12) % 24) + ' &middot; to ' + a.dest).join('<br>') : '<br>no train scheduled')).join('<br><br>');
+    }
+  }
   if (composer && quality !== 'low') {
     const Wn = WEATHER[env.st.weather];
     if (bloomPass) bloomPass.strength = 0.3 + 0.9 * U.night.value + 0.35 * Wn.grey;

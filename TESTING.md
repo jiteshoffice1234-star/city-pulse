@@ -27,3 +27,7 @@ Date: 2026-12-12
 - Railway UI now explicitly states that the simulation has no official timetable and no live feed.
 - Build 4.14 removes the loading/Earth intro and opens directly on the Bhayander aerial view.
 - The 5-minute mode is a configurable visual dwell cycle, not a real departure timetable.
+
+## 2026-12-12 integration build
+
+Merged main's build 4.14 additions (distance measurement with WGS84 card details, railway status panel, direct-to-Bhayander open, 5-minute demo dispatch) into the living-city line. Cache markers bumped to main.js?v=4.53 / living_city.js?v=4.72 / style.css?v=4.25. Full sweep PASS=38 FAIL=0; validate_city_data passes; syntax checks pass.
