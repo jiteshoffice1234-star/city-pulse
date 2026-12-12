@@ -11,6 +11,7 @@ Date: 2026-12-12
 - GitHub Pages CI: pass for the pushed commit.
 - GitHub Pages deployment: pass after the deployment workflow completed.
 - Build 4.14: pass for syntax, city-data validation, local HTTP asset requests, repository CI, and GitHub Pages deployment.
+- Build 4.15 adds Ultra, Indian scooter/motorcycle/taxi traffic, pedestrian separation, and train acceleration/braking.
 
 ## Browser verification
 

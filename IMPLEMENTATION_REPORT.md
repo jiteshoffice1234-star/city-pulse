@@ -17,7 +17,7 @@ Date: 2026-12-12
 - Added straight-line distance measurement and WGS84 details in place/building cards.
 - Added a railway status panel that explicitly distinguishes visual simulation from official or live service data.
 - Added a configurable 5-minute visual demonstration dwell mode.
-- Updated cache/build markers to 4.14.
+- Updated cache/build markers to 4.15.
 - Updated accuracy and testing documentation.
 
 ## Verified

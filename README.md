@@ -15,6 +15,7 @@ A live, Google Earth-style 3D digital twin of **Bhayander East and West** (Mira-
 ## What you can do
 
 - City Pulse opens directly into an aerial view of Bhayander; no loading screen or Earth intro is shown.
+- Quality presets now include Low, Medium, High, and Ultra, with adaptive downgrade on low frame rates.
 - **Explore** with drag, pan, zoom-to-cursor, right-drag tilt/rotate, double-click zoom, touch pan/pinch/twist, compass north reset and keyboard shortcuts (press `?` in the app).
 - **Measure** straight-line distances by selecting two ground points; coordinates and distance appear in the place card.
 - **Railway status** clearly labels the moving Western Railway scene as a visual simulation, with no implied official timetable or live feed.
