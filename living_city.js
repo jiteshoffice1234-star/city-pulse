@@ -504,6 +504,26 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     down:{terminus:'Virar (Dahanu)',headway:[[5,11,5],[11,16,5.5],[16,21,5],[21,24,6],[0,5,17.5]]}
   };
   function wrHeadway(dirKey,hour){for(const band of WR_SERVICE[dirKey].headway)if(hour>=band[0]&&hour<band[1])return band[2];return 15;}
+  // Phase 2b: exact scheduled departures from the station-level snapshot
+  // (data/wr_bhayandar_timetable.json, mumbailifeline.com, Western Line dated May 2026).
+  // The timetable card lists the next real scheduled calls at Bhayandar (DAILY services),
+  // labelled snapshot. The scene trains still run the band-driven pattern above and are
+  // NOT yet timed to these calls; this snapshot is not an official WR timetable or a live feed.
+  function wrParseSnap(j){
+    const pick=dir=>((j[dir]&&j[dir].trains)||[]).filter(t=>t.days==='DAILY'&&t.bhayandar).map(t=>{
+      const hm=t.bhayandar.split(':').map(Number);const m=hm[0]*60+hm[1];
+      return{m:m,dest:t.destination,type:t.type,no:t.train_no};}).filter(t=>t.m>0&&t.m<1440).sort((a,b)=>a.m-b.m);
+    return{up:pick('up'),down:pick('down')};
+  }
+  let wrSched=null;
+  try{fetch('./data/wr_bhayandar_timetable.json').then(r=>{if(!r.ok)throw 0;return r.json();}).then(j=>{wrSched=wrParseSnap(j);}).catch(()=>{wrSched=null;});}catch(e){wrSched=null;}
+  function wrNext(sched,dir,hours,count){
+    if(!sched||!sched[dir]||!sched[dir].length)return[];
+    const now=Math.floor((hours%24)*60),list=sched[dir],out=[];
+    for(const t of list){if(out.length>=count)break;if(t.m>now)out.push(t);}
+    for(const t of list){if(out.length>=count)break;if(t.m<=now)out.push({m:t.m+1440,dest:t.dest,type:t.type,no:t.no});}
+    return out;
+  }
   let lastDayTime=12;
   // Phase 2: simulated timetable. Next arrivals per station, estimated from each active train's live position, speed and remaining dwell. Simulated: not a real-world schedule.
   const DWELL_EST=22;
@@ -522,7 +542,9 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
         arrivals.push({dest:other,dir:stDir[si],eta:dist/tr.speed+inter*DWELL_EST+(tr.stopTimer>0?tr.stopTimer:0)});
       }
       arrivals.sort((a,b)=>a.eta-b.eta);
-      return{name:st.name,arrivals:arrivals.slice(0,3),pattern:'UP every ~'+wrHeadway('up',lastDayTime)+' min, DOWN every ~'+wrHeadway('down',lastDayTime)+' min (sim)'};
+      const isBhy=/^bhayandar/i.test(st.name);
+      const sched=isBhy&&wrSched?[...wrNext(wrSched,'up',lastDayTime,2).map(t=>({time:t.m,dest:t.dest,dir:'UP',type:t.type})),...wrNext(wrSched,'down',lastDayTime,2).map(t=>({time:t.m,dest:t.dest,dir:'DOWN',type:t.type}))].sort((a,b)=>a.time-b.time):null;
+      return{name:st.name,arrivals:arrivals.slice(0,3),scheduled:sched,pattern:'UP every ~'+wrHeadway('up',lastDayTime)+' min, DOWN every ~'+wrHeadway('down',lastDayTime)+' min (sim)'};
     });
   }
   // Phase 3: next-train indicator boards on each platform, driven by the simulated timetable above. The board itself is labelled simulated.

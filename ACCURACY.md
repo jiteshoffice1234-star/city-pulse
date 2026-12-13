@@ -454,3 +454,14 @@ step). ACCURACY: third-party snapshot, not the official Western Railway timetabl
 railway panel's "no official timetable" line stays true. Non-daily (weekend/6-day) services recorded but
 excluded from band fitting. Next candidates: exact scheduled departures driving the sim off the snapshot;
 rake BLOCKED, never re-ask.
+
+## 2026-12-13 12:45 IST - snapshot departures in the timetable card
+
+The timetable card's Bhayandar row now lists the next real scheduled calls taken
+directly from the station-level snapshot (data/wr_bhayandar_timetable.json,
+mumbailifeline.com, Western Line dated May 2026): next 2 UP + next 2 DOWN DAILY
+services after the sim clock, each rendered "HH:MM · to <destination> (UP/DOWN) ·
+snapshot". Not an official WR timetable or a live feed. Honest limitation: the
+scene's rakes still circulate on the band-driven pattern; they are NOT yet timed
+to arrive at these scheduled call times, so a card time and an on-screen arrival
+can differ. Making the rakes honor the snapshot schedule is future work.

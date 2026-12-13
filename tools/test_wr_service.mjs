@@ -37,4 +37,30 @@ ok('stDir derived from station latitude order', src.includes("stations.every(o=>
 ok('pattern line on each row', src.includes("pattern:'UP every ~'+wrHeadway('up',lastDayTime)"));
 ok('update() captures dayTime', src.includes('lastDayTime=dayTime||lastDayTime;'));
 
+
+// 5. Phase 2b: exact scheduled departures from the station-level snapshot drive the card.
+const S1 = src.indexOf('function wrParseSnap');
+const S2 = src.indexOf('function wrNext(sched,dir,hours,count)');
+ok('snapshot loader present', S1 >= 0 && S2 > S1);
+ok('loader fetches the station file', src.includes("./data/wr_bhayandar_timetable.json"));
+ok('loader is DAILY-only', src.includes("t.days==='DAILY'"));
+ok('loader is async-safe (catch clears it)', src.includes(".catch(()=>{wrSched=null;})"));
+const { wrParseSnap, wrNext } = new Function(src.slice(S1, S2 + src.slice(S2).indexOf('return out;') + 'return out;\n  }'.length) + '\n;return { wrParseSnap, wrNext };')();
+const sched = wrParseSnap(snap);
+ok('parsed UP daily schedule', sched.up.length >= 150);
+ok('parsed DOWN daily schedule', sched.down.length >= 220);
+const upNext = wrNext(sched, 'up', 15.5, 2);
+ok('UP next-2 after 15:30, in order', upNext.length === 2 && upNext[0].m > 930 && upNext[1].m > upNext[0].m && upNext[0].dest && upNext[1].dest);
+const downNext = wrNext(sched, 'down', 15.5, 2);
+ok('DOWN next-2 after 15:30, in order', downNext.length === 2 && downNext[0].m > 930 && downNext[1].m > downNext[0].m);
+const wrap = wrNext(sched, 'up', 23.9, 2);
+ok('UP wraps past midnight', wrap.length === 2 && wrap.every((t) => t.m > 24 * 60));
+const upAll = sched.up;
+ok('first UP call matches snapshot order', upAll[0].m <= upAll[1].m && upAll[0].no);
+// 5b. The card plumbing: scheduled entries attach only on the Bhayandar row, main.js renders them labelled snapshot.
+ok('scheduled only on Bhayandar row', src.includes("isBhy=/^bhayandar/i.test(st.name)"));
+ok('scheduled entries carry dir + type', src.includes("dir:'UP',type:t.type"));
+const mj = readFileSync(new URL('../main.js', import.meta.url), 'utf8');
+ok('card renders scheduled snapshot lines', mj.includes("(' + s.dir + ') &middot; snapshot"));
+
 console.log('WR_SERVICE_OK');

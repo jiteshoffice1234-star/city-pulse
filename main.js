@@ -1,5 +1,5 @@
 import * as THREE from './three.module.js?v=4.22';
-import { createLivingCity } from './living_city.js?v=4.79';
+import { createLivingCity } from './living_city.js?v=4.80';
 import { GLTFLoader } from './GLTFLoader.js?v=4.22';
 import { OrbitControls } from './OrbitControls.js?v=4.22';
 import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.22';
@@ -1378,7 +1378,7 @@ function loop() {
     if (realChkEl && realChkEl.checked) ttBody.textContent = 'Hidden while Real data only is on.';
     else {
       const rows = livingCity.timetable();
-      ttBody.innerHTML = rows.map((r) => '<b>' + r.name + '</b>' + (r.arrivals.length ? '<br>' + r.arrivals.map((a) => (a.boarding ? 'boarding &middot; to ' + a.dest : fmt((env.st.t + a.eta * 0.12) % 24) + ' &middot; to ' + a.dest) + (a.dir ? ' (' + a.dir + ')' : '')).join('<br>') : '<br>no train scheduled') + (r.pattern ? '<br>' + r.pattern : '')).join('<br><br>');
+      ttBody.innerHTML = rows.map((r) => '<b>' + r.name + '</b>' + (r.arrivals.length ? '<br>' + r.arrivals.map((a) => (a.boarding ? 'boarding &middot; to ' + a.dest : fmt((env.st.t + a.eta * 0.12) % 24) + ' &middot; to ' + a.dest) + (a.dir ? ' (' + a.dir + ')' : '')).join('<br>') : '<br>no train scheduled') + (r.pattern ? '<br>' + r.pattern : '') + (r.scheduled && r.scheduled.length ? '<br>' + r.scheduled.map((s) => fmt((s.time % 1440) / 60) + ' &middot; to ' + s.dest + ' (' + s.dir + ') &middot; snapshot').join('<br>') : '')).join('<br><br>');
     }
   }
   if (composer && quality !== 'low') {
