@@ -440,3 +440,17 @@ floor, not the full service. Still labelled simulated; not the official timetabl
 The earlier 4/4.5 min peak figures were estimates and have been replaced by the fitted ones.
 Next candidates: add the inner-origin (Borivali/Dadar/Andheri-origin) service layer from another
 published timetable page to densify the fitted pattern; rake BLOCKED, never re-ask.
+
+## 2026-12-13 10:45 IST - railway bands refitted to a full station-level Bhayandar snapshot
+Replaced the direct-services-only fit with a station-level dataset: every train calling at Bhayandar,
+pulled from mumbailifeline.com's timetable API (Western Line, dated May 2026 per the site footer,
+extracted 2026-12-13) in 3-hour windows across the full day. data/wr_bhayandar_timetable.json now holds
+165 UP + 260 DOWN train calls with stop time at Bhayandar, origin/destination, days and type, with
+provenance; band fitting uses DAILY services (154 UP, 228 DOWN). New fitted WR_SERVICE bands:
+UP 05-11h 6 / 11-16h 7.5 / 16-21h 10.5 / 21-24h 7.5 / 00-05h 29 min;
+DOWN 05-11h 5 / 11-16h 5.5 / 16-21h 5 / 21-24h 6 / 00-05h 17.5 min.
+This supersedes the 08:45 direct-services fit (trainhelp.in snapshot kept on file as provenance of that
+step). ACCURACY: third-party snapshot, not the official Western Railway timetable or a live feed; the
+railway panel's "no official timetable" line stays true. Non-daily (weekend/6-day) services recorded but
+excluded from band fitting. Next candidates: exact scheduled departures driving the sim off the snapshot;
+rake BLOCKED, never re-ask.

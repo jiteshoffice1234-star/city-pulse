@@ -495,13 +495,13 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   // official WR timetable: UP = toward Churchgate (south), DOWN = toward
   // Virar/Dahanu (north). Headway bands are typical-pattern estimates in minutes;
   // the timetable() rows stay live-position estimates, labelled simulated.
-  // Headway bands fitted to the direct Virar<->Churchgate services in a published Western Line timetable
-  // snapshot (trainhelp.in, updated 2026-08-08, extracted 2026-12-13; data/wr_timetable_snapshot.json).
-  // Direct services only: real corridor frequency is higher because locals originating at inner stations
-  // (Borivali and closer) also run. Still simulated, not a live feed or the official timetable.
+  // Headway bands fitted to ALL trains calling at Bhayandar in a station-level timetable snapshot
+  // (mumbailifeline.com, Western Line dated May 2026 per its footer, extracted 2026-12-13;
+  // data/wr_bhayandar_timetable.json: 154 UP + 228 DOWN daily services, average gap per band).
+  // Third-party snapshot, not an official Western Railway timetable or a live feed.
   const WR_SERVICE={
-    up:{terminus:'Churchgate',headway:[[5,11,8],[11,16,9],[16,21,11.5],[21,24,11],[0,5,57]]},
-    down:{terminus:'Virar (Dahanu)',headway:[[5,11,9],[11,16,9.5],[16,21,9.5],[21,24,14.5],[0,5,86.5]]}
+    up:{terminus:'Churchgate',headway:[[5,11,6],[11,16,7.5],[16,21,10.5],[21,24,7.5],[0,5,29]]},
+    down:{terminus:'Virar (Dahanu)',headway:[[5,11,5],[11,16,5.5],[16,21,5],[21,24,6],[0,5,17.5]]}
   };
   function wrHeadway(dirKey,hour){for(const band of WR_SERVICE[dirKey].headway)if(hour>=band[0]&&hour<band[1])return band[2];return 15;}
   let lastDayTime=12;

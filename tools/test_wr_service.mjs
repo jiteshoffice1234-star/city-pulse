@@ -13,21 +13,22 @@ const { WR_SERVICE, wrHeadway } = new Function(src.slice(A, B) + '\n;return { WR
 ok('UP terminus is Churchgate', WR_SERVICE.up.terminus === 'Churchgate');
 ok('DOWN terminus is Virar', /Virar/.test(WR_SERVICE.down.terminus));
 
-// 3. Headway bands fitted to the direct Virar<->Churchgate services in the published timetable
-//    snapshot (data/wr_timetable_snapshot.json, trainhelp.in updated 2026-08-08): UP 8/9/11.5/11/57,
-//    DOWN 9/9.5/9.5/14.5/86.5 across 05-11 / 11-16 / 16-21 / 21-24 / 00-05.
-ok('morning peak 8 min UP', wrHeadway('up', 9) === 8);
-ok('midday 9 min UP', wrHeadway('up', 13) === 9);
-ok('evening 11.5 min UP', wrHeadway('up', 18.5) === 11.5);
-ok('late night 11 min UP', wrHeadway('up', 23) === 11);
-ok('overnight 86.5 min DOWN', wrHeadway('down', 2) === 86.5);
-ok('DOWN midday 9.5 min', wrHeadway('down', 13) === 9.5);
-// 3b. The snapshot file backs the bands: provenance plus a usable train count per direction.
-const snap = JSON.parse(readFileSync(new URL('../data/wr_timetable_snapshot.json', import.meta.url), 'utf8'));
-ok('snapshot provenance names source and dates', !!snap.provenance.source_url && !!snap.provenance.snapshot_updated && !!snap.provenance.extracted);
-ok('snapshot has UP trains', snap.up.trains.length >= 120);
-ok('snapshot has DOWN trains', snap.down.trains.length >= 110);
-ok('snapshot notes inner-origin density caveat', snap.provenance.note.includes('inner stations'));
+// 3. Headway bands fitted to all trains calling at Bhayandar in the station-level snapshot
+//    (data/wr_bhayandar_timetable.json, mumbailifeline.com, WR dated May 2026, daily services):
+//    UP 6/7.5/10.5/7.5/29, DOWN 5/5.5/5/6/17.5 across 05-11 / 11-16 / 16-21 / 21-24 / 00-05.
+ok('morning peak 6 min UP', wrHeadway('up', 9) === 6);
+ok('midday 7.5 min UP', wrHeadway('up', 13) === 7.5);
+ok('evening 10.5 min UP', wrHeadway('up', 18.5) === 10.5);
+ok('late night 7.5 min UP', wrHeadway('up', 23) === 7.5);
+ok('overnight 17.5 min DOWN', wrHeadway('down', 2) === 17.5);
+ok('DOWN midday 5.5 min', wrHeadway('down', 13) === 5.5);
+// 3b. The station-level snapshot backs the bands: provenance plus usable train counts per direction.
+const snap = JSON.parse(readFileSync(new URL('../data/wr_bhayandar_timetable.json', import.meta.url), 'utf8'));
+ok('snapshot provenance names source, vintage and extraction date', !!snap.provenance.source && !!snap.provenance.site_vintage && !!snap.provenance.extracted);
+ok('snapshot has UP trains', snap.up.trains.length >= 160);
+ok('snapshot has DOWN trains', snap.down.trains.length >= 250);
+ok('snapshot is station-level at Bhayandar', snap.provenance.note.includes('calling at Bhayandar'));
+ok('snapshot not official, stated', snap.provenance.note.includes('not an official Western Railway timetable'));
 
 // 4. Timetable rows carry the labels: dir on each arrival, a scheduled-pattern line per station,
 //    and the sim day-time captured from update() so the bands track the city clock.

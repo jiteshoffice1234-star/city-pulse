@@ -1,0 +1,3846 @@
+{
+ "provenance": {
+  "source": "mumbailifeline.com timetable API (https://www.mumbailifeline.com/api/timetable), Western Line",
+  "site_vintage": "site footer states Western timetable dated May 2026 (latest)",
+  "extracted": "2026-12-13",
+  "method": "station-level queries from=bhayandar to=churchgate (UP) / to=virar and to=vasai_road (DOWN, merged, deduped by train_no), full day in 3-hour windows",
+  "note": "All trains calling at Bhayandar with their stop time there, including inner-origin services (UP origins: Virar, Vasai Road, Nalla Sopara, Bhayandar; DOWN destinations: Virar, Vasai Road, Dahanu Road, Nalla Sopara). Band fitting uses DAILY services only. Third-party snapshot, not an official Western Railway timetable or live feed."
+ },
+ "up": {
+  "direction": "UP",
+  "terminus": "Churchgate",
+  "trains": [
+   {
+    "train_no": "91018",
+    "bhayandar": "00:09",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "91024",
+    "bhayandar": "00:26",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90006",
+    "bhayandar": "03:47",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90018",
+    "bhayandar": "04:02",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90020",
+    "bhayandar": "04:10",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92228",
+    "bhayandar": "04:30",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90038",
+    "bhayandar": "04:41",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90042",
+    "bhayandar": "04:45",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92212",
+    "bhayandar": "04:52",
+    "origin": "Nalla Sopara",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90050",
+    "bhayandar": "04:55",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90054",
+    "bhayandar": "04:57",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94006",
+    "bhayandar": "05:06",
+    "origin": "Nalla Sopara",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92004",
+    "bhayandar": "05:13",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90058",
+    "bhayandar": "05:15",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94134",
+    "bhayandar": "05:25",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92008",
+    "bhayandar": "05:26",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90070",
+    "bhayandar": "05:34",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90072",
+    "bhayandar": "05:38",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90074",
+    "bhayandar": "05:45",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92012",
+    "bhayandar": "05:47",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90098",
+    "bhayandar": "06:03",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "93002",
+    "bhayandar": "06:05",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90102",
+    "bhayandar": "06:07",
+    "origin": "Vasai Road",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90108",
+    "bhayandar": "06:10",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90106",
+    "bhayandar": "06:12",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94008",
+    "bhayandar": "06:19",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90120",
+    "bhayandar": "06:24",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90122",
+    "bhayandar": "06:32",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90130",
+    "bhayandar": "06:39",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92024",
+    "bhayandar": "06:52",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90146",
+    "bhayandar": "06:55",
+    "origin": "Vasai Road",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90150",
+    "bhayandar": "07:00",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90152",
+    "bhayandar": "07:06",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90158",
+    "bhayandar": "07:09",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90164",
+    "bhayandar": "07:14",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "93004",
+    "bhayandar": "07:26",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92230",
+    "bhayandar": "07:26",
+    "origin": "Vasai Road",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90182",
+    "bhayandar": "07:30",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94016",
+    "bhayandar": "07:37",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90186",
+    "bhayandar": "07:40",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92214",
+    "bhayandar": "07:55",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90200",
+    "bhayandar": "07:57",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92210",
+    "bhayandar": "08:00",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90206",
+    "bhayandar": "08:01",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92042",
+    "bhayandar": "08:17",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94020",
+    "bhayandar": "08:21",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "94022",
+    "bhayandar": "08:24",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90242",
+    "bhayandar": "08:27",
+    "origin": "Vasai Road",
+    "destination": "Churchgate",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90244",
+    "bhayandar": "08:31",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90252",
+    "bhayandar": "08:41",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94136",
+    "bhayandar": "08:48",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "94024",
+    "bhayandar": "08:54",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "93202",
+    "bhayandar": "08:55",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90266",
+    "bhayandar": "08:59",
+    "origin": "Vasai Road",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90270",
+    "bhayandar": "09:03",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90274",
+    "bhayandar": "09:06",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90280",
+    "bhayandar": "09:13",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90290",
+    "bhayandar": "09:15",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94028",
+    "bhayandar": "09:31",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90310",
+    "bhayandar": "09:39",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94030",
+    "bhayandar": "09:45",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "SAT_SUN",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90322",
+    "bhayandar": "09:49",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90324",
+    "bhayandar": "09:53",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90334",
+    "bhayandar": "10:05",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90342",
+    "bhayandar": "10:08",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90346",
+    "bhayandar": "10:11",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90350",
+    "bhayandar": "10:14",
+    "origin": "Vasai Road",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90356",
+    "bhayandar": "10:18",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92072",
+    "bhayandar": "10:20",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94114",
+    "bhayandar": "10:29",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90364",
+    "bhayandar": "10:33",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94034",
+    "bhayandar": "10:42",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90388",
+    "bhayandar": "10:54",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92078",
+    "bhayandar": "11:00",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90394",
+    "bhayandar": "11:04",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94038",
+    "bhayandar": "11:14",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "94042",
+    "bhayandar": "11:22",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90412",
+    "bhayandar": "11:28",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92086",
+    "bhayandar": "11:32",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90422",
+    "bhayandar": "11:44",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90428",
+    "bhayandar": "11:52",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94044",
+    "bhayandar": "11:54",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92092",
+    "bhayandar": "11:59",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90440",
+    "bhayandar": "12:11",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90444A",
+    "bhayandar": "12:14",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90450",
+    "bhayandar": "12:24",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92218",
+    "bhayandar": "12:34",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94046",
+    "bhayandar": "12:41",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "SAT_SUN",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "94116",
+    "bhayandar": "12:44",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90470",
+    "bhayandar": "12:48",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90478",
+    "bhayandar": "13:00",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94048",
+    "bhayandar": "13:02",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90484",
+    "bhayandar": "13:07",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90498",
+    "bhayandar": "13:17",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90500",
+    "bhayandar": "13:21",
+    "origin": "Vasai Road",
+    "destination": "Churchgate",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90506",
+    "bhayandar": "13:30",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94050",
+    "bhayandar": "13:40",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90512",
+    "bhayandar": "13:46",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94054",
+    "bhayandar": "13:51",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90522",
+    "bhayandar": "13:55",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90526",
+    "bhayandar": "13:59",
+    "origin": "Vasai Road",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92114",
+    "bhayandar": "14:03",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90536",
+    "bhayandar": "14:07",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "93022",
+    "bhayandar": "14:14",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94056",
+    "bhayandar": "14:26",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "94058",
+    "bhayandar": "14:26",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90562",
+    "bhayandar": "14:40",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90572",
+    "bhayandar": "14:54",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92124",
+    "bhayandar": "14:59",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92126",
+    "bhayandar": "15:07",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90582",
+    "bhayandar": "15:08",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90588",
+    "bhayandar": "15:18",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94062",
+    "bhayandar": "15:32",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90600",
+    "bhayandar": "15:34",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "93026",
+    "bhayandar": "15:40",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94064",
+    "bhayandar": "15:46",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "SAT_SUN",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90614",
+    "bhayandar": "15:52",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90628",
+    "bhayandar": "16:05",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94118",
+    "bhayandar": "16:08",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90644",
+    "bhayandar": "16:15",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90652",
+    "bhayandar": "16:29",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94068",
+    "bhayandar": "16:41",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90672",
+    "bhayandar": "16:49",
+    "origin": "Vasai Road",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90674",
+    "bhayandar": "16:51",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94072",
+    "bhayandar": "16:55",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92220",
+    "bhayandar": "17:02",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90704",
+    "bhayandar": "17:19",
+    "origin": "Nalla Sopara",
+    "destination": "Churchgate",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94078",
+    "bhayandar": "17:22",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90716",
+    "bhayandar": "17:28",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90720",
+    "bhayandar": "17:34",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90734",
+    "bhayandar": "17:48",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90748",
+    "bhayandar": "18:00",
+    "origin": "Vasai Road",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90750",
+    "bhayandar": "18:03",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92158",
+    "bhayandar": "18:06",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90780",
+    "bhayandar": "18:34",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90792",
+    "bhayandar": "18:47",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94086",
+    "bhayandar": "18:56",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "SAT_SUN",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92174",
+    "bhayandar": "19:12",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "93034",
+    "bhayandar": "19:17",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94090",
+    "bhayandar": "19:23",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90832",
+    "bhayandar": "19:34",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90840",
+    "bhayandar": "19:38",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90844",
+    "bhayandar": "19:44",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90862",
+    "bhayandar": "20:04",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94092",
+    "bhayandar": "20:12",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "93036",
+    "bhayandar": "20:32",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94096",
+    "bhayandar": "20:36",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90892",
+    "bhayandar": "20:37",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94098",
+    "bhayandar": "20:52",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "SAT_SUN",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90910",
+    "bhayandar": "20:57",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90924",
+    "bhayandar": "21:11",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "93038",
+    "bhayandar": "21:15",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94108",
+    "bhayandar": "21:15",
+    "origin": "Bhayandar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90934",
+    "bhayandar": "21:21",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90938",
+    "bhayandar": "21:32",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94100",
+    "bhayandar": "21:37",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90944",
+    "bhayandar": "21:45",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94102",
+    "bhayandar": "21:50",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "SAT_SUN",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90950",
+    "bhayandar": "21:53",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92224",
+    "bhayandar": "22:02",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90962",
+    "bhayandar": "22:15",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90970",
+    "bhayandar": "22:25",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90968",
+    "bhayandar": "22:27",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90976",
+    "bhayandar": "22:35",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90984",
+    "bhayandar": "22:46",
+    "origin": "Virar",
+    "destination": "Churchgate",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   }
+  ]
+ },
+ "down": {
+  "direction": "DOWN",
+  "termini": "Virar / Vasai Road / Dahanu Road / Nalla Sopara",
+  "trains": [
+   {
+    "train_no": "92227",
+    "bhayandar": "00:07",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92209",
+    "bhayandar": "00:12",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "91017",
+    "bhayandar": "00:31",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "91025",
+    "bhayandar": "00:45",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "91027",
+    "bhayandar": "01:05",
+    "origin": "Churchgate",
+    "destination": "Nalla Sopara",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "91033",
+    "bhayandar": "01:17",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "91043",
+    "bhayandar": "01:37",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "91053",
+    "bhayandar": "02:08",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92001",
+    "bhayandar": "04:54",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92003",
+    "bhayandar": "05:00",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90003",
+    "bhayandar": "05:08",
+    "origin": "Bhayandar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90007",
+    "bhayandar": "05:10",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92005",
+    "bhayandar": "05:15",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94001",
+    "bhayandar": "05:21",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90009",
+    "bhayandar": "05:25",
+    "origin": "Bhayandar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90011",
+    "bhayandar": "05:34",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90013",
+    "bhayandar": "05:35",
+    "origin": "Borivali",
+    "destination": "Vasai Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90021",
+    "bhayandar": "05:40",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92007",
+    "bhayandar": "05:45",
+    "origin": "Bhayandar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "93005",
+    "bhayandar": "05:58",
+    "origin": "Churchgate",
+    "destination": "Dahanu Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92009",
+    "bhayandar": "05:59",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90033",
+    "bhayandar": "06:07",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90035",
+    "bhayandar": "06:08",
+    "origin": "Bhayandar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90041",
+    "bhayandar": "06:12",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90043",
+    "bhayandar": "06:18",
+    "origin": "Borivali",
+    "destination": "Vasai Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90049",
+    "bhayandar": "06:21",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90053",
+    "bhayandar": "06:27",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92011",
+    "bhayandar": "06:31",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92229",
+    "bhayandar": "06:38",
+    "origin": "Churchgate",
+    "destination": "Vasai Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92013",
+    "bhayandar": "06:42",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "93007",
+    "bhayandar": "06:47",
+    "origin": "Churchgate",
+    "destination": "Dahanu Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92015",
+    "bhayandar": "06:50",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90083",
+    "bhayandar": "06:55",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92213",
+    "bhayandar": "06:57",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90067",
+    "bhayandar": "07:04",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92021",
+    "bhayandar": "07:13",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90091",
+    "bhayandar": "07:14",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92023",
+    "bhayandar": "07:24",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94007",
+    "bhayandar": "07:27",
+    "origin": "Bhayandar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92027",
+    "bhayandar": "07:28",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90105",
+    "bhayandar": "07:36",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92025",
+    "bhayandar": "07:41",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90113",
+    "bhayandar": "07:47",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92029",
+    "bhayandar": "07:54",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92031",
+    "bhayandar": "07:56",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94135",
+    "bhayandar": "07:59",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "94011",
+    "bhayandar": "08:01",
+    "origin": "Mahalakshmi",
+    "destination": "Virar",
+    "days": "SAT_SUN",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90127",
+    "bhayandar": "08:05",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "93009",
+    "bhayandar": "08:08",
+    "origin": "Churchgate",
+    "destination": "Dahanu Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92033",
+    "bhayandar": "08:17",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90121",
+    "bhayandar": "08:22",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90147",
+    "bhayandar": "08:22",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92035",
+    "bhayandar": "08:26",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90153",
+    "bhayandar": "08:32",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94015",
+    "bhayandar": "08:35",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "93011",
+    "bhayandar": "08:39",
+    "origin": "Churchgate",
+    "destination": "Dahanu Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90167",
+    "bhayandar": "08:43",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92041",
+    "bhayandar": "08:45",
+    "origin": "Borivali",
+    "destination": "Vasai Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92037",
+    "bhayandar": "08:52",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94017",
+    "bhayandar": "08:53",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "SAT_SUN",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92043",
+    "bhayandar": "08:57",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90161",
+    "bhayandar": "08:58",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92047",
+    "bhayandar": "09:03",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90189",
+    "bhayandar": "09:07",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92049",
+    "bhayandar": "09:12",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90185",
+    "bhayandar": "09:19",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92051",
+    "bhayandar": "09:20",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90201",
+    "bhayandar": "09:24",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94113",
+    "bhayandar": "09:28",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90213",
+    "bhayandar": "09:33",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90217",
+    "bhayandar": "09:38",
+    "origin": "Churchgate",
+    "destination": "Vasai Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92055",
+    "bhayandar": "09:41",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "93015",
+    "bhayandar": "09:46",
+    "origin": "Churchgate",
+    "destination": "Dahanu Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94021",
+    "bhayandar": "09:50",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92053",
+    "bhayandar": "09:51",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90233",
+    "bhayandar": "09:56",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90243",
+    "bhayandar": "09:59",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92057",
+    "bhayandar": "10:05",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92211",
+    "bhayandar": "10:06",
+    "origin": "Churchgate",
+    "destination": "Nalla Sopara",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92065",
+    "bhayandar": "10:18",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94023",
+    "bhayandar": "10:21",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92061",
+    "bhayandar": "10:23",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94027",
+    "bhayandar": "10:29",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92063",
+    "bhayandar": "10:33",
+    "origin": "Borivali",
+    "destination": "Vasai Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90275",
+    "bhayandar": "10:34",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92067",
+    "bhayandar": "10:37",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92069",
+    "bhayandar": "10:38",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "93017",
+    "bhayandar": "10:41",
+    "origin": "Borivali",
+    "destination": "Dahanu Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90275A",
+    "bhayandar": "10:41",
+    "origin": "Bhayandar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92071",
+    "bhayandar": "10:42",
+    "origin": "Andheri",
+    "destination": "Nalla Sopara",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90287",
+    "bhayandar": "10:47",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92073",
+    "bhayandar": "10:58",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "93203",
+    "bhayandar": "11:01",
+    "origin": "Churchgate",
+    "destination": "Dahanu Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92075",
+    "bhayandar": "11:05",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92077",
+    "bhayandar": "11:14",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92079",
+    "bhayandar": "11:15",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90313",
+    "bhayandar": "11:21",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90323",
+    "bhayandar": "11:29",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92235",
+    "bhayandar": "11:32",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92083",
+    "bhayandar": "11:36",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92081",
+    "bhayandar": "11:40",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92217",
+    "bhayandar": "11:44",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94035",
+    "bhayandar": "11:51",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "SAT_SUN",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92085",
+    "bhayandar": "11:52",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90355",
+    "bhayandar": "11:57",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90333",
+    "bhayandar": "11:57",
+    "origin": "Churchgate",
+    "destination": "Nalla Sopara",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90365",
+    "bhayandar": "12:06",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90375",
+    "bhayandar": "12:09",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94037",
+    "bhayandar": "12:15",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90369",
+    "bhayandar": "12:22",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92091",
+    "bhayandar": "12:26",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90403",
+    "bhayandar": "12:33",
+    "origin": "Churchgate",
+    "destination": "Vasai Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92095",
+    "bhayandar": "12:34",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92087",
+    "bhayandar": "12:36",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90405",
+    "bhayandar": "12:36",
+    "origin": "Churchgate",
+    "destination": "Vasai Road",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92089",
+    "bhayandar": "12:39",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94039",
+    "bhayandar": "12:43",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92093",
+    "bhayandar": "12:53",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90407",
+    "bhayandar": "12:57",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90421",
+    "bhayandar": "13:01",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92099",
+    "bhayandar": "13:09",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94041",
+    "bhayandar": "13:09",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92097",
+    "bhayandar": "13:13",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92101",
+    "bhayandar": "13:17",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90443",
+    "bhayandar": "13:18",
+    "origin": "Churchgate",
+    "destination": "Vasai Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92103",
+    "bhayandar": "13:27",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94043",
+    "bhayandar": "13:27",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "94045",
+    "bhayandar": "13:37",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90463",
+    "bhayandar": "13:42",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90449",
+    "bhayandar": "13:48",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92105",
+    "bhayandar": "13:55",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92107",
+    "bhayandar": "14:01",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90469",
+    "bhayandar": "14:02",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92109",
+    "bhayandar": "14:08",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92111",
+    "bhayandar": "14:15",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90485",
+    "bhayandar": "14:16",
+    "origin": "Churchgate",
+    "destination": "Vasai Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90489",
+    "bhayandar": "14:20",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92113",
+    "bhayandar": "14:26",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94049",
+    "bhayandar": "14:28",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90501",
+    "bhayandar": "14:36",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90503",
+    "bhayandar": "14:42",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92115",
+    "bhayandar": "14:50",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94051",
+    "bhayandar": "14:50",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "SAT_SUN",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92117",
+    "bhayandar": "14:54",
+    "origin": "Andheri",
+    "destination": "Vasai Road",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92119",
+    "bhayandar": "14:59",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90519",
+    "bhayandar": "15:03",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90523",
+    "bhayandar": "15:07",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94117",
+    "bhayandar": "15:12",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92123",
+    "bhayandar": "15:19",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92125",
+    "bhayandar": "15:27",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92121",
+    "bhayandar": "15:32",
+    "origin": "Andheri",
+    "destination": "Vasai Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90541",
+    "bhayandar": "15:34",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92127",
+    "bhayandar": "15:35",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90547",
+    "bhayandar": "15:43",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94055",
+    "bhayandar": "15:51",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90567",
+    "bhayandar": "15:55",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94057",
+    "bhayandar": "16:00",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "94061",
+    "bhayandar": "16:07",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92129",
+    "bhayandar": "16:12",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "93031",
+    "bhayandar": "16:12",
+    "origin": "Churchgate",
+    "destination": "Dahanu Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90569",
+    "bhayandar": "16:14",
+    "origin": "Borivali",
+    "destination": "Vasai Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92131",
+    "bhayandar": "16:21",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90573",
+    "bhayandar": "16:23",
+    "origin": "Bandra",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94063",
+    "bhayandar": "16:23",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92135",
+    "bhayandar": "16:29",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92133",
+    "bhayandar": "16:46",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90601",
+    "bhayandar": "16:50",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90599",
+    "bhayandar": "16:53",
+    "origin": "Churchgate",
+    "destination": "Vasai Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90615",
+    "bhayandar": "16:54",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92137",
+    "bhayandar": "16:57",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92139",
+    "bhayandar": "17:01",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92143",
+    "bhayandar": "17:11",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90631",
+    "bhayandar": "17:15",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90619",
+    "bhayandar": "17:16",
+    "origin": "Lower Parel",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92147",
+    "bhayandar": "17:25",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92145",
+    "bhayandar": "17:28",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92141",
+    "bhayandar": "17:32",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92149",
+    "bhayandar": "17:36",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94067",
+    "bhayandar": "17:40",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90655",
+    "bhayandar": "17:44",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90645",
+    "bhayandar": "17:49",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94069",
+    "bhayandar": "17:54",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90667",
+    "bhayandar": "17:57",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92151",
+    "bhayandar": "17:57",
+    "origin": "Borivali",
+    "destination": "Vasai Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94071",
+    "bhayandar": "18:06",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "SAT_SUN",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90659",
+    "bhayandar": "18:10",
+    "origin": "Bandra",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92153",
+    "bhayandar": "18:10",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90679",
+    "bhayandar": "18:13",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92155",
+    "bhayandar": "18:25",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92157",
+    "bhayandar": "18:30",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90703",
+    "bhayandar": "18:37",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92161",
+    "bhayandar": "18:38",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90685",
+    "bhayandar": "18:40",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "93035",
+    "bhayandar": "18:43",
+    "origin": "Dadar",
+    "destination": "Dahanu Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90721",
+    "bhayandar": "18:53",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90701",
+    "bhayandar": "18:54",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92159",
+    "bhayandar": "18:57",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92165",
+    "bhayandar": "18:57",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92163",
+    "bhayandar": "19:06",
+    "origin": "Borivali",
+    "destination": "Vasai Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90719",
+    "bhayandar": "19:14",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90739",
+    "bhayandar": "19:16",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90729",
+    "bhayandar": "19:22",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94079",
+    "bhayandar": "19:22",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92169",
+    "bhayandar": "19:26",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92167",
+    "bhayandar": "19:27",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94081",
+    "bhayandar": "19:31",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90737",
+    "bhayandar": "19:32",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92173",
+    "bhayandar": "19:37",
+    "origin": "Borivali",
+    "destination": "Nalla Sopara",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92171",
+    "bhayandar": "19:47",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92177",
+    "bhayandar": "19:48",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90779",
+    "bhayandar": "19:51",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94083",
+    "bhayandar": "19:58",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "SAT_SUN",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90791",
+    "bhayandar": "20:05",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92175",
+    "bhayandar": "20:07",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92179",
+    "bhayandar": "20:10",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90777",
+    "bhayandar": "20:14",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92181",
+    "bhayandar": "20:16",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90819",
+    "bhayandar": "20:28",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92183",
+    "bhayandar": "20:31",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90807",
+    "bhayandar": "20:36",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90829",
+    "bhayandar": "20:43",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94089",
+    "bhayandar": "20:46",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90837",
+    "bhayandar": "20:49",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92185",
+    "bhayandar": "20:50",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92189",
+    "bhayandar": "20:52",
+    "origin": "Andheri",
+    "destination": "Vasai Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92191",
+    "bhayandar": "20:56",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94091",
+    "bhayandar": "20:59",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "SAT_SUN",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90831",
+    "bhayandar": "21:01",
+    "origin": "Bandra",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92225",
+    "bhayandar": "21:05",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92187",
+    "bhayandar": "21:09",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92193",
+    "bhayandar": "21:13",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90865",
+    "bhayandar": "21:17",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "93041",
+    "bhayandar": "21:17",
+    "origin": "Churchgate",
+    "destination": "Dahanu Road",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90877",
+    "bhayandar": "21:23",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92195",
+    "bhayandar": "21:29",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "94093",
+    "bhayandar": "21:29",
+    "origin": "Churchgate",
+    "destination": "Nalla Sopara",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90873",
+    "bhayandar": "21:32",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90879",
+    "bhayandar": "21:32",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90893",
+    "bhayandar": "21:39",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90903",
+    "bhayandar": "21:51",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92197",
+    "bhayandar": "22:00",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90897",
+    "bhayandar": "22:04",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94095",
+    "bhayandar": "22:08",
+    "origin": "Dadar",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "92199",
+    "bhayandar": "22:16",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90927",
+    "bhayandar": "22:22",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90913",
+    "bhayandar": "22:25",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90933",
+    "bhayandar": "22:33",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "92201",
+    "bhayandar": "22:39",
+    "origin": "Andheri",
+    "destination": "Nalla Sopara",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "92203",
+    "bhayandar": "22:42",
+    "origin": "Andheri",
+    "destination": "Virar",
+    "days": "NOT_SUN",
+    "type": "LOCAL",
+    "cars": 15
+   },
+   {
+    "train_no": "90945",
+    "bhayandar": "22:45",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90937",
+    "bhayandar": "22:56",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94101",
+    "bhayandar": "23:00",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "SAT_SUN",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90959",
+    "bhayandar": "23:04",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90963",
+    "bhayandar": "23:08",
+    "origin": "Churchgate",
+    "destination": "Nalla Sopara",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90973",
+    "bhayandar": "23:17",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90961",
+    "bhayandar": "23:24",
+    "origin": "Bandra",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90983",
+    "bhayandar": "23:30",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "94103",
+    "bhayandar": "23:34",
+    "origin": "Borivali",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "AC",
+    "cars": 12
+   },
+   {
+    "train_no": "90995",
+    "bhayandar": "23:40",
+    "origin": "Churchgate",
+    "destination": "Virar",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   },
+   {
+    "train_no": "90985",
+    "bhayandar": "23:48",
+    "origin": "Andheri",
+    "destination": "Nalla Sopara",
+    "days": "DAILY",
+    "type": "LOCAL",
+    "cars": 12
+   }
+  ]
+ }
+}
