@@ -490,6 +490,17 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
 
   const stops=stations.flatMap(st=>rails.map(p=>{let b=null;for(let s=0;s<p.len;s+=Math.max(5,p.len/180)){const q=at(p,s),d=(q.x-st.x)**2+(q.y-st.y)**2;if(!b||d<b.d)b={p,s,q,d};}return b&&b.d<250**2?b:null;})).filter(Boolean);
 
+  // Phase 2: scheduled UP/DOWN service modelling on the Western Line corridor.
+  // A simulated approximation of typical Mumbai Western Line service, NOT the
+  // official WR timetable: UP = toward Churchgate (south), DOWN = toward
+  // Virar/Dahanu (north). Headway bands are typical-pattern estimates in minutes;
+  // the timetable() rows stay live-position estimates, labelled simulated.
+  const WR_SERVICE={
+    up:{terminus:'Churchgate',headway:[[5,11,4],[11,16,9],[16,21,4],[21,24,12],[0,5,15]]},
+    down:{terminus:'Virar (Dahanu)',headway:[[5,11,4.5],[11,16,10],[16,21,4.5],[21,24,12],[0,5,15]]}
+  };
+  function wrHeadway(dirKey,hour){for(const band of WR_SERVICE[dirKey].headway)if(hour>=band[0]&&hour<band[1])return band[2];return 15;}
+  let lastDayTime=12;
   // Phase 2: simulated timetable. Next arrivals per station, estimated from each active train's live position, speed and remaining dwell. Simulated: not a real-world schedule.
   const DWELL_EST=22;
   const stationStops=stations.map(st=>stops.filter(s=>(s.q.x-st.x)**2+(s.q.y-st.y)**2<250**2));
@@ -497,16 +508,17 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     return stations.map((st,si)=>{
       const mine=stationStops[si]||[],arrivals=[];
       const other=stations.filter(x=>x!==st).map(x=>x.name)[0]||'terminus';
+      const stDir=stations.map(st=>stations.every(o=>o===st||o.y>=st.y)?'UP':'DOWN');
       for(let ti=0;ti<activeTrainCount;ti++){
         const tr=trains[ti],target=mine.find(s=>s.p===tr.p);if(!target)continue;
         const L=tr.p.len,dist=tr.dir>0?(target.s-tr.s+L)%L:(tr.s-target.s+L)%L;
-        if(dist<25&&tr.stopTimer>0){arrivals.push({dest:other,eta:0,boarding:true});continue;}
+        if(dist<25&&tr.stopTimer>0){arrivals.push({dest:other,dir:stDir[si],eta:0,boarding:true});continue;}
         let inter=0;
         for(const o of mine){if(o.p!==tr.p)continue;const d=tr.dir>0?(o.s-tr.s+L)%L:(tr.s-o.s+L)%L;if(d>1&&d<dist-1)inter++;}
-        arrivals.push({dest:other,eta:dist/tr.speed+inter*DWELL_EST+(tr.stopTimer>0?tr.stopTimer:0)});
+        arrivals.push({dest:other,dir:stDir[si],eta:dist/tr.speed+inter*DWELL_EST+(tr.stopTimer>0?tr.stopTimer:0)});
       }
       arrivals.sort((a,b)=>a.eta-b.eta);
-      return{name:st.name,arrivals:arrivals.slice(0,3)};
+      return{name:st.name,arrivals:arrivals.slice(0,3),pattern:'UP every ~'+wrHeadway('up',lastDayTime)+' min, DOWN every ~'+wrHeadway('down',lastDayTime)+' min (sim)'};
     });
   }
   // Phase 3: next-train indicator boards on each platform, driven by the simulated timetable above. The board itself is labelled simulated.
@@ -826,6 +838,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   // Walk animation / traffic / train schedule.
   function update(dt, simTime, dayTime=12, cam=null, rainWet=0) {
     const CULL=2600;
+    lastDayTime=dayTime||lastDayTime;
     const tSig=simTime||0; if(junctions.length&&Math.floor(tSig)!==lastSigSec){lastSigSec=Math.floor(tSig);refreshSignals(tSig);} // Phase 1.6: actors past this map distance from the camera skip their per-frame pose work and render as nothing
     boardTtl-=dt;if(boardTtl<=0){boardTtl=2;drawTrainBoards();}
     umbrellaOpenNow=rainWet>0.22;const shelterMul=1-Math.min(.62,rainWet*.62),rainDrive=1-rainWet*.18,pedHurry=1+rainWet*.3, birdOut=1-Math.min(1,rainWet*1.9);
