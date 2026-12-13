@@ -251,33 +251,49 @@ async function load() {
 }
 
 // ---------- street lights ----------
-let lightPts;
+let lightCells = []; // Phase 1.6: one THREE.Points per 500 m cell, so far cells skip render
 function makeStreetLights() {
-  const pos = [];
+  const rows = [];
   const cap = QUAL.ultra.lights;
   for (const [k, , f] of DATA.r) {
     if (k > 4) continue;
     const step = k <= 3 ? 55 : 95;
     const p = makePath(f);
-    for (let s = step / 2; s < p.len && pos.length / 3 < cap; s += step) {
+    for (let s = step / 2; s < p.len && rows.length < cap; s += step) {
       const o = {}; sampleAt(p, s, o);
       const side = ((s / step) | 0) % 2 ? 1 : -1;
       const w = k <= 3 ? 8 : 5;
-      pos.push(o.x - o.dy * w * side, k <= 3 ? 8 : 6, -(o.y + o.dx * w * side));
+      rows.push([o.x, o.y, o.x - o.dy * w * side, k <= 3 ? 8 : 6, -(o.y + o.dx * w * side)]);
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   const cv = document.createElement('canvas'); cv.width = cv.height = 64;
   const cx = cv.getContext('2d'); const gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, 'rgba(255,230,170,1)'); gr.addColorStop(0.25, 'rgba(255,200,110,0.55)'); gr.addColorStop(1, 'rgba(255,180,80,0)');
   cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
   const mat = new THREE.PointsMaterial({ size: 22, sizeAttenuation: true, map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false });
-  lightPts = new THREE.Points(g, mat); lightPts.renderOrder = 8; lightPts.frustumCulled = false; scene.add(lightPts);
-  lightPts.userData.total = pos.length / 3;
+  // Phase 1.6: street lights were one Points cloud with frustum culling off, so
+  // all ~16k sprites rendered every frame wherever the camera looked. Split them
+  // into 500 m cells like the trees: off-screen and far cells skip render. The
+  // draw order is unchanged (single pass in road order, buffered per cell), so
+  // the first-N quality cap keeps lighting the same lamps as before.
+  const cells = new Map();
+  rows.forEach((r2, i) => {
+    const kx = Math.floor(r2[0] / CH), ky = Math.floor(r2[1] / CH), key = kx + ',' + ky;
+    let c = cells.get(key);
+    if (!c) { c = { pos: [], cx: (kx + 0.5) * CH, cz: -(ky + 0.5) * CH, base: i }; cells.set(key, c); }
+    c.pos.push(r2[2], r2[3], r2[4]);
+  });
+  lightCells = [];
+  for (const c of cells.values()) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(c.pos, 3));
+    g.computeBoundingSphere();
+    const p = new THREE.Points(g, mat); p.renderOrder = 8; scene.add(p);
+    c.pts = p; c.total = c.pos.length / 3; lightCells.push(c);
+  }
 }
 
-let winMesh = null;
+let winCells = []; // Phase 1.6: one InstancedMesh per 500 m cell, so far cells skip render
 function makeWindowLights() {
   // Phase 3: after dark the town shows scattered lit windows. Candidates are
   // collected per facade slot and floor, then shuffled and capped, so lit
@@ -314,15 +330,31 @@ function makeWindowLights() {
   for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
   const cap = Math.min(cand.length, isTouch ? 1200 : 3600);
   const use = cand.slice(0, cap);
+  // Phase 1.6: lit windows were one instanced mesh with frustum culling off, so
+  // every glow quad rendered every frame wherever the camera looked. Split them
+  // into 500 m cells like the trees: off-screen and far cells skip render. The
+  // shuffled order is unchanged and the per-cell first-N cap keeps the same
+  // windows lit, so the night look is identical.
+  const cells = new Map(); const col = new THREE.Color();
+  use.forEach((u, i) => {
+    const kx = Math.floor(u[0] / CH), ky = Math.floor(-u[2] / CH), key = kx + ',' + ky;
+    let c = cells.get(key);
+    if (!c) { c = { rows: [], cx: (kx + 0.5) * CH, cz: -(ky + 0.5) * CH, base: i }; cells.set(key, c); }
+    c.rows.push(u);
+  });
   const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 0.62), mat, Math.max(1, use.length));
-  for (let i = 0; i < use.length; i++) {
-    dummy.position.set(use[i][0], use[i][1], use[i][2]); dummy.rotation.set(0, use[i][3], 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-    mesh.setMatrixAt(i, dummy.matrix); mesh.setColorAt(i, new THREE.Color(use[i][4]));
+  winCells = [];
+  for (const c of cells.values()) {
+    const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 0.62), mat, c.rows.length);
+    c.rows.forEach((u, j) => {
+      dummy.position.set(u[0], u[1], u[2]); dummy.rotation.set(0, u[3], 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+      mesh.setMatrixAt(j, dummy.matrix); mesh.setColorAt(j, col.set(u[4]));
+    });
+    mesh.renderOrder = 7;
+    if (mesh.computeBoundingSphere) mesh.computeBoundingSphere();
+    scene.add(mesh);
+    c.mesh = mesh; c.total = c.rows.length; winCells.push(c);
   }
-  mesh.renderOrder = 7; mesh.frustumCulled = false;
-  mesh.userData.total = use.length;
-  scene.add(mesh); winMesh = mesh;
 }
 
 // ---------- trees ----------
@@ -1387,8 +1419,8 @@ function loop() {
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
   for (const c of treeCells) { if (!c.mesh) continue; const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; const sh = d < 1700; if (c.mesh.castShadow !== sh) c.mesh.castShadow = sh; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
-  if (lightPts) { lightPts.material.opacity = Math.min(1, U.night.value * 1.1); lightPts.visible = U.night.value > 0.02; lightPts.geometry.setDrawRange(0, Math.min(Q.lights, lightPts.userData.total)); lightPts.material.size = 22; }
-  if (winMesh) { winMesh.material.opacity = Math.min(0.92, U.night.value * 1.05); winMesh.visible = U.night.value > 0.02 && winMesh.userData.total > 0; winMesh.count = Math.min(winMesh.userData.total, Q.wins); winMesh.instanceMatrix.needsUpdate = true; }
+  if (lightCells.length) { const lm = lightCells[0].pts.material; lm.opacity = Math.min(1, U.night.value * 1.1); lm.size = 22; const litN = U.night.value > 0.02; for (const c of lightCells) { const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = litN && d < Q.cull + 500; if (c.pts.visible !== vis) c.pts.visible = vis; c.pts.geometry.setDrawRange(0, Math.max(0, Math.min(c.total, Q.lights - c.base))); } } // same global first-N cap as before, per cell
+  if (winCells.length) { const wm = winCells[0].mesh; wm.material.opacity = Math.min(0.92, U.night.value * 1.05); const litW = U.night.value > 0.02; for (const c of winCells) { const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = litW && c.total > 0 && d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; c.mesh.count = Math.max(0, Math.min(c.total, Q.wins - c.base)); if (vis) c.mesh.instanceMatrix.needsUpdate = true; } } // same global first-N cap as before, per cell
   if (livingCity) livingCity.update(dt, T, env.st.t, camera.position, e.wet); // Phase 1.6: distance-cull far actors
   updateRailStatus();
   updateBoats(T);
@@ -1419,7 +1451,7 @@ function loop() {
   }
 }
 
-window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, treeCells: treeCells.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
+window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, treeCells: treeCells.length, lightCells: lightCells.length, winCells: winCells.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
 
 load().then(() => {
   applyQuality(quality);
