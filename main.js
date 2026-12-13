@@ -219,7 +219,11 @@ async function load() {
   const origGeo = {};
   function applyDetail() {
     const on = detChk.checked && !realChk.checked;
-    if (kitMeshes) { for (const k of ['A', 'So', 'Di']) kitMeshes[k].visible = on; const [tm, sm] = roofProps; tm.geometry = on ? kitMeshes.geo.tank : origGeo.tm; sm.geometry = on ? kitMeshes.geo.stair : origGeo.sm; tm.material = on ? kitMeshes.vc : origGeo.tmm; sm.material = on ? kitMeshes.vc : origGeo.smm; }
+    if (kitMeshes && origGeo.tm && origGeo.sm) {
+      for (const k of ['A', 'So', 'Di']) for (const c of roofCells.kit[k]) c.on = on;
+      for (const c of roofCells.tanks) { c.mesh.geometry = on ? kitMeshes.geo.tank : origGeo.tm; c.mesh.material = on ? kitMeshes.vc : origGeo.tmm; }
+      for (const c of roofCells.stairs) { c.mesh.geometry = on ? kitMeshes.geo.stair : origGeo.sm; c.mesh.material = on ? kitMeshes.vc : origGeo.smm; }
+    }
     const u = layerRefs.groundMat.userData.sat; if (u.uAtlas.value) u.uDetail.value = on ? 1 : 0;
     try { localStorage.setItem('cp_detail', detChk.checked ? '1' : '0'); } catch (e) {}
     dStat = !detChk.checked ? 'off' : realChk.checked ? 'off (Real data only is on)' : (u.uAtlas.value && kitMeshes) ? 'on' : (u.uAtlas.value ? 'on, roof kit missing' : (kitLoading ? 'loading' : 'failed to load')); showBuild();
@@ -233,9 +237,9 @@ async function load() {
       const geo = {};
       for (const [n, d] of Object.entries(kit)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(d.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(d.c, 3)); g.setIndex(d.i); g.computeBoundingSphere(); geo[n] = g; }
       const vc = new THREE.MeshLambertMaterial({ vertexColors: true });
-      const [tm, sm] = roofProps; Object.assign(origGeo, { tm: tm.geometry, sm: sm.geometry, tmm: tm.material, smm: sm.material });
+      const [tm0] = roofCells.tanks, [sm0] = roofCells.stairs; if (tm0 && sm0) Object.assign(origGeo, { tm: tm0.mesh.geometry, sm: sm0.mesh.geometry, tmm: tm0.mesh.material, smm: sm0.mesh.material });
       const d = new THREE.Object3D(); const rr = rng(5);
-      const mk = (name, list) => { const im = new THREE.InstancedMesh(geo[name], vc, Math.max(1, list.length)); im.count = list.length; list.forEach(([x, y, z], i) => { d.position.set(x, y, z); d.scale.set(1, 1, 1); d.rotation.set(0, Math.floor(rr() * 4) * Math.PI / 2, 0); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }); im.frustumCulled = false; im.renderOrder = 8; im.visible = false; scene.add(im); synth.push(im); return im; };
+      const mk = (name, list) => { const cells = new Map(); list.forEach(([x, y, z]) => { const kx = Math.floor(x / CH), ky = Math.floor(-z / CH), key = kx + ',' + ky; let c = cells.get(key); if (!c) { c = { mats: [], cx: (kx + 0.5) * CH, cz: -(ky + 0.5) * CH, on: false, mesh: null }; cells.set(key, c); } d.position.set(x, y, z); d.scale.set(1, 1, 1); d.rotation.set(0, Math.floor(rr() * 4) * Math.PI / 2, 0); d.updateMatrix(); c.mats.push(d.matrix.clone()); }); for (const c of cells.values()) { c.mesh = new THREE.InstancedMesh(geo[name], vc, c.mats.length); c.mats.forEach((m2, j) => c.mesh.setMatrixAt(j, m2)); c.mesh.instanceMatrix.needsUpdate = true; c.mesh.renderOrder = 8; c.mesh.visible = false; scene.add(c.mesh); roofCells.kit[name].push(c); } return [...cells.values()]; };
       kitMeshes = { geo, vc, A: mk('ac', roofLists.A), So: mk('solar', roofLists.So), Di: mk('dish', roofLists.Di) };
     } catch (e) { console.warn('detail kit failed', e); }
     kitLoading = false; applyDetail();
@@ -399,17 +403,42 @@ function makeRoofProps() {
   const cap = isTouch ? 3500 : 9000;
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, cap); };
   const T = shuffle(tanks), S = shuffle(stairs);
+  // Phase 1.6: roof props were single InstancedMeshes with frustum culling off
+  // (tanks/stairs up to 9k instances each, spires, and the detail-kit AC/solar/dish
+  // sets up to 11k more), so every prop rendered every frame wherever the camera
+  // looked. Each set is now split into the same 500 m cells as the buildings and
+  // trees: off-screen and far cells skip render. Draw order per set is unchanged
+  // (single pass in list order, matrices buffered per cell), so the look is identical.
   const d = new THREE.Object3D(), col = new THREE.Color();
-  const tm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.9, 0.9, 1.5, 10).translate(0, 0.75, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), T.length);
-  T.forEach(([x, y, z, s], i) => { d.position.set(x, y, z); d.scale.set(s, s, s); d.rotation.set(0, 0, 0); d.updateMatrix(); tm.setMatrixAt(i, d.matrix); col.set([0x1d1d20, 0x1c3d6e, 0x2a2a2a, 0xd9d9d4][Math.floor(r() * 4)]); tm.setColorAt(i, col); });
-  const sm = new THREE.InstancedMesh(new THREE.BoxGeometry(3, 2.6, 3).translate(0, 1.3, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), S.length);
-  S.forEach(([x, y, z, s], i) => { d.position.set(x, y, z); d.scale.set(s, 1, s); d.rotation.set(0, r() * 3, 0); d.updateMatrix(); sm.setMatrixAt(i, d.matrix); col.setHSL(0.09, 0.08, 0.55 + r() * 0.2); sm.setColorAt(i, col); });
-  const rm = new THREE.InstancedMesh(new THREE.ConeGeometry(1.5, 3.4, 8).translate(0, 1.7, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), spires.length);
-  spires.forEach(([x, y, z, s], i) => { d.position.set(x, y, z); d.scale.set(s, s, s); d.rotation.set(0, r() * 3, 0); d.updateMatrix(); rm.setMatrixAt(i, d.matrix); col.set([0xc65a1e, 0xd9a441, 0x9c3232][Math.floor(r() * 3)]); rm.setColorAt(i, col); });
-  for (const mm of [tm, sm, rm]) { mm.frustumCulled = false; mm.renderOrder = 8; scene.add(mm); }
-  roofProps = [tm, sm, rm];
+  const mkRoofCells = (list, geo, mat, fill, colored) => {
+    const cells = new Map();
+    list.forEach((it) => {
+      const kx = Math.floor(it[0] / CH), ky = Math.floor(-it[2] / CH), key = kx + ',' + ky;
+      let c = cells.get(key);
+      if (!c) { c = { mats: [], cols: [], cx: (kx + 0.5) * CH, cz: -(ky + 0.5) * CH, geo, mat, mesh: null }; cells.set(key, c); }
+      fill(it);
+      d.updateMatrix();
+      c.mats.push(d.matrix.clone());
+      if (colored) c.cols.push(col.clone());
+    });
+    for (const c of cells.values()) {
+      c.mesh = new THREE.InstancedMesh(c.geo, c.mat, c.mats.length);
+      c.mats.forEach((m2, j) => { c.mesh.setMatrixAt(j, m2); if (colored) c.mesh.setColorAt(j, c.cols[j]); });
+      c.mesh.instanceMatrix.needsUpdate = true;
+      if (colored && c.mesh.instanceColor) c.mesh.instanceColor.needsUpdate = true;
+      c.mesh.renderOrder = 8; c.mesh.frustumCulled = true;
+      scene.add(c.mesh);
+    }
+    return [...cells.values()];
+  };
+  const tankGeo = new THREE.CylinderGeometry(0.9, 0.9, 1.5, 10).translate(0, 0.75, 0), tankMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const stairGeo = new THREE.BoxGeometry(3, 2.6, 3).translate(0, 1.3, 0), stairMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const spireGeo = new THREE.ConeGeometry(1.5, 3.4, 8).translate(0, 1.7, 0), spireMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  roofCells.tanks = mkRoofCells(T, tankGeo, tankMat, ([x, y, z, s]) => { d.position.set(x, y, z); d.scale.set(s, s, s); d.rotation.set(0, 0, 0); col.set([0x1d1d20, 0x1c3d6e, 0x2a2a2a, 0xd9d9d4][Math.floor(r() * 4)]); }, true);
+  roofCells.stairs = mkRoofCells(S, stairGeo, stairMat, ([x, y, z, s]) => { d.position.set(x, y, z); d.scale.set(s, 1, s); d.rotation.set(0, r() * 3, 0); col.setHSL(0.09, 0.08, 0.55 + r() * 0.2); }, true);
+  roofCells.spires = mkRoofCells(spires, spireGeo, spireMat, ([x, y, z, s]) => { d.position.set(x, y, z); d.scale.set(s, s, s); d.rotation.set(0, r() * 3, 0); col.set([0xc65a1e, 0xd9a441, 0x9c3232][Math.floor(r() * 3)]); }, true);
 }
-let roofProps = [];
+let roofCells = { tanks: [], stairs: [], spires: [], kit: { A: [], So: [], Di: [] } }; // Phase 1.6: one InstancedMesh per 500 m cell per roof-prop set
 let roofLists = null; const tm_ph = null;
 
 // ---------- station nameboards (Mumbai-local yellow boards, canvas-rendered) ----------
@@ -1418,6 +1447,7 @@ function loop() {
   for (const l of layers.buildings) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; const sh = d < 1700; if (l.m.castShadow !== sh) l.m.castShadow = sh; }
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
   for (const c of treeCells) { if (!c.mesh) continue; const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; const sh = d < 1700; if (c.mesh.castShadow !== sh) c.mesh.castShadow = sh; }
+  for (const grp of [roofCells.tanks, roofCells.stairs, roofCells.spires, roofCells.kit.A, roofCells.kit.So, roofCells.kit.Di]) for (const c of grp) { if (!c.mesh) continue; const dR = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = (c.on !== false) && dR < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   if (lightCells.length) { const lm = lightCells[0].pts.material; lm.opacity = Math.min(1, U.night.value * 1.1); lm.size = 22; const litN = U.night.value > 0.02; for (const c of lightCells) { const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = litN && d < Q.cull + 500; if (c.pts.visible !== vis) c.pts.visible = vis; c.pts.geometry.setDrawRange(0, Math.max(0, Math.min(c.total, Q.lights - c.base))); } } // same global first-N cap as before, per cell
   if (winCells.length) { const wm = winCells[0].mesh; wm.material.opacity = Math.min(0.92, U.night.value * 1.05); const litW = U.night.value > 0.02; for (const c of winCells) { const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = litW && c.total > 0 && d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; c.mesh.count = Math.max(0, Math.min(c.total, Q.wins - c.base)); if (vis) c.mesh.instanceMatrix.needsUpdate = true; } } // same global first-N cap as before, per cell
@@ -1451,7 +1481,7 @@ function loop() {
   }
 }
 
-window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, treeCells: treeCells.length, lightCells: lightCells.length, winCells: winCells.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
+window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, treeCells: treeCells.length, lightCells: lightCells.length, winCells: winCells.length, roofCells: roofCells.tanks.length + roofCells.stairs.length + roofCells.spires.length + roofCells.kit.A.length + roofCells.kit.So.length + roofCells.kit.Di.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
 
 load().then(() => {
   applyQuality(quality);
