@@ -326,7 +326,7 @@ function makeWindowLights() {
 }
 
 // ---------- trees ----------
-let treeMesh = null;
+let treeCells = []; // Phase 1.6: one InstancedMesh per 500 m cell, so far cells skip render and shadows
 function polyClear(f, x, y) { // distance to the nearest edge if (x,y) is inside the footprint, else -1
   const n = f.length / 2; let inside = false, dmin = 1e9;
   for (let i = 0, j2 = n - 1; i < n; j2 = i++) {
@@ -505,14 +505,34 @@ function updateBoats(t) {
 function makeTrees() {
   const list = treePositions(DATA, QUAL.ultra.trees);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  treeMesh = new THREE.InstancedMesh(makeTreeGeometry(), mat, list.length);
-  const d = new THREE.Object3D(), col = new THREE.Color(), r = rng(8);
-  list.forEach(([x, y, s, wood], i) => {
-    d.position.set(x, 0.2 + terrainHAt(x, y), -y); d.scale.set(s, s * (0.9 + r() * 0.5), s); d.rotation.y = r() * 6.28; d.updateMatrix(); treeMesh.setMatrixAt(i, d.matrix);
-    col.setHSL(0.24 + r() * 0.07, 0.35 + r() * 0.2, (wood === 2 ? 0.48 : wood ? 0.78 : 0.95) + r() * (wood === 2 ? 0.14 : 0.25)); treeMesh.setColorAt(i, col);
+  // Phase 1.6: trees were one 22k-instance mesh with frustum culling off, so
+  // every tree rendered every frame wherever the camera looked. Split them into
+  // 500 m cells like the buildings: off-screen and far cells skip render, and
+  // only nearby cells cast shadows. The draw rng order is unchanged (single pass
+  // in list order, matrices buffered per cell), so the look is identical.
+  const cells = new Map();
+  list.forEach(([x, y], i) => {
+    const kx = Math.floor(x / CH), ky = Math.floor(y / CH), key = kx + ',' + ky;
+    let c = cells.get(key);
+    if (!c) { c = { mats: [], cols: [], cx: (kx + 0.5) * CH, cz: -(ky + 0.5) * CH, base: i }; cells.set(key, c); }
   });
-  treeMesh.renderOrder = 7; treeMesh.castShadow = true; treeMesh.frustumCulled = false; treeMesh.count = Math.min(QUAL[quality].trees, list.length);
-  treeMesh.userData.total = list.length; scene.add(treeMesh);
+  const d = new THREE.Object3D(), col = new THREE.Color(), r = rng(8);
+  list.forEach(([x, y, s, wood]) => {
+    const kx = Math.floor(x / CH), ky = Math.floor(y / CH), key = kx + ',' + ky;
+    d.position.set(x, 0.2 + terrainHAt(x, y), -y); d.scale.set(s, s * (0.9 + r() * 0.5), s); d.rotation.y = r() * 6.28; d.updateMatrix();
+    col.setHSL(0.24 + r() * 0.07, 0.35 + r() * 0.2, (wood === 2 ? 0.48 : wood ? 0.78 : 0.95) + r() * (wood === 2 ? 0.14 : 0.25));
+    const c = cells.get(key); c.mats.push(d.matrix.clone()); c.cols.push(col.clone());
+  });
+  const geo = makeTreeGeometry();
+  treeCells = [];
+  for (const c of cells.values()) {
+    c.mesh = new THREE.InstancedMesh(geo, mat, c.mats.length);
+    c.mats.forEach((m2, j) => { c.mesh.setMatrixAt(j, m2); c.mesh.setColorAt(j, c.cols[j]); });
+    c.mesh.instanceMatrix.needsUpdate = true;
+    c.mesh.renderOrder = 7; c.mesh.castShadow = true; c.mesh.frustumCulled = true;
+    scene.add(c.mesh);
+    treeCells.push(c);
+  }
 }
 
 // ---------- traffic ----------
@@ -1322,7 +1342,7 @@ const qSel = $('#quality');
 function applyQuality(q) {
   quality = q; const Q = QUAL[q]; renderer.setPixelRatio(Q.pr); renderer.setSize(innerWidth, innerHeight);
   if (cars) cars.count = Q.cars; if (livingCity) livingCity.setQuality(q); qSel.value = q;
-  if (treeMesh) treeMesh.count = Math.min(Q.trees, treeMesh.userData.total);
+  for (const c of treeCells) if (c.mesh) c.mesh.count = Math.max(0, Math.min(c.mats.length, Q.trees - c.base)); // same global first-N cap as before, per cell
   env.st.shadows = Q.shadows;
   if (Q.composer) { buildComposer(); if (composer) composer.setSize(innerWidth, innerHeight); }
 }
@@ -1365,6 +1385,7 @@ function loop() {
   const Q = QUAL[quality], cp = camera.position;
   for (const l of layers.buildings) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; const sh = d < 1700; if (l.m.castShadow !== sh) l.m.castShadow = sh; }
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
+  for (const c of treeCells) { if (!c.mesh) continue; const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; const sh = d < 1700; if (c.mesh.castShadow !== sh) c.mesh.castShadow = sh; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   if (lightPts) { lightPts.material.opacity = Math.min(1, U.night.value * 1.1); lightPts.visible = U.night.value > 0.02; lightPts.geometry.setDrawRange(0, Math.min(Q.lights, lightPts.userData.total)); lightPts.material.size = 22; }
   if (winMesh) { winMesh.material.opacity = Math.min(0.92, U.night.value * 1.05); winMesh.visible = U.night.value > 0.02 && winMesh.userData.total > 0; winMesh.count = Math.min(winMesh.userData.total, Q.wins); winMesh.instanceMatrix.needsUpdate = true; }
@@ -1398,7 +1419,7 @@ function loop() {
   }
 }
 
-window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
+window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, treeCells: treeCells.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
 
 load().then(() => {
   applyQuality(quality);
