@@ -15,7 +15,7 @@ has('c.mesh.renderOrder = 8; c.mesh.frustumCulled = true;', 'cells keep renderOr
 has('roofCells.tanks = mkRoofCells(T, tankGeo, tankMat,', 'tanks split into cells');
 has('roofCells.stairs = mkRoofCells(S, stairGeo, stairMat,', 'stairs split into cells');
 has('roofCells.spires = mkRoofCells(spires, spireGeo, spireMat,', 'spires split into cells');
-has("roofCells.kit[name].push(c);", 'kit AC/solar/dish cells registered');
+has("roofCells.kit[key].push(c);", 'kit AC/solar/dish cells registered');
 has('for (const k of [\'A\', \'So\', \'Di\']) for (const c of roofCells.kit[k]) c.on = on;', 'applyDetail toggles kit cells');
 has('for (const c of roofCells.tanks) { c.mesh.geometry = on ? kitMeshes.geo.tank : origGeo.tm; c.mesh.material = on ? kitMeshes.vc : origGeo.tmm; }', 'applyDetail swaps tank geometry per cell');
 has('for (const c of roofCells.stairs) { c.mesh.geometry = on ? kitMeshes.geo.stair : origGeo.sm; c.mesh.material = on ? kitMeshes.vc : origGeo.smm; }', 'applyDetail swaps stair geometry per cell');
