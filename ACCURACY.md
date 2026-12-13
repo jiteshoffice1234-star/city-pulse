@@ -489,3 +489,15 @@ Light and window culling (Dec 13, 2026, Phase 1.6): the night street-light sprit
 Roof-prop cell culling (Dec 14, 2026, Phase 1.6): roof props were single InstancedMeshes with frustum culling off, so every tank, stair block, spire, and detail-kit AC unit / solar panel / dish rendered every frame wherever the camera looked. Tanks and stairs (up to 9,000 instances each), spires, and the detail-kit AC/solar/dish sets (up to 11,000 more with Detail on) are now split into the same 500 m cells as the buildings and trees, with renderer frustum culling and a distance cull at the quality cull radius plus 500 m. The applyDetail kit geometry/material swap now runs per tank/stair cell so Detail on/off still re-skins every cell. Draw order per set is unchanged (single pass in list order, matrices buffered per cell), so the look is identical; the frame-loop visibility pass keeps the kit cells additionally gated on the Detail switch. Wiring test: tools/test_roof_cells.mjs.
 
 Culled-actor update skip (Dec 14, 2026, Phase 1.6): pedestrians, animals and vehicles past the 2,600 m map-distance cull had their full set of hidden-state zero matrices (13 per pedestrian, 9 per animal, 16 per vehicle) rewritten every frame even though nothing changed. The zero block now runs once on the transition into the culled state, tracked by a per-actor wasCulled flag, and the flag clears the frame the actor is in range again; positions and behaviour on the visible path are untouched. In the same pass the pedestrian eye/pupil offsets stopped allocating four Matrix4 objects per visible pedestrian per frame (they are prebuilt once and composed through one reusable temp matrix). Frame-by-frame visible output is identical; this is a CPU/render-cost change, not an accuracy change. Wiring test: tools/test_cull_skip.mjs.
+
+Tree LOD (Dec 14, 2026, Phase 1.6): the last unshipped Phase 1.6 brief item, LOD, now
+covers trees. Each 500 m tree cell swaps geometry by distance: beyond 2,200 m the cell
+renders a one-canopy tree (a single icosahedron, 20 triangles) instead of the full
+trunk + three canopies (80 triangles), so far cells draw roughly half the tree
+triangles. Canopy radius and height are identical, near cells keep the detailed
+geometry, and the swap runs in the same frame-loop pass that already toggles the
+cells' visibility and shadow casting (guarded until both geometries exist, and a
+no-op when the tier has not changed). Implemented in main.js with the exported
+paintGeom/mergeGeoms helpers; city.js and living_city.js untouched. Wiring test:
+tools/test_tree_lod.mjs (8 checks); test_tree_cells.mjs needle updated for the
+extended frame-loop line, behaviour assertions unchanged.

@@ -363,6 +363,7 @@ function makeWindowLights() {
 
 // ---------- trees ----------
 let treeCells = []; // Phase 1.6: one InstancedMesh per 500 m cell, so far cells skip render and shadows
+let treeGeoNear = null, treeGeoFar = null; // Phase 1.6 LOD: far tree cells swap to a one-canopy geometry
 function polyClear(f, x, y) { // distance to the nearest edge if (x,y) is inside the footprint, else -1
   const n = f.length / 2; let inside = false, dmin = 1e9;
   for (let i = 0, j2 = n - 1; i < n; j2 = i++) {
@@ -563,6 +564,15 @@ function updateBoats(t) {
 }
 
 
+// Phase 1.6 LOD: far tree cells (beyond 2,200 m) render a one-canopy tree: one
+// icosahedron instead of trunk + three canopies, 20 triangles instead of 80. Same
+// canopy radius and height, so the distant silhouette still reads as the same tree.
+function makeTreeGeometryFar() {
+  const c1 = new THREE.IcosahedronGeometry(2.6, 0); c1.translate(0, 4.7, 0);
+  paintGeom(c1, 0x4f8a3c, 1);
+  return mergeGeoms([c1]);
+}
+
 function makeTrees() {
   const list = treePositions(DATA, QUAL.ultra.trees);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -585,6 +595,7 @@ function makeTrees() {
     const c = cells.get(key); c.mats.push(d.matrix.clone()); c.cols.push(col.clone());
   });
   const geo = makeTreeGeometry();
+  treeGeoNear = geo; treeGeoFar = makeTreeGeometryFar();
   treeCells = [];
   for (const c of cells.values()) {
     c.mesh = new THREE.InstancedMesh(geo, mat, c.mats.length);
@@ -1446,7 +1457,7 @@ function loop() {
   const Q = QUAL[quality], cp = camera.position;
   for (const l of layers.buildings) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; const sh = d < 1700; if (l.m.castShadow !== sh) l.m.castShadow = sh; }
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
-  for (const c of treeCells) { if (!c.mesh) continue; const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; const sh = d < 1700; if (c.mesh.castShadow !== sh) c.mesh.castShadow = sh; }
+  for (const c of treeCells) { if (!c.mesh) continue; const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; const sh = d < 1700; if (c.mesh.castShadow !== sh) c.mesh.castShadow = sh; if (treeGeoNear && treeGeoFar) { const lodGeo = d > 2200 ? treeGeoFar : treeGeoNear; if (c.mesh.geometry !== lodGeo) c.mesh.geometry = lodGeo; } }
   for (const grp of [roofCells.tanks, roofCells.stairs, roofCells.spires, roofCells.kit.A, roofCells.kit.So, roofCells.kit.Di]) for (const c of grp) { if (!c.mesh) continue; const dR = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = (c.on !== false) && dR < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   if (lightCells.length) { const lm = lightCells[0].pts.material; lm.opacity = Math.min(1, U.night.value * 1.1); lm.size = 22; const litN = U.night.value > 0.02; for (const c of lightCells) { const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = litN && d < Q.cull + 500; if (c.pts.visible !== vis) c.pts.visible = vis; c.pts.geometry.setDrawRange(0, Math.max(0, Math.min(c.total, Q.lights - c.base))); } } // same global first-N cap as before, per cell
