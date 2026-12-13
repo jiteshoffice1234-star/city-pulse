@@ -1,0 +1,1001 @@
+{
+ "provenance": {
+  "source": "trainhelp.in Churchgate to Virar / Virar to Churchgate Local Train Time Table page",
+  "source_url": "https://www.trainhelp.in/churchgate-to-virar-virar-to-churchgate-local-train-time-table/",
+  "snapshot_updated": "2026-08-08",
+  "extracted": "2026-12-13",
+  "note": "Direct Virar<->Churchgate services only, departure times at the origin station. Real Western Line service also includes locals originating/terminating at inner stations (Borivali and closer), so corridor frequency at Bhayandar is higher than these counts. Used in City Pulse only as a fitted pattern, labelled simulated, not a live feed."
+ },
+ "up": {
+  "origin": "Virar",
+  "terminus": "Churchgate",
+  "trains": [
+   {
+    "dep": "03:25",
+    "type": "S"
+   },
+   {
+    "dep": "03:40",
+    "type": "F"
+   },
+   {
+    "dep": "04:20",
+    "type": "F"
+   },
+   {
+    "dep": "04:35",
+    "type": "F"
+   },
+   {
+    "dep": "04:50",
+    "type": "F"
+   },
+   {
+    "dep": "05:08",
+    "type": "F"
+   },
+   {
+    "dep": "05:11",
+    "type": "F"
+   },
+   {
+    "dep": "05:25",
+    "type": "F"
+   },
+   {
+    "dep": "05:28",
+    "type": "F"
+   },
+   {
+    "dep": "05:39",
+    "type": "F"
+   },
+   {
+    "dep": "05:47",
+    "type": "F"
+   },
+   {
+    "dep": "05:50",
+    "type": "F"
+   },
+   {
+    "dep": "05:57",
+    "type": "F-AC"
+   },
+   {
+    "dep": "06:03",
+    "type": "F"
+   },
+   {
+    "dep": "06:11",
+    "type": "F"
+   },
+   {
+    "dep": "06:17",
+    "type": "F"
+   },
+   {
+    "dep": "06:30",
+    "type": "F"
+   },
+   {
+    "dep": "06:38",
+    "type": "F"
+   },
+   {
+    "dep": "06:44",
+    "type": "S"
+   },
+   {
+    "dep": "06:48",
+    "type": "F"
+   },
+   {
+    "dep": "06:52",
+    "type": "F"
+   },
+   {
+    "dep": "07:06",
+    "type": "F"
+   },
+   {
+    "dep": "07:08",
+    "type": "F"
+   },
+   {
+    "dep": "07:15",
+    "type": "F-AC"
+   },
+   {
+    "dep": "07:32",
+    "type": "F"
+   },
+   {
+    "dep": "07:35",
+    "type": "S"
+   },
+   {
+    "dep": "07:38",
+    "type": "F"
+   },
+   {
+    "dep": "07:55",
+    "type": "F"
+   },
+   {
+    "dep": "07:59",
+    "type": "F-AC"
+   },
+   {
+    "dep": "08:08",
+    "type": "S"
+   },
+   {
+    "dep": "08:18",
+    "type": "F"
+   },
+   {
+    "dep": "08:28",
+    "type": "F"
+   },
+   {
+    "dep": "08:30",
+    "type": "F"
+   },
+   {
+    "dep": "08:33",
+    "type": "S-AC"
+   },
+   {
+    "dep": "08:40",
+    "type": "F"
+   },
+   {
+    "dep": "08:49",
+    "type": "S"
+   },
+   {
+    "dep": "08:53",
+    "type": "F"
+   },
+   {
+    "dep": "09:09",
+    "type": "F"
+   },
+   {
+    "dep": "09:15",
+    "type": "F"
+   },
+   {
+    "dep": "09:23",
+    "type": "F-AC"
+   },
+   {
+    "dep": "09:30",
+    "type": "F"
+   },
+   {
+    "dep": "09:43",
+    "type": "F"
+   },
+   {
+    "dep": "09:47",
+    "type": "F-Ladies"
+   },
+   {
+    "dep": "09:56",
+    "type": "F"
+   },
+   {
+    "dep": "10:08",
+    "type": "F"
+   },
+   {
+    "dep": "10:12",
+    "type": "F"
+   },
+   {
+    "dep": "10:20",
+    "type": "F-AC"
+   },
+   {
+    "dep": "10:33",
+    "type": "F"
+   },
+   {
+    "dep": "10:39",
+    "type": "F"
+   },
+   {
+    "dep": "10:52",
+    "type": "F-AC"
+   },
+   {
+    "dep": "11:00",
+    "type": "F-AC"
+   },
+   {
+    "dep": "11:06",
+    "type": "F"
+   },
+   {
+    "dep": "11:10",
+    "type": "F"
+   },
+   {
+    "dep": "11:22",
+    "type": "F"
+   },
+   {
+    "dep": "11:35",
+    "type": "F"
+   },
+   {
+    "dep": "11:38",
+    "type": "F"
+   },
+   {
+    "dep": "11:50",
+    "type": "F"
+   },
+   {
+    "dep": "12:00",
+    "type": "F"
+   },
+   {
+    "dep": "12:13",
+    "type": "F"
+   },
+   {
+    "dep": "12:20",
+    "type": "F"
+   },
+   {
+    "dep": "12:26",
+    "type": "F"
+   },
+   {
+    "dep": "12:38",
+    "type": "F"
+   },
+   {
+    "dep": "12:45",
+    "type": "S"
+   },
+   {
+    "dep": "12:45",
+    "type": "F"
+   },
+   {
+    "dep": "12:55",
+    "type": "F"
+   },
+   {
+    "dep": "13:18",
+    "type": "F-AC"
+   },
+   {
+    "dep": "13:25",
+    "type": "F"
+   },
+   {
+    "dep": "13:34",
+    "type": "F"
+   },
+   {
+    "dep": "13:34",
+    "type": "F-AC"
+   },
+   {
+    "dep": "13:42",
+    "type": "F"
+   },
+   {
+    "dep": "13:57",
+    "type": "F"
+   },
+   {
+    "dep": "14:05",
+    "type": "F-AC"
+   },
+   {
+    "dep": "14:06",
+    "type": "F-AC"
+   },
+   {
+    "dep": "14:18",
+    "type": "F"
+   },
+   {
+    "dep": "14:32",
+    "type": "F"
+   },
+   {
+    "dep": "14:37",
+    "type": "F"
+   },
+   {
+    "dep": "14:48",
+    "type": "F"
+   },
+   {
+    "dep": "14:56",
+    "type": "F"
+   },
+   {
+    "dep": "15:12",
+    "type": "F"
+   },
+   {
+    "dep": "15:21",
+    "type": "F"
+   },
+   {
+    "dep": "15:27",
+    "type": "F-AC"
+   },
+   {
+    "dep": "15:30",
+    "type": "F"
+   },
+   {
+    "dep": "15:45",
+    "type": "F"
+   },
+   {
+    "dep": "16:08",
+    "type": "F"
+   },
+   {
+    "dep": "16:20",
+    "type": "F-AC"
+   },
+   {
+    "dep": "16:28",
+    "type": "F"
+   },
+   {
+    "dep": "16:32",
+    "type": "F-AC"
+   },
+   {
+    "dep": "17:00",
+    "type": "F-AC"
+   },
+   {
+    "dep": "17:05",
+    "type": "F"
+   },
+   {
+    "dep": "17:27",
+    "type": "F"
+   },
+   {
+    "dep": "17:41",
+    "type": "F"
+   },
+   {
+    "dep": "17:43",
+    "type": "F"
+   },
+   {
+    "dep": "18:13",
+    "type": "F"
+   },
+   {
+    "dep": "18:24",
+    "type": "F"
+   },
+   {
+    "dep": "18:33",
+    "type": "F-AC"
+   },
+   {
+    "dep": "18:55",
+    "type": "F"
+   },
+   {
+    "dep": "18:57",
+    "type": "F"
+   },
+   {
+    "dep": "19:11",
+    "type": "F"
+   },
+   {
+    "dep": "19:15",
+    "type": "F"
+   },
+   {
+    "dep": "19:24",
+    "type": "F"
+   },
+   {
+    "dep": "19:43",
+    "type": "F"
+   },
+   {
+    "dep": "19:51",
+    "type": "F-AC"
+   },
+   {
+    "dep": "20:13",
+    "type": "F"
+   },
+   {
+    "dep": "20:16",
+    "type": "F"
+   },
+   {
+    "dep": "20:29",
+    "type": "F-AC"
+   },
+   {
+    "dep": "20:35",
+    "type": "F"
+   },
+   {
+    "dep": "20:48",
+    "type": "F"
+   },
+   {
+    "dep": "20:58",
+    "type": "F"
+   },
+   {
+    "dep": "20:59",
+    "type": "F"
+   },
+   {
+    "dep": "21:07",
+    "type": "F"
+   },
+   {
+    "dep": "21:16",
+    "type": "F-AC"
+   },
+   {
+    "dep": "21:24",
+    "type": "F"
+   },
+   {
+    "dep": "21:28",
+    "type": "F-AC"
+   },
+   {
+    "dep": "21:32",
+    "type": "F"
+   },
+   {
+    "dep": "21:39",
+    "type": "F"
+   },
+   {
+    "dep": "21:52",
+    "type": "F"
+   },
+   {
+    "dep": "22:05",
+    "type": "F"
+   },
+   {
+    "dep": "22:07",
+    "type": "F"
+   },
+   {
+    "dep": "22:14",
+    "type": "F"
+   },
+   {
+    "dep": "22:24",
+    "type": "F"
+   },
+   {
+    "dep": "22:40",
+    "type": "F"
+   },
+   {
+    "dep": "22:55",
+    "type": "F"
+   },
+   {
+    "dep": "23:15",
+    "type": "S"
+   },
+   {
+    "dep": "23:30",
+    "type": "S"
+   },
+   {
+    "dep": "23:49",
+    "type": "S"
+   },
+   {
+    "dep": "00:05",
+    "type": "S"
+   }
+  ]
+ },
+ "down": {
+  "origin": "Churchgate",
+  "terminus": "Virar",
+  "trains": [
+   {
+    "dep": "04:15",
+    "type": "S"
+   },
+   {
+    "dep": "04:40",
+    "type": "F"
+   },
+   {
+    "dep": "05:07",
+    "type": "F"
+   },
+   {
+    "dep": "05:15",
+    "type": "F"
+   },
+   {
+    "dep": "05:23",
+    "type": "F"
+   },
+   {
+    "dep": "05:29",
+    "type": "F"
+   },
+   {
+    "dep": "06:00",
+    "type": "F"
+   },
+   {
+    "dep": "06:05",
+    "type": "F"
+   },
+   {
+    "dep": "06:15",
+    "type": "F"
+   },
+   {
+    "dep": "06:25",
+    "type": "F"
+   },
+   {
+    "dep": "06:32",
+    "type": "F"
+   },
+   {
+    "dep": "06:35",
+    "type": "F"
+   },
+   {
+    "dep": "06:48",
+    "type": "F"
+   },
+   {
+    "dep": "06:59",
+    "type": "F"
+   },
+   {
+    "dep": "07:00",
+    "type": "S"
+   },
+   {
+    "dep": "07:03",
+    "type": "F"
+   },
+   {
+    "dep": "07:07",
+    "type": "F"
+   },
+   {
+    "dep": "07:24",
+    "type": "F"
+   },
+   {
+    "dep": "07:32",
+    "type": "F"
+   },
+   {
+    "dep": "07:36",
+    "type": "F-AC"
+   },
+   {
+    "dep": "07:39",
+    "type": "S"
+   },
+   {
+    "dep": "07:45",
+    "type": "F"
+   },
+   {
+    "dep": "07:54",
+    "type": "F"
+   },
+   {
+    "dep": "08:05",
+    "type": "F"
+   },
+   {
+    "dep": "08:08",
+    "type": "F"
+   },
+   {
+    "dep": "08:20",
+    "type": "F"
+   },
+   {
+    "dep": "08:27",
+    "type": "F"
+   },
+   {
+    "dep": "08:35",
+    "type": "F"
+   },
+   {
+    "dep": "08:53",
+    "type": "F-AC"
+   },
+   {
+    "dep": "08:56",
+    "type": "F"
+   },
+   {
+    "dep": "09:03",
+    "type": "F"
+   },
+   {
+    "dep": "09:19",
+    "type": "F"
+   },
+   {
+    "dep": "09:23",
+    "type": "F-AC"
+   },
+   {
+    "dep": "09:30",
+    "type": "F-AC"
+   },
+   {
+    "dep": "09:36",
+    "type": "F"
+   },
+   {
+    "dep": "09:48",
+    "type": "F"
+   },
+   {
+    "dep": "10:17",
+    "type": "F"
+   },
+   {
+    "dep": "10:29",
+    "type": "F"
+   },
+   {
+    "dep": "10:45",
+    "type": "F"
+   },
+   {
+    "dep": "10:53",
+    "type": "F-AC"
+   },
+   {
+    "dep": "10:57",
+    "type": "F"
+   },
+   {
+    "dep": "11:06",
+    "type": "F"
+   },
+   {
+    "dep": "11:09",
+    "type": "F"
+   },
+   {
+    "dep": "11:15",
+    "type": "F-AC"
+   },
+   {
+    "dep": "11:27",
+    "type": "F"
+   },
+   {
+    "dep": "11:38",
+    "type": "F"
+   },
+   {
+    "dep": "11:48",
+    "type": "F-AC"
+   },
+   {
+    "dep": "12:00",
+    "type": "F"
+   },
+   {
+    "dep": "12:09",
+    "type": "F"
+   },
+   {
+    "dep": "12:16",
+    "type": "F-AC"
+   },
+   {
+    "dep": "12:29",
+    "type": "S"
+   },
+   {
+    "dep": "12:29",
+    "type": "F-AC"
+   },
+   {
+    "dep": "12:34",
+    "type": "F"
+   },
+   {
+    "dep": "12:41",
+    "type": "F"
+   },
+   {
+    "dep": "12:54",
+    "type": "F"
+   },
+   {
+    "dep": "13:03",
+    "type": "F"
+   },
+   {
+    "dep": "13:08",
+    "type": "S-AC"
+   },
+   {
+    "dep": "13:20",
+    "type": "F"
+   },
+   {
+    "dep": "13:38",
+    "type": "F"
+   },
+   {
+    "dep": "13:45",
+    "type": "F-AC"
+   },
+   {
+    "dep": "13:52",
+    "type": "S"
+   },
+   {
+    "dep": "14:02",
+    "type": "F"
+   },
+   {
+    "dep": "14:10",
+    "type": "F"
+   },
+   {
+    "dep": "14:33",
+    "type": "F"
+   },
+   {
+    "dep": "14:40",
+    "type": "F"
+   },
+   {
+    "dep": "14:53",
+    "type": "F-AC"
+   },
+   {
+    "dep": "14:58",
+    "type": "F"
+   },
+   {
+    "dep": "15:07",
+    "type": "F-AC"
+   },
+   {
+    "dep": "15:21",
+    "type": "F"
+   },
+   {
+    "dep": "15:26",
+    "type": "F-AC"
+   },
+   {
+    "dep": "15:43",
+    "type": "F"
+   },
+   {
+    "dep": "15:56",
+    "type": "F"
+   },
+   {
+    "dep": "16:05",
+    "type": "F"
+   },
+   {
+    "dep": "16:12",
+    "type": "F"
+   },
+   {
+    "dep": "16:16",
+    "type": "F"
+   },
+   {
+    "dep": "16:39",
+    "type": "F-AC"
+   },
+   {
+    "dep": "16:43",
+    "type": "F"
+   },
+   {
+    "dep": "17:03",
+    "type": "F-AC"
+   },
+   {
+    "dep": "17:12",
+    "type": "F"
+   },
+   {
+    "dep": "17:19",
+    "type": "S"
+   },
+   {
+    "dep": "17:36",
+    "type": "F"
+   },
+   {
+    "dep": "17:54",
+    "type": "S"
+   },
+   {
+    "dep": "17:56",
+    "type": "F"
+   },
+   {
+    "dep": "18:03",
+    "type": "S"
+   },
+   {
+    "dep": "18:13",
+    "type": "S-Ladies"
+   },
+   {
+    "dep": "18:14",
+    "type": "F"
+   },
+   {
+    "dep": "18:22",
+    "type": "F-AC"
+   },
+   {
+    "dep": "18:28",
+    "type": "F-AC"
+   },
+   {
+    "dep": "18:50",
+    "type": "F"
+   },
+   {
+    "dep": "18:51",
+    "type": "S-Ladies"
+   },
+   {
+    "dep": "19:00",
+    "type": "F-AC"
+   },
+   {
+    "dep": "19:05",
+    "type": "F"
+   },
+   {
+    "dep": "19:15",
+    "type": "F"
+   },
+   {
+    "dep": "19:30",
+    "type": "F"
+   },
+   {
+    "dep": "19:40",
+    "type": "F-Ladies"
+   },
+   {
+    "dep": "19:43",
+    "type": "F"
+   },
+   {
+    "dep": "19:49",
+    "type": "F"
+   },
+   {
+    "dep": "19:58",
+    "type": "F-AC"
+   },
+   {
+    "dep": "20:03",
+    "type": "F"
+   },
+   {
+    "dep": "20:14",
+    "type": "F"
+   },
+   {
+    "dep": "20:24",
+    "type": "F"
+   },
+   {
+    "dep": "20:38",
+    "type": "F"
+   },
+   {
+    "dep": "20:44",
+    "type": "S"
+   },
+   {
+    "dep": "20:52",
+    "type": "F"
+   },
+   {
+    "dep": "21:05",
+    "type": "S"
+   },
+   {
+    "dep": "21:22",
+    "type": "F"
+   },
+   {
+    "dep": "21:33",
+    "type": "F"
+   },
+   {
+    "dep": "21:44",
+    "type": "F"
+   },
+   {
+    "dep": "21:57",
+    "type": "F-AC"
+   },
+   {
+    "dep": "22:01",
+    "type": "F"
+   },
+   {
+    "dep": "22:18",
+    "type": "F"
+   },
+   {
+    "dep": "22:30",
+    "type": "F"
+   },
+   {
+    "dep": "22:42",
+    "type": "F"
+   },
+   {
+    "dep": "23:05",
+    "type": "F"
+   },
+   {
+    "dep": "23:23",
+    "type": "F"
+   },
+   {
+    "dep": "23:40",
+    "type": "F"
+   },
+   {
+    "dep": "23:58",
+    "type": "F"
+   },
+   {
+    "dep": "00:20",
+    "type": "S"
+   },
+   {
+    "dep": "00:50",
+    "type": "S"
+   }
+  ]
+ }
+}

@@ -427,3 +427,16 @@ Jitesh's taxi/motorcycle/scooter placement lines now get traffic: the spawn ladd
 - Western Line corridor now runs a labelled simulated service pattern: UP = toward Churchgate (south), DOWN = toward Virar/Dahanu (north), following WR convention. Headway bands (min): UP 4 (05-11) / 9 (11-16) / 4 (16-21) / 12 (21-24) / 15 (00-05); DOWN 4.5 / 10 / 4.5 / 12 / 15.
 - Timetable rows and platform boards now carry the direction tag (UP/DOWN per station latitude order, southern station receives UP) and a scheduled-pattern line ("UP every ~4 min, DOWN every ~10 min (sim)") that follows the sim clock via the dayTime living_city already receives. Arrival ETAs stay live-position estimates as before.
 - ESTIMATE, not official: these are typical-pattern headways written into the sim, NOT an extracted official Western Railway timetable (the real one remains un-extracted, listed in IMPLEMENTATION_REPORT.md as not completed). The railway panel still states "no official timetable or live feed", which stays true.
+
+## 2026-12-13 08:50 IST - railway headways fitted to a published timetable snapshot
+Extracted the direct Virar<->Churchgate service times from a published Western Line timetable snapshot
+(trainhelp.in, page updated 2026-08-08, extracted 2026-12-13) into data/wr_timetable_snapshot.json
+(126 UP, 119 DOWN departures, with provenance). Derived average headway per band from that data and
+replaced the invented bands in WR_SERVICE: UP 5-11h 8 min, 11-16h 9, 16-21h 11.5, 21-24h 11, 00-05h 57;
+DOWN 5-11h 9, 11-16h 9.5, 16-21h 9.5, 21-24h 14.5, 00-05h 86.5.
+ACCURACY: these are direct Virar<->Churchgate services only. Real corridor frequency at Bhayandar is
+HIGHER, because locals originating at inner stations (Borivali and closer) also run; the snapshot sets a
+floor, not the full service. Still labelled simulated; not the official timetable or a live feed.
+The earlier 4/4.5 min peak figures were estimates and have been replaced by the fitted ones.
+Next candidates: add the inner-origin (Borivali/Dadar/Andheri-origin) service layer from another
+published timetable page to densify the fitted pattern; rake BLOCKED, never re-ask.
