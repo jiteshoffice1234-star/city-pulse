@@ -507,8 +507,10 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   // Phase 2b: exact scheduled departures from the station-level snapshot
   // (data/wr_bhayandar_timetable.json, mumbailifeline.com, Western Line dated May 2026).
   // The timetable card lists the next real scheduled calls at Bhayandar (DAILY services),
-  // labelled snapshot. The scene trains still run the band-driven pattern above and are
-  // NOT yet timed to these calls; this snapshot is not an official WR timetable or a live feed.
+  // labelled snapshot. When the city clock runs, scene rakes departing Bhayandar hold for
+  // a snapshot call time (wrDwellFor below); the band pattern above applies when the clock
+  // is paused, in dispatch demo mode, or where the snapshot has no reachable call. This
+  // snapshot is not an official WR timetable or a live feed.
   function wrParseSnap(j){
     const pick=dir=>((j[dir]&&j[dir].trains)||[]).filter(t=>t.days==='DAILY'&&t.bhayandar).map(t=>{
       const hm=t.bhayandar.split(':').map(Number);const m=hm[0]*60+hm[1];
@@ -525,9 +527,43 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
     return out;
   }
   let lastDayTime=12;
+  // Phase 2c: rakes timed to the snapshot calls. When the city clock runs, a rake
+  // dwelling at Bhayandar holds until its departure lands on the next snapshot call
+  // time for its direction (in sim-clock terms, via the measured clock rate). Calls
+  // closer than the minimum dwell floor or farther than the ceiling are skipped and
+  // the band dwell applies instead. With the clock paused, dispatch demo mode on, or
+  // the snapshot missing, the band dwell applies unchanged.
+  function wrDwellFor(sched,dirKey,nowHours){
+    if(!sched||dayRate<0.02||dayRate>0.5)return null;
+    const MIN_S=4,MAX_S=45,calls=wrNext(sched,dirKey,nowHours,8);
+    for(const c of calls){
+      const gapH=c.m/60-nowHours;
+      if(gapH<MIN_S*dayRate)continue;
+      const secs=gapH/dayRate;
+      if(secs>MAX_S)return null;
+      return Math.max(MIN_S,Math.min(MAX_S,secs));
+    }
+    return null;
+  }
+  let prevDayTime=null,dayRate=0; // measured clock rate: sim-hours per real second; 0 when the clock is paused
   // Phase 2: simulated timetable. Next arrivals per station, estimated from each active train's live position, speed and remaining dwell. Simulated: not a real-world schedule.
   const DWELL_EST=22;
   const stationStops=stations.map(st=>stops.filter(s=>(s.q.x-st.x)**2+(s.q.y-st.y)**2<250**2));
+  const bhySi=stations.findIndex(st=>/^bhayandar/i.test(st.name));
+  const bhyStopInfo=new Map();
+  if(bhySi>=0)for(const b of stationStops[bhySi]||[]){
+    const same=stops.filter(s=>s.p===b.p).sort((a,c)=>a.s-c.s);
+    const i=same.indexOf(b);
+    if(i>=0&&same.length>1)bhyStopInfo.set(b,{list:same,idx:i});
+  }
+  // A rake's real direction at Bhayandar comes from its next stop's geography:
+  // heading toward a stop south of Bhayandar (smaller scene y) means UP toward
+  // Churchgate, the reverse means DOWN toward Virar.
+  function bhyDirKey(b,dir){
+    const info=bhyStopInfo.get(b);if(!info)return null;
+    const n=info.list.length,nxt=dir>0?info.list[(info.idx+1)%n]:info.list[(info.idx-1+n)%n];
+    return nxt&&nxt.q.y<b.q.y?'up':'down';
+  }
   function timetable(){
     return stations.map((st,si)=>{
       const mine=stationStops[si]||[],arrivals=[];
@@ -865,6 +901,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   function update(dt, simTime, dayTime=12, cam=null, rainWet=0) {
     const CULL=2600;
     lastDayTime=dayTime||lastDayTime;
+    if(dt>0){const dD=((dayTime-prevDayTime)%24+24)%24;if(prevDayTime===null||dD>0.5){prevDayTime=dayTime;dayRate=0;}else{dayRate=dayRate*0.85+(dD/dt)*0.15;prevDayTime=dayTime;}}
     const tSig=simTime||0; if(junctions.length&&Math.floor(tSig)!==lastSigSec){lastSigSec=Math.floor(tSig);refreshSignals(tSig);} // Phase 1.6: actors past this map distance from the camera skip their per-frame pose work and render as nothing
     boardTtl-=dt;if(boardTtl<=0){boardTtl=2;drawTrainBoards();}
     umbrellaOpenNow=rainWet>0.22;const shelterMul=1-Math.min(.62,rainWet*.62),rainDrive=1-rainWet*.18,pedHurry=1+rainWet*.3, birdOut=1-Math.min(1,rainWet*1.9);
@@ -1056,7 +1093,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
       const tr=trains[ti];
       const near=stops.filter(s=>s.p===tr.p).map(s=>({s,d:Math.abs(s.s-tr.s)})).sort((a,b)=>a.d-b.d)[0];
       if(tr.stopTimer>0){tr.stopTimer-=dt;tr.currentSpeed+=(0-tr.currentSpeed)*Math.min(1,dt*1.8);}
-      else if(near&&near.d<20&&tr.stopAt!==near.s){tr.s=near.s;tr.stopAt=near.s;tr.stopTimer=dispatchMode?5:18+rand()*8;tr.currentSpeed=0;}
+      else if(near&&near.d<20&&tr.stopAt!==near.s){tr.s=near.s;tr.stopAt=near.s;tr.currentSpeed=0;let dwell=dispatchMode?5:18+rand()*8;if(!dispatchMode&&wrSched&&dayRate>0.02&&dayRate<0.5&&bhyStopInfo.has(near)){const dk=bhyDirKey(near,tr.dir);if(dk){const w=wrDwellFor(wrSched,dk,dayTime);if(w)dwell=w;}}tr.stopTimer=dwell;}
       else {tr.currentSpeed+=(tr.speed-tr.currentSpeed)*Math.min(1,dt*0.9);tr.s+=tr.currentSpeed*dt*tr.dir;if(tr.s>tr.p.len-30){tr.s=0;tr.stopAt=-1;}if(tr.s<0)tr.s=tr.p.len;if(tr.stopTimer<=0&&near&&near.d>90)tr.stopAt=-1;}
       for(let ci=0;ci<12;ci++){
         const s=tr.s-ci*20.4*tr.dir,q=at(tr.p,s),yaw=Math.atan2(q.dx*tr.dir,-q.dy*tr.dir),idx=tr.base+ci;

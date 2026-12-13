@@ -465,3 +465,16 @@ snapshot". Not an official WR timetable or a live feed. Honest limitation: the
 scene's rakes still circulate on the band-driven pattern; they are NOT yet timed
 to arrive at these scheduled call times, so a card time and an on-screen arrival
 can differ. Making the rakes honor the snapshot schedule is future work.
+## 2026-12-13 14:55 IST - rakes timed to snapshot departures at Bhayandar
+When the city clock runs, scene rakes dwelling at Bhayandar now hold until their
+departure lands on a snapshot call time (data/wr_bhayandar_timetable.json, DAILY
+services) in sim-clock terms, measured against the live clock rate (0.12 sim-hours
+per real second when Run the clock is on). Dwell is floored at 4 s and capped at 45 s
+real time; calls closer than the floor or beyond the ceiling are skipped and the
+band-driven dwell applies. With the clock paused, dispatch demo mode on, or the
+snapshot missing, the band dwell applies unchanged. Direction comes from geography
+(next stop south of Bhayandar = UP toward Churchgate). Only calls the floor can reach
+are served, so rakes depart on a subset of snapshot calls; the timetable card still
+lists the schedule regardless. Travel between stations stays real-time visual speed
+and remains a stylized compression: the sim clock runs ~432x real time, so train
+motion is not proportional to clock time. Not an official WR timetable or a live feed.

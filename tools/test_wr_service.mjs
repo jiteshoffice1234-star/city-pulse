@@ -63,4 +63,28 @@ ok('scheduled entries carry dir + type', src.includes("dir:'UP',type:t.type"));
 const mj = readFileSync(new URL('../main.js', import.meta.url), 'utf8');
 ok('card renders scheduled snapshot lines', mj.includes("(' + s.dir + ') &middot; snapshot"));
 
+// 6. Phase 2c: rakes timed to the snapshot calls (wrDwellFor).
+ok('dwell anchor function present', src.includes('function wrDwellFor'));
+ok('anchor gated on the measured clock rate', src.includes('dayRate<0.02||dayRate>0.5'));
+ok('dwell branch consults the anchor only at Bhayandar', src.includes('bhyStopInfo.has(near)'));
+ok('anchor direction comes from the next stop\'s geography', src.includes("nxt.q.y<b.q.y?'up':'down'"));
+const D1 = src.indexOf('function wrParseSnap');
+const D2 = src.indexOf('let prevDayTime=null,dayRate=0;');
+ok('anchor sits with the snapshot loaders', D1 >= 0 && D2 > D1);
+const dw = new Function(src.slice(D1, D2) + '\n;dayRate=0.12;return { wrParseSnap, wrNext, wrDwellFor };')();
+const wUp = dw.wrDwellFor(sched, 'up', 15.5);
+ok('UP dwell anchor in visual range at midday', wUp !== null && wUp >= 4 && wUp <= 45);
+const depUp = ((15.5 + wUp * 0.12) * 60) % 1440;
+ok('UP departure lands on a snapshot call', Math.abs(sched.up.map((t) => t.m).reduce((b, m) => Math.min(b, Math.abs(m - depUp)), 1e9)) < 0.5);
+const wDown = dw.wrDwellFor(sched, 'down', 15.5);
+ok('DOWN dwell anchor in visual range at midday', wDown !== null && wDown >= 4 && wDown <= 45);
+const depDown = ((15.5 + wDown * 0.12) * 60) % 1440;
+ok('DOWN departure lands on a snapshot call', Math.abs(sched.down.map((t) => t.m).reduce((b, m) => Math.min(b, Math.abs(m - depDown)), 1e9)) < 0.5);
+ok('anchor refuses when the clock is paused', (() => { dayRate = 0; const r = dw.wrDwellFor(sched, 'up', 15.5); dayRate = 0.12; return r === null; })());
+const far = { up: [{ m: 1439, dest: 'X', type: 'S', no: 1 }], down: [] };
+ok('anchor refuses a call beyond the dwell ceiling', dw.wrDwellFor(far, 'up', 0) === null);
+const tight = { up: [{ m: 931, dest: 'X', type: 'S', no: 1 }, { m: 1000, dest: 'X', type: 'S', no: 2 }], down: [] };
+const wTight = dw.wrDwellFor(tight, 'up', 15.5);
+ok('calls closer than the dwell floor are skipped', wTight !== null && Math.abs(wTight - ((1000 / 60 - 15.5) / 0.12)) < 0.01);
+
 console.log('WR_SERVICE_OK');
