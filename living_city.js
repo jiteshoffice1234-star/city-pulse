@@ -2,7 +2,7 @@
 // Procedural, deterministic, lightweight and geographically anchored to existing map data.
 // These are illustrative NPCs/assets, not surveyed individuals or branded vehicle replicas.
 import { clone as cloneSkinned } from './SkeletonUtils.js?v=4.22';
-import { mergeGeoms, paintGeom } from './city.js?v=4.23';
+import { mergeGeoms, paintGeom } from './city.js?v=4.24';
 
 // Phase 3 street furniture placements: deterministic, derived from real road/zone geometry.
 export function furniturePlacements(paths, junctions, parkZones, marketZones, at) {

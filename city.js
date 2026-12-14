@@ -138,6 +138,70 @@ export function buildBuildings(list, opts) {
         for (let k = 0; k < 4; k++) { c.nor.push(ox, 0, oy); c.col.push(pcol.r, pcol.g, pcol.b); c.lit.push(0); }
         c.idx.push(v1, v1 + 1, v1 + 3, v1 + 1, v1 + 2, v1 + 3);
       }
+      // Phase 3 selective interiors: a deterministic subset of stilt buildings
+      // gets a lit ground-floor shop interior (floor slab, back wall, shelves
+      // with goods, counter, signboard) visible through the open bays. Chosen
+      // by a second centroid hash unrelated to the shared rng(1234) stream, so
+      // every existing colour draw is unchanged. Visual inference from the
+      // archetype, not a survey of which buildings really hold shops.
+      const shopSeed = Math.abs(Math.sin((cx + 7.31) * 26.147 + (cy + 3.17) * 51.719) * 28913.44) % 1;
+      if (shopSeed < 0.45) {
+        // deepest interior point (coarse grid search), so the shop stays inside odd footprints
+        let ipx = cx, ipy = cy, ipd = -1;
+        const insideF = (x, y) => { let inn = false; for (let i = 0, j2 = n - 1; i < n; j2 = i++) { const yi = flat[i * 2 + 1], yj = flat[j2 * 2 + 1]; if ((yi > y) !== (yj > y) && x < ((flat[j2 * 2] - flat[i * 2]) * (y - yi)) / (yj - yi) + flat[i * 2]) inn = !inn; } return inn; };
+        const clearF = (x, y) => { if (!insideF(x, y)) return -1; let dmin = 1e9; for (let i = 0, j2 = n - 1; i < n; j2 = i++) { const xi = flat[i * 2], yi = flat[i * 2 + 1], xj = flat[j2 * 2], yj = flat[j2 * 2 + 1]; const ddx = xj - xi, ddy = yj - yi, L = ddx * ddx + ddy * ddy || 1; let t = ((x - xi) * ddx + (y - yi) * ddy) / L; t = Math.max(0, Math.min(1, t)); dmin = Math.min(dmin, Math.hypot(x - (xi + t * ddx), y - (yi + t * ddy))); } return dmin; };
+        {
+          let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+          for (let i = 0; i < flat.length; i += 2) { x0 = Math.min(x0, flat[i]); x1 = Math.max(x1, flat[i]); y0 = Math.min(y0, flat[i + 1]); y1 = Math.max(y1, flat[i + 1]); }
+          for (let a = 1; a < 10; a++) for (let b2 = 1; b2 < 10; b2++) { const x = x0 + ((x1 - x0) * a) / 10, y = y0 + ((y1 - y0) * b2) / 10, d = clearF(x, y); if (d > ipd) { ipd = d; ipx = x; ipy = y; } }
+        }
+        // face the longest contour edge: its midpoint is the shopfront side
+        let blen = 0, bex = 1, bey = 0, bmx = ipx, bmy = ipy;
+        for (let i = 0; i < m; i++) {
+          const p = contour[i], q = contour[(i + 1) % m];
+          const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy);
+          if (len > blen) { blen = len; bex = dx / len; bey = dy / len; bmx = (p.x + q.x) / 2; bmy = (p.y + q.y) / 2; }
+        }
+        if (blen >= 5) {
+          // local frame in scene space (z = -y): u along the edge, w out the front
+          const ux = bex, uy = -bey, wx = bey, wy = bex;
+          let scx = bmx - wx * 1.9, scy = bmy - wy * 1.9; // plan coords (x, y); 1.9 m in from the street edge
+          if (clearF(scx, scy) < 1.35) { scx = ipx; scy = ipy; } // L-shapes fall back to the deepest point
+          const P = (a, b, y) => [scx + ux * a + wx * b, yb + y, -(scy + uy * a + wy * b)];
+          const pushQuad = (vs, nn, colr) => {
+            const e1 = [vs[1][0] - vs[0][0], vs[1][1] - vs[0][1], vs[1][2] - vs[0][2]];
+            const e2 = [vs[2][0] - vs[0][0], vs[2][1] - vs[0][1], vs[2][2] - vs[0][2]];
+            const cxp = e1[1] * e2[2] - e1[2] * e2[1], cyp = e1[2] * e2[0] - e1[0] * e2[2], czp = e1[0] * e2[1] - e1[1] * e2[0];
+            let order = vs;
+            if (cxp * nn[0] + cyp * nn[1] + czp * nn[2] < 0) order = [vs[0], vs[3], vs[2], vs[1]];
+            const b0 = c.pos.length / 3;
+            for (const v of order) { c.pos.push(v[0], v[1], v[2]); c.nor.push(nn[0], nn[1], nn[2]); c.col.push(colr.r, colr.g, colr.b); c.lit.push(2); }
+            c.idx.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3);
+          };
+          const boxW = (a0, a1, b0, b1, y0, y1, colr) => {
+            pushQuad([P(a0, b0, y0), P(a0, b1, y0), P(a0, b1, y1), P(a0, b0, y1)], [-ux, 0, -uy], colr);
+            pushQuad([P(a1, b1, y0), P(a1, b0, y0), P(a1, b0, y1), P(a1, b1, y1)], [ux, 0, uy], colr);
+            pushQuad([P(a0, b0, y0), P(a1, b0, y0), P(a1, b0, y1), P(a0, b0, y1)], [-wx, 0, -wy], colr);
+            pushQuad([P(a1, b1, y0), P(a0, b1, y0), P(a0, b1, y1), P(a1, b1, y1)], [wx, 0, wy], colr);
+            pushQuad([P(a0, b0, y1), P(a1, b0, y1), P(a1, b1, y1), P(a0, b1, y1)], [0, 1, 0], colr);
+          };
+          // warm palette so the open bays read as lit interiors, brighter to survive the night grade
+          const warm = (hex, k) => new THREE.Color(hex).multiplyScalar(1.25 * k);
+          const FLOOR = warm(0x8a7355, 1), WALLC = warm(0x6d5947, 1), SHELF = warm(0x54463a, 1), COUNTER = warm(0x7d6a4f, 1);
+          const gsel = Math.floor(shopSeed * 997) % 4;
+          const GOODS = [0xd94f3d, 0x2f7f4f, 0xd9a441, 0x3f6ea8][gsel];
+          const ssel = Math.floor(shopSeed * 613) % 6;
+          const SIGNC = [0xd1261e, 0x1f52c6, 0xedb824, 0x299048, 0xe6e0d6, 0xbf4d14][ssel];
+          boxW(-1.35, 1.35, -1.05, 1.05, 0.02, 0.1, FLOOR);          // floor slab
+          boxW(-1.3, 1.3, -1.0, -0.87, 0.1, 2.35, WALLC);            // back wall
+          for (const sy of [0.75, 1.3, 1.85]) {
+            boxW(-1.25, 1.25, -0.95, -0.62, sy, sy + 0.07, SHELF);   // shelf board
+            boxW(-1.2, 1.2, -0.93, -0.68, sy + 0.07, sy + 0.29, new THREE.Color(GOODS).multiplyScalar(0.9 + sy * 0.12)); // goods row
+          }
+          boxW(-0.9, 0.9, 0.35, 0.85, 0.1, 1.0, COUNTER);            // counter
+          boxW(-1.3, 1.3, 1.0, 1.09, 2.08, 2.32, new THREE.Color(SIGNC).multiplyScalar(1.15)); // signboard over the front
+        }
+      }
     }
     // roof
     const r0 = c.pos.length / 3;
