@@ -30,9 +30,9 @@ has(s.includes("if (e.key === 'Escape' && (mode === 'follow' || mode === 'drone'
 has(s.includes("if (prev === 'follow') { const fp = livingCity && livingCity.followPoint();"), 'leaving follow restores the explore camera near the rake');
 
 // 3) cache bumps
-has(idx.includes('main.js?v=4.75'), 'index.html serves main.js v=4.74');
+has(idx.includes('main.js?v=4.76'), 'index.html serves main.js v=4.76');
 has(s.includes("living_city.js?v=4.85"), 'main.js imports living_city v=4.85');
-has(!idx.includes('main.js?v=4.73'), 'old main cache tag gone');
+has(!idx.includes('main.js?v=4.75'), 'old main cache tag gone');
 
 console.log(fail === 0 ? 'FOLLOW_MODE_OK' : 'FAIL=' + fail);
 process.exit(fail === 0 ? 0 : 1);

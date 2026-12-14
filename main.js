@@ -1076,6 +1076,8 @@ function pickPoint(clientX, clientY) {
   return { x: p.x, y: -p.z, h: 0 };
 }
 let down = null;
+let lastTap = 0, lastTapX = 0, lastTapY = 0; // Phase 3 mobile: double-tap zoom tracking
+
 renderer.domElement.addEventListener('pointerdown', (e) => {
   down = { x: e.clientX, y: e.clientY, t: performance.now() };
   if (mode === 'drone') setMode('explore');
@@ -1085,6 +1087,10 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t;
   down = null;
   if (moved > 6 || dt > 500) return;
+  const nowMs = performance.now();
+  const isDoubleTap = isTouch && nowMs - lastTap < 400 && Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) < 48;
+  lastTap = nowMs; lastTapX = e.clientX; lastTapY = e.clientY;
+  if (isDoubleTap) { lastTap = 0; $('#card').hidden = true; zoomTowardPoint(e.clientX, e.clientY); return; }
   if (measureMode) { const p = pickPoint(e.clientX, e.clientY); if (p) addMeasurePoint(p); return; }
   if (!tagMode) { const q = pickPoint(e.clientX, e.clientY); if (q) showBuildingCard(q.x, q.y); return; }
   const p = pickPoint(e.clientX, e.clientY);
@@ -1311,12 +1317,12 @@ function updateCompass() {
   const deg = Math.atan2(_cn.x - _cv.x, _cn.y - _cv.y) * 180 / Math.PI;
   _cEl.style.transform = `rotate(${deg.toFixed(1)}deg)`;
 }
-// double-click zooms toward the clicked spot, like Google Earth
-renderer.domElement.addEventListener('dblclick', (e) => {
+// double-click / double-tap zooms toward the spot, like Google Earth
+function zoomTowardPoint(clientX, clientY) {
   if (mode !== 'explore') return;
   const rect = renderer.domElement.getBoundingClientRect();
   const ray = new THREE.Raycaster();
-  ray.setFromCamera(new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1), camera);
+  ray.setFromCamera(new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1), camera);
   if (ray.ray.direction.y >= -0.02) return;
   const t = -ray.ray.origin.y / ray.ray.direction.y;
   const pt = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t);
@@ -1324,7 +1330,8 @@ renderer.domElement.addEventListener('dblclick', (e) => {
   const toP = pt.clone().add(camera.position.clone().sub(pt).multiplyScalar(0.45));
   toP.y = Math.max(toP.y, 20);
   tweenTo(toT, toP, 1.1);
-});
+}
+renderer.domElement.addEventListener('dblclick', (e) => zoomTowardPoint(e.clientX, e.clientY));
 function groundPointAhead() {
   const d = new THREE.Vector3(); camera.getWorldDirection(d);
   if (d.y < -0.05) { const t = -camera.position.y / d.y; return camera.position.clone().addScaledVector(d, Math.min(t, 6000)).setY(0); }
@@ -1358,7 +1365,17 @@ function setMode(m) {
   if (m === 'fly') { const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); fly.yaw = e.y; fly.pitch = e.x; }
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
   if (m !== 'explore' && tagMode) { tagMode = false; tagBtn.classList.remove('on'); }
-  $('#hint').textContent = { explore: 'Drag to move the map. Scroll or pinch to zoom, right-drag or twist to tilt and rotate. Double-click zooms in. Press ? for shortcuts.', drone: 'Drone tour. Touch the screen to take control.', fly: 'Fly: drag to look, W A S D to move, Q E up or down, Shift is fast. On touch use the arrows.', follow: 'Follow mode: the camera rides with a local. Press Esc to leave.' }[m];
+  $('#hint').textContent = (isTouch ? {
+    explore: 'Drag to move. Pinch to zoom, two fingers to rotate. Double-tap zooms in. Tap ? in the dock for shortcuts.',
+    drone: 'Drone tour. Touch the screen to take control.',
+    fly: 'Fly: drag to look, use the arrows to move.',
+    follow: 'Follow mode: the camera rides with a local. Tap Explore to leave.',
+  } : {
+    explore: 'Drag to move the map. Scroll or pinch to zoom, right-drag or twist to tilt and rotate. Double-click zooms in. Press ? for shortcuts.',
+    drone: 'Drone tour. Touch the screen to take control.',
+    fly: 'Fly: drag to look, W A S D to move, Q E up or down, Shift is fast. On touch use the arrows.',
+    follow: 'Follow mode: the camera rides with a local. Press Esc to leave.',
+  })[m];
 }
 const fly = { yaw: 0, pitch: 0, keys: {}, speed: 120, drag: false, lx: 0, ly: 0, fwd: 0 };
 addEventListener('keydown', (e) => {
@@ -1464,7 +1481,7 @@ function updateCamera(dt) {
 }
 
 // ---------- UI ----------
-document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => setMode(mode === 'follow' && b.dataset.mode === 'follow' ? 'explore' : b.dataset.mode)));
 const tagBtn = $('#tagbtn');
 tagBtn.onclick = () => {
   if (measureMode) toggleMeasure(false);
