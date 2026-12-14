@@ -50,6 +50,14 @@ export function buildBuildings(list, opts) {
     const ar0 = (maxx - minx) * (maxy - miny);
     const arch = classifyBuilding(h, ar0, maxx - minx, maxy - miny); // Phase 1.4: inferred from shape only
     const isHut = arch === 'hut';
+    // Phase 3 building archetype depth: some mid-rise and walk-up buildings get
+    // an open stilt ground floor (parking columns), a common Mumbai-suburb
+    // pattern. Chosen by a deterministic hash of the centroid so the shared rng
+    // stream (and every existing colour draw) stays untouched; this is a visual
+    // inference from the archetype, not a data field.
+    const stiltSeed = Math.abs(Math.sin(cx * 12.9898 + cy * 78.233) * 43758.5453) % 1;
+    const stilt = !isHut && ty <= 1 && (arch === 'midrise' || arch === 'walkup') && h >= 10 && ar0 >= 55 && stiltSeed < 0.32;
+    const stiltH = 3.0;
     // Phase 1.5: raise the building onto the terrain in hilly areas. Sample the
     // centroid and the four bbox corners, embed 0.5 m into the highest sample,
     // and keep the exact flat-plain behaviour when relief is negligible.
@@ -84,9 +92,52 @@ export function buildBuildings(list, opts) {
       if (len < 0.05) continue;
       const nx = dy / len, nz = dx / len;
       const v0 = c.pos.length / 3;
-      c.pos.push(p.x, yb, -p.y, q.x, yb, -q.y, q.x, yb + h, -q.y, p.x, yb + h, -p.y);
+      c.pos.push(p.x, yb + (stilt ? stiltH : 0), -p.y, q.x, yb + (stilt ? stiltH : 0), -q.y, q.x, yb + h, -q.y, p.x, yb + h, -p.y);
       for (let k = 0; k < 4; k++) { c.nor.push(nx, 0, nz); c.col.push(base.r * wallShade, base.g * wallShade, base.b * wallShade); c.lit.push(litv); }
       c.idx.push(v0, v0 + 1, v0 + 3, v0 + 1, v0 + 2, v0 + 3);
+    }
+    if (stilt) {
+      // stilt columns under the raised body (lit=2 keeps the shopfront shader off them)
+      const ccol = base.clone().multiplyScalar(shade * 0.82);
+      const colBox = (vx, vy) => {
+        const hs = 0.22, x0 = vx - hs, x1 = vx + hs, z0 = vy - hs, z1 = vy + hs, y0 = yb, y1 = yb + stiltH;
+        const quad = (a, b, d, e, nx, ny, nz) => {
+          const b0 = c.pos.length / 3;
+          c.pos.push(a[0], a[1], -a[2], b[0], b[1], -b[2], d[0], d[1], -d[2], e[0], e[1], -e[2]);
+          for (let k = 0; k < 4; k++) { c.nor.push(nx, ny, nz); c.col.push(ccol.r, ccol.g, ccol.b); c.lit.push(2); }
+          c.idx.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3);
+        };
+        quad([x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], 0, 0, -1);
+        quad([x1, y0, z1], [x0, y0, z1], [x0, y1, z1], [x1, y1, z1], 0, 0, 1);
+        quad([x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0], 1, 0, 0);
+        quad([x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], -1, 0, 0);
+      };
+      for (let i = 0; i < m; i++) {
+        const p = contour[i], q = contour[(i + 1) % m];
+        const len = Math.hypot(q.x - p.x, q.y - p.y);
+        colBox(p.x, p.y);
+        if (len > 4.2) colBox((p.x + q.x) / 2, (p.y + q.y) / 2);
+      }
+      // floor plate: slab band over the stilt line, same rim-strip pattern as the parapet
+      const py = yb + stiltH, pout = 0.25, thick = 0.32, inn = 0.02;
+      const pcol = base.clone().multiplyScalar(shade * 0.88);
+      for (let i = 0; i < m; i++) {
+        const p = contour[i], q = contour[(i + 1) % m];
+        const dx = q.x - p.x, dy = q.y - p.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 0.05) continue;
+        const ox = dy / len, oy = dx / len;
+        const v0 = c.pos.length / 3;
+        c.pos.push(p.x + ox * pout, py, -(p.y + oy * pout), q.x + ox * pout, py, -(q.y + oy * pout), q.x - ox * inn, py, -(q.y - oy * inn), p.x - ox * inn, py, -(p.y - oy * inn));
+        for (let k = 0; k < 4; k++) { c.nor.push(0, 1, 0); c.col.push(pcol.r, pcol.g, pcol.b); c.lit.push(0); }
+        const ux = q.x - p.x, uy = q.y - p.y, wx = q.x - ox * inn - (p.x + ox * pout), wy = q.y - oy * inn - (p.y + oy * pout);
+        const cr2 = ux * wy - uy * wx;
+        if (cr2 > 0) c.idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); else c.idx.push(v0, v0 + 2, v0 + 1, v0, v0 + 3, v0 + 2);
+        const v1 = c.pos.length / 3;
+        c.pos.push(p.x + ox * pout, py - thick, -(p.y + oy * pout), q.x + ox * pout, py - thick, -(q.y + oy * pout), q.x + ox * pout, py, -(q.y + oy * pout), p.x + ox * pout, py, -(p.y + oy * pout));
+        for (let k = 0; k < 4; k++) { c.nor.push(ox, 0, oy); c.col.push(pcol.r, pcol.g, pcol.b); c.lit.push(0); }
+        c.idx.push(v1, v1 + 1, v1 + 3, v1 + 1, v1 + 2, v1 + 3);
+      }
     }
     // roof
     const r0 = c.pos.length / 3;
@@ -228,7 +279,7 @@ export function makeBuildingMaterial(U) {
       float gf = wall * step(0.15, vWp.y) * step(vWp.y, 3.38);
       vec2 sh2 = vec2(floor(along / 6.4), dot(floor(vWp.xz / 34.0), vec2(1.0, 37.0)));
       float sh3 = fract(sin(dot(sh2, vec2(12.9898, 78.78))) * 43758.5453);
-      float shop = gf * step(sh3, 0.5);
+      float shop = gf * step(sh3, 0.5) * step(vLit, 1.5);
       float signB = shop * step(0.66, fy) * step(fy, 0.9);
       float csel = fract(sh3 * 91.7);
       vec3 scol = csel < 0.2 ? vec3(0.82, 0.16, 0.12) : csel < 0.4 ? vec3(0.12, 0.32, 0.78) : csel < 0.55 ? vec3(0.93, 0.72, 0.14) : csel < 0.7 ? vec3(0.16, 0.55, 0.28) : csel < 0.85 ? vec3(0.9, 0.88, 0.84) : vec3(0.75, 0.3, 0.08);
