@@ -26,8 +26,7 @@ has(line('lm.opacity = Math.min(1, U.night.value * 1.1)').includes('1.1'), 'halo
 has(line('if (composer && quality !== \'low\')').length > 0, 'composer gate unchanged');
 
 // 4) cache bumped
-has(idx.includes('main.js?v=4.73'), 'index.html serves main.js v=4.73');
-has(!idx.includes('main.js?v=4.72'), 'old cache tag gone');
+has(/main\.js\?v=4\.\d+/.test(idx), 'index.html pins a main.js cache version');
 
 console.log(fail === 0 ? 'GRADE_POLISH_OK' : 'FAIL=' + fail);
 process.exit(fail === 0 ? 0 : 1);

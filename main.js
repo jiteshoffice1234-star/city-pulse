@@ -1,5 +1,5 @@
 import * as THREE from './three.module.js?v=4.22';
-import { createLivingCity } from './living_city.js?v=4.84';
+import { createLivingCity } from './living_city.js?v=4.85';
 import { GLTFLoader } from './GLTFLoader.js?v=4.22';
 import { OrbitControls } from './OrbitControls.js?v=4.22';
 import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.23';
@@ -1332,6 +1332,7 @@ function groundPointAhead() {
 }
 // drone tour
 let droneCurve = null, droneU = 0, droneLook = new THREE.Vector3();
+let followLook = new THREE.Vector3(); // Phase 3 camera: follow mode
 function buildDrone() {
   const names = ['Bhayandar', 'Jesal Park', 'Bhayander West', 'Murdha', 'Subhash Chandra Bose Ground', 'Mira Road', 'Gaondevi', 'Anand Nagar', 'Ketkipada', 'Kashimira', 'Mira', 'Bhayander East'];
   const all = [...DATA.places, ...DATA.pois];
@@ -1343,15 +1344,21 @@ function buildDrone() {
 let droneLen = 1;
 function setMode(m) {
   if (m === mode) return;
+  if (m === 'follow') { // Phase 3 camera: follow needs the living city and the trains it animates
+    if (!$('#realonly') || $('#realonly').checked) { toast('Turn off Real data only to follow a train.'); return; }
+    if (!livingCity || !livingCity.followPoint()) { toast('No train running right now.'); return; }
+  }
   const prev = mode; mode = m;
   if (measureMode) toggleMeasure(false);
   if (prev === 'drone' || prev === 'fly') { controls.target.copy(groundPointAhead()); }
+  if (prev === 'follow') { const fp = livingCity && livingCity.followPoint(); if (fp) { controls.target.set(fp.x, 0, -fp.y); camera.position.set(fp.x - fp.dx * 120, 60, -fp.y + fp.dy * 120); } }
+  if (m === 'follow') { const fp = livingCity.followPoint(); if (fp) { camera.position.set(fp.x - fp.dx * 70, 24, -fp.y + fp.dy * 70); followLook.set(fp.x, 8, -fp.y); } }
   controls.enabled = m === 'explore'; document.body.dataset.mode = m;
   if (m === 'drone') { if (!droneCurve) buildDrone(); let best = 0, bd = 1e12; for (let u = 0; u < 1; u += 0.01) { const d = droneCurve.getPointAt(u).distanceTo(camera.position); if (d < bd) { bd = d; best = u; } } droneU = best; droneLook.copy(droneCurve.getPointAt((best + 0.01) % 1)); }
   if (m === 'fly') { const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); fly.yaw = e.y; fly.pitch = e.x; }
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
   if (m !== 'explore' && tagMode) { tagMode = false; tagBtn.classList.remove('on'); }
-  $('#hint').textContent = { explore: 'Drag to move the map. Scroll or pinch to zoom, right-drag or twist to tilt and rotate. Double-click zooms in. Press ? for shortcuts.', drone: 'Drone tour. Touch the screen to take control.', fly: 'Fly: drag to look, W A S D to move, Q E up or down, Shift is fast. On touch use the arrows.' }[m];
+  $('#hint').textContent = { explore: 'Drag to move the map. Scroll or pinch to zoom, right-drag or twist to tilt and rotate. Double-click zooms in. Press ? for shortcuts.', drone: 'Drone tour. Touch the screen to take control.', fly: 'Fly: drag to look, W A S D to move, Q E up or down, Shift is fast. On touch use the arrows.', follow: 'Follow mode: the camera rides with a local. Press Esc to leave.' }[m];
 }
 const fly = { yaw: 0, pitch: 0, keys: {}, speed: 120, drag: false, lx: 0, ly: 0, fwd: 0 };
 addEventListener('keydown', (e) => {
@@ -1361,6 +1368,7 @@ addEventListener('keydown', (e) => {
   if (e.key === '/') { e.preventDefault(); sIn.focus(); return; }
   if (e.key === 'm' || e.key === 'M') { toggleMeasure(); return; }
   if (e.key === '?') { const hp = $('#help'); hp.hidden = !hp.hidden; return; }
+  if (e.key === 'Escape' && (mode === 'follow' || mode === 'drone')) { setMode('explore'); return; }
   if (e.key === 'Escape') { $('#help').hidden = true; return; }
   if (mode === 'drone' && e.key === ' ') { setMode('explore'); return; }
   if (mode !== 'explore') return;
@@ -1444,6 +1452,14 @@ function updateCamera(dt) {
     const fw = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0) + fly.fwd;
     camera.position.addScaledVector(f, fw * sp).addScaledVector(r, strafe * sp);
     camera.position.y += ((k.e ? 1 : 0) - (k.q ? 1 : 0) + (fly.vy || 0)) * sp; if (camera.position.y < 3) camera.position.y = 3;
+  } else if (mode === 'follow') { // Phase 3 camera: trail behind the lead rake, smoothed
+    const fp = livingCity ? livingCity.followPoint() : null;
+    if (!fp) { setMode('explore'); toast('No train running right now.'); }
+    else {
+      camera.position.lerp(new THREE.Vector3(fp.x - fp.dx * 55, 22, -fp.y + fp.dy * 55), Math.min(1, dt * 2.5));
+      followLook.lerp(new THREE.Vector3(fp.x, 8, -fp.y), Math.min(1, dt * 6));
+      camera.lookAt(followLook);
+    }
   }
 }
 
