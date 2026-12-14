@@ -546,3 +546,14 @@ Camera-mode hints are now touch-aware: on touch devices the explore hint says pi
 
 ## Mobile pass part 2: auto quality drop hardening (Dec 15, 2026, Phase 3)
 The existing adaptive-quality drop was loose: it could fire 4 seconds into a load, while shaders still compile and the frame rate reads artificially low, and it reacted to a single 3-second slow window. Now the auto drop waits out a 20-second warmup, needs two consecutive windows below 26 fps, and tells the user what it did ("Dropped to Medium quality to keep the frame rate up. You can change it in the panel."). A manual quality pick still turns auto off (autoQ = false), and there is no automatic re-raise, so quality never oscillates. Thresholds and wording are interface choices, not measured on-device values.
+
+## Rooftop clotheslines (Dec 15, 2026, Phase 3 depth)
+Low-rise roofs (h 2.5-12, area >= 45, footprint inradius fits the span) get rooftop
+clotheslines: two poles, a sagging double line and hung cloth - the classic Mumbai
+terrace look. Deterministic via the roof-prop rng(77) stream, about half of eligible
+roofs. The rig (poles + 12 sagging line segments baked at a nominal 4.2 m span,
+vertex-coloured) is one InstancedMesh per 500 m cell (cap 1200 desktop / 450 touch);
+cloth pieces are separate coloured instances placed on the same rig curve so they
+hang from the line (cap 4800 / 1800). Same cell culling as tanks/stairs/spires,
+counted in stats. main.js cache v=4.77 -> 4.78. Sweep 57/57 (new
+tools/test_clotheslines.mjs), validate clean, node --check OK.

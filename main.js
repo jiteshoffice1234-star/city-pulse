@@ -391,7 +391,7 @@ function interiorPt(f) { // grid search for the point deepest inside the footpri
   return best ? { x: best[0], y: best[1], d: bd } : null;
 }
 function makeRoofProps() {
-  const r = rng(77), tanks = [], stairs = [], spires = [], A = [], So = [], Di = [];
+  const r = rng(77), tanks = [], stairs = [], spires = [], A = [], So = [], Di = [], cLines = [];
   for (const b of DATA.b) {
     const [h, , f] = b; const n = f.length / 2; if (n < 3) continue;
     let a = 0;
@@ -408,6 +408,20 @@ function makeRoofProps() {
     if (h > 9 && r() < 0.8 && ok(sx, sy, 2.2)) stairs.push([sx, h, -sy, 1 + (a > 300 ? 0.6 : 0)]);
     const q = r();
     if (a > 120 && h > 6) { if (q < 0.45 && ok(ip.x - 4.5, ip.y + 1, 1.9)) A.push([ip.x - 4.5, h, -(ip.y + 1), 1]); else if (q < 0.65 && a > 200 && ok(ip.x - 5, ip.y - 3, 3.2)) So.push([ip.x - 5, h, -(ip.y - 3), 1]); else if (q < 0.75 && ok(ip.x + 3, ip.y + 3, 1)) Di.push([ip.x + 3, h, -(ip.y + 3), 1]); }
+    // Phase 3 depth: rooftop clotheslines on low-rise roofs - two poles, a sagging
+    // double line, cloth hung out to dry. The classic Mumbai terrace.
+    if (h <= 12 && h >= 2.5 && r() < 0.5) {
+      const ang = r() * Math.PI, L = 3 + r() * 1.4;
+      const lx = ip.x + (r() - 0.5) * 2.5, ly = ip.y + (r() - 0.5) * 2.5;
+      if (ip.d > L * 0.55 && ok(lx, ly, 1.2)) {
+        const cs = [];
+        for (let k = 0, nC = 3 + Math.floor(r() * 4); k < nC; k++) {
+          const t = (r() * 1.6 - 0.8) * L, sag = 0.32 * (1 - (t / L) * (t / L));
+          cs.push([lx + Math.cos(ang) * t, h + 1.48 - sag, -(ly + Math.sin(ang) * t), 0.42 + r() * 0.22, ang]);
+        }
+        cLines.push({ p: [lx, h, -ly, L, ang], c: cs });
+      }
+    }
   }
   roofLists = { A: A.slice(0, isTouch ? 2500 : 6000), So: So.slice(0, isTouch ? 1200 : 3000), Di: Di.slice(0, isTouch ? 800 : 2000) };
   const cap = isTouch ? 3500 : 9000;
@@ -447,8 +461,29 @@ function makeRoofProps() {
   roofCells.tanks = mkRoofCells(T, tankGeo, tankMat, ([x, y, z, s]) => { d.position.set(x, y, z); d.scale.set(s, s, s); d.rotation.set(0, 0, 0); col.set([0x1d1d20, 0x1c3d6e, 0x2a2a2a, 0xd9d9d4][Math.floor(r() * 4)]); }, true);
   roofCells.stairs = mkRoofCells(S, stairGeo, stairMat, ([x, y, z, s]) => { d.position.set(x, y, z); d.scale.set(s, 1, s); d.rotation.set(0, r() * 3, 0); col.setHSL(0.09, 0.08, 0.55 + r() * 0.2); }, true);
   roofCells.spires = mkRoofCells(spires, spireGeo, spireMat, ([x, y, z, s]) => { d.position.set(x, y, z); d.scale.set(s, s, s); d.rotation.set(0, r() * 3, 0); col.set([0xc65a1e, 0xd9a441, 0x9c3232][Math.floor(r() * 3)]); }, true);
+  // clothesline rig geometry baked at a nominal 4.2 m span, scaled per instance
+  const rigPieces = [];
+  const poleGeo = new THREE.CylinderGeometry(0.05, 0.065, 1.65, 6);
+  for (const sx of [-1, 1]) { const pole = poleGeo.clone().translate(sx * 4.2, 0.825, 0); paintGeom(pole, 0x383c40); rigPieces.push(pole); }
+  for (const z0 of [-0.18, 0.18]) for (let k = 0; k < 6; k++) {
+    const t0 = -4.2 + (8.4 * k) / 6, t1 = -4.2 + (8.4 * (k + 1)) / 6;
+    const y0 = 1.5 - 0.32 * (1 - (t0 / 4.2) * (t0 / 4.2)), y1 = 1.5 - 0.32 * (1 - (t1 / 4.2) * (t1 / 4.2));
+    const seg = new THREE.BoxGeometry(Math.hypot(t1 - t0, y1 - y0) + 0.02, 0.028, 0.028);
+    paintGeom(seg, 0x4a5055);
+    seg.applyMatrix4(new THREE.Matrix4().makeRotationZ(Math.atan2(y1 - y0, t1 - t0)).setPosition((t0 + t1) / 2, (y0 + y1) / 2, z0));
+    rigPieces.push(seg);
+  }
+  const rigGeo = mergeGeoms(rigPieces), rigMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const clothGeo = new THREE.PlaneGeometry(0.5, 0.62).translate(0, -0.31, 0);
+  const clothMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+  const clothCols = [0xf1ede4, 0xd8e2f0, 0xe9bcc8, 0xf0d9a8, 0xbfe3c0, 0xcfd8dc];
+  const shufL = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const CLr = shufL(cLines).slice(0, isTouch ? 450 : 1200), CL = [], CC = [];
+  for (const rig of CLr) { CL.push(rig.p); for (const q2 of rig.c) CC.push(q2); }
+  roofCells.lines = mkRoofCells(CL, rigGeo, rigMat, ([x, y, z, L, ang]) => { d.position.set(x, y, z); d.scale.set(L / 4.2, 1, 1); d.rotation.set(0, ang, 0); }, false);
+  roofCells.cloth = mkRoofCells(CC.slice(0, isTouch ? 1800 : 4800), clothGeo, clothMat, ([x, y, z, w, ang]) => { d.position.set(x, y, z); d.scale.set(w / 0.5, 1, 1); d.rotation.set(0, ang, 0); col.set(clothCols[Math.floor(r() * clothCols.length)]); }, true);
 }
-let roofCells = { tanks: [], stairs: [], spires: [], kit: { A: [], So: [], Di: [] } }; // Phase 1.6: one InstancedMesh per 500 m cell per roof-prop set
+let roofCells = { tanks: [], stairs: [], spires: [], lines: [], cloth: [], kit: { A: [], So: [], Di: [] } }; // Phase 1.6: one InstancedMesh per 500 m cell per roof-prop set
 let roofLists = null; const tm_ph = null;
 
 // ---------- station nameboards (Mumbai-local yellow boards, canvas-rendered) ----------
@@ -1559,7 +1594,7 @@ function loop() {
   for (const l of layers.buildings) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; const sh = d < 1700; if (l.m.castShadow !== sh) l.m.castShadow = sh; }
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
   for (const c of treeCells) { if (!c.mesh) continue; const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; const sh = d < 1700; if (c.mesh.castShadow !== sh) c.mesh.castShadow = sh; if (c.nearGeo && c.farGeo) { const lodGeo = d > 2200 ? c.farGeo : c.nearGeo; if (c.mesh.geometry !== lodGeo) c.mesh.geometry = lodGeo; } }
-  for (const grp of [roofCells.tanks, roofCells.stairs, roofCells.spires, roofCells.kit.A, roofCells.kit.So, roofCells.kit.Di]) for (const c of grp) { if (!c.mesh) continue; const dR = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = (c.on !== false) && dR < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; }
+  for (const grp of [roofCells.tanks, roofCells.stairs, roofCells.spires, roofCells.lines, roofCells.cloth, roofCells.kit.A, roofCells.kit.So, roofCells.kit.Di]) for (const c of grp) { if (!c.mesh) continue; const dR = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = (c.on !== false) && dR < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   const wetK = 1 - e.wet * 0.22; for (const m of wetMats) m.color.copy(m.userData.wetBase).multiplyScalar(wetK); // Phase 3 weather: wet ground darkens
   if (lightCells.length) { const lm = lightCells[0].pts.material; lm.opacity = Math.min(1, U.night.value * 1.1); lm.size = 22 * (1 + e.wet * 0.18); const litN = U.night.value > 0.02; for (const c of lightCells) { const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = litN && d < Q.cull + 500; if (c.pts.visible !== vis) c.pts.visible = vis; c.pts.geometry.setDrawRange(0, Math.max(0, Math.min(c.total, Q.lights - c.base))); } } // same global first-N cap as before, per cell
@@ -1597,7 +1632,7 @@ function loop() {
   }
 }
 
-window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, treeCells: treeCells.length, lightCells: lightCells.length, winCells: winCells.length, roofCells: roofCells.tanks.length + roofCells.stairs.length + roofCells.spires.length + roofCells.kit.A.length + roofCells.kit.So.length + roofCells.kit.Di.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
+window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, treeCells: treeCells.length, lightCells: lightCells.length, winCells: winCells.length, roofCells: roofCells.tanks.length + roofCells.stairs.length + roofCells.spires.length + roofCells.lines.length + roofCells.cloth.length + roofCells.kit.A.length + roofCells.kit.So.length + roofCells.kit.Di.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
 
 load().then(() => {
   applyQuality(quality);
