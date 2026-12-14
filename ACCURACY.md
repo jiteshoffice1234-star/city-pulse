@@ -501,3 +501,14 @@ no-op when the tier has not changed). Implemented in main.js with the exported
 paintGeom/mergeGeoms helpers; city.js and living_city.js untouched. Wiring test:
 tools/test_tree_lod.mjs (8 checks); test_tree_cells.mjs needle updated for the
 extended frame-loop line, behaviour assertions unchanged.
+
+Pedestrian obstacle avoidance (Dec 14, 2026, Phase 2): the last brief-named Phase 2
+navigation behaviour without an implementation. A pedestrian walking beside traffic now
+sidesteps away from any vehicle that closes inside 1.9 m (a bus pulling into a stop, a
+tight-lane squeeze, corner cutting) and turns to face away from it; the offset tops out
+at 0.65 m so sidewalk lines never break. The scan runs only for walking pedestrians
+within 150 m of the camera, so far pedestrians cost nothing; vehicles already hold for
+crossing pedestrians (pedHold) and stop for red signals, and animals already had their
+own stray dodge. With this, every Phase 2 brief item is implemented except the
+higher-detail rake, which stays blocked on Sketchfab. Wiring test:
+tools/test_ped_dodge.mjs (9 checks).
