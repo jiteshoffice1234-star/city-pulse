@@ -1529,7 +1529,7 @@ function loop() {
   for (const grp of [roofCells.tanks, roofCells.stairs, roofCells.spires, roofCells.kit.A, roofCells.kit.So, roofCells.kit.Di]) for (const c of grp) { if (!c.mesh) continue; const dR = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = (c.on !== false) && dR < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   const wetK = 1 - e.wet * 0.22; for (const m of wetMats) m.color.copy(m.userData.wetBase).multiplyScalar(wetK); // Phase 3 weather: wet ground darkens
-  if (lightCells.length) { const lm = lightCells[0].pts.material; lm.opacity = Math.min(1, U.night.value * 1.1); lm.size = 22; const litN = U.night.value > 0.02; for (const c of lightCells) { const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = litN && d < Q.cull + 500; if (c.pts.visible !== vis) c.pts.visible = vis; c.pts.geometry.setDrawRange(0, Math.max(0, Math.min(c.total, Q.lights - c.base))); } } // same global first-N cap as before, per cell
+  if (lightCells.length) { const lm = lightCells[0].pts.material; lm.opacity = Math.min(1, U.night.value * 1.1); lm.size = 22 * (1 + e.wet * 0.18); const litN = U.night.value > 0.02; for (const c of lightCells) { const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = litN && d < Q.cull + 500; if (c.pts.visible !== vis) c.pts.visible = vis; c.pts.geometry.setDrawRange(0, Math.max(0, Math.min(c.total, Q.lights - c.base))); } } // same global first-N cap as before, per cell
   if (winCells.length) { const wm = winCells[0].mesh; wm.material.opacity = Math.min(0.92, U.night.value * 1.05); const litW = U.night.value > 0.02; for (const c of winCells) { const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = litW && c.total > 0 && d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; c.mesh.count = Math.max(0, Math.min(c.total, Q.wins - c.base)); if (vis) c.mesh.instanceMatrix.needsUpdate = true; } } // same global first-N cap as before, per cell
   if (livingCity) livingCity.update(dt, T, env.st.t, camera.position, e.wet); // Phase 1.6: distance-cull far actors
   updateRailStatus();
@@ -1547,7 +1547,7 @@ function loop() {
   if (composer && quality !== 'low') {
     const Wn = WEATHER[env.st.weather];
     if (bloomPass) bloomPass.strength = 0.3 + 0.9 * U.night.value + 0.35 * Wn.grey;
-    if (gradePass) gradePass.uniforms.uNight.value = U.night.value;
+    if (gradePass) { gradePass.uniforms.uNight.value = U.night.value; const golden = Math.max(0, 1 - Math.abs(e.el - 0.12) / 0.22); gradePass.uniforms.uWarm.value = 0.02 + golden * 0.055; gradePass.uniforms.uSat.value = 1.14 - Wn.grey * 0.22; } // Phase 3 lighting polish: warm tint at golden hour, rain desaturates
     composer.render();
   } else renderer.render(scene, camera);
   // adaptive quality (first 20 s and then occasionally)

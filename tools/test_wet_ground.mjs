@@ -31,9 +31,8 @@ has(s.includes('uniform float uWet;'), 'wave shader declares uWet');
 has(!!line('float wetK = 1.0 + uWet * 0.9;'), 'wave amplitude scales with wet');
 has(!!line('waterMat.userData.uWet.value = e.wet'), 'main loop drives uWet from the env wet value');
 
-// 4) cache bumped
-has(idx.includes('main.js?v=4.72'), 'index.html serves main.js v=4.72');
-has(!idx.includes('main.js?v=4.71'), 'old cache tag gone');
+// 4) cache tag present (version-agnostic: the tag bumps every commit)
+has(/main\.js\?v=4\.\d+/.test(idx), 'index.html pins a main.js cache version');
 
 console.log(fail === 0 ? 'WET_GROUND_OK' : 'FAIL=' + fail);
 process.exit(fail === 0 ? 0 : 1);
