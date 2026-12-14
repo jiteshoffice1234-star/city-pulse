@@ -2,6 +2,7 @@
 // Procedural, deterministic, lightweight and geographically anchored to existing map data.
 // These are illustrative NPCs/assets, not surveyed individuals or branded vehicle replicas.
 import { clone as cloneSkinned } from './SkeletonUtils.js?v=4.22';
+import { mergeGeoms, paintGeom } from './city.js?v=4.22';
 
 // Phase 3 street furniture placements: deterministic, derived from real road/zone geometry.
 export function furniturePlacements(paths, junctions, parkZones, marketZones, at) {
@@ -70,7 +71,21 @@ export function furniturePlacements(paths, junctions, parkZones, marketZones, at
       bushes.push({ x: z.x + Math.cos(a) * rr, y: z.y + Math.sin(a) * rr, yaw: rand() * 6.283 });
     }
   }
-  return { lights, benches, stalls, trees, bushes };
+  // Phase 3: public dustbins beside the same nodes - markets and park edges, deterministic.
+  const bins = [];
+  for (const z of marketZones) {
+    const n = rand() < 0.6 ? 1 : 2;
+    for (let k = 0; k < n && bins.length < 20; k++) {
+      const a = rand() * 6.283, rr = (0.15 + rand() * 0.4) * (z.radius || 48);
+      bins.push({ x: z.x + Math.cos(a) * rr, y: z.y + Math.sin(a) * rr, yaw: rand() * 6.283 });
+    }
+  }
+  for (const z of parkZones) {
+    if (bins.length >= 26) break;
+    const a = rand() * 6.283, rr = (0.3 + rand() * 0.5) * (z.radius || 40);
+    bins.push({ x: z.x + Math.cos(a) * rr, y: z.y + Math.sin(a) * rr, yaw: rand() * 6.283 });
+  }
+  return { lights, benches, stalls, bins, trees, bushes };
 }
 
 export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = false, GLTFLoader = null, terrainHAt = null }) {
@@ -423,7 +438,7 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   // Phase 2: stall keepers. A vendor stands beside each market stall, an idle anchor the browsing crowd flows around. Vendor vi is shown only while stall vi is visible at the current quality.
   const VENDOR_COUNT=Math.min(furnStalls.length,8);
   for(let vi=0;vi<VENDOR_COUNT&&vi<npc.length;vi++){const st=furnStalls[vi],n=npc[vi];if(!st||!n)continue;n.vendor=vi;n.mode='idle';n.idle=1e9;n.path=null;}
-  const furnMax = { lights: furnPlacements.lights.length, benches: furnPlacements.benches.length, stalls: furnPlacements.stalls.length };
+  const furnMax = { lights: furnPlacements.lights.length, benches: furnPlacements.benches.length, stalls: furnPlacements.stalls.length, bins: furnPlacements.bins.length };
   const furnMeshes = {};
   const furnGlowMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.32, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffc87a, transparent: true, opacity: 0, depthWrite: false }), Math.max(1, furnMax.lights * 2));
   const furnPoolMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(5.5, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7a5c2e, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), Math.max(1, furnMax.lights));
@@ -434,6 +449,21 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   const furnDummy = new THREE.Object3D();
   let furnLightBox = new THREE.Box3();
   let furnQualityTier = isTouch ? 'med' : 'high';
+  // Phase 3: public dustbins - procedural geometry (no GLB dependency), same
+  // instancing path as the other furniture so quality caps and the Real-data-only
+  // hide toggle apply through the same code.
+  if (furnMax.bins) {
+    const binBody = new THREE.CylinderGeometry(0.42, 0.36, 0.78, 8); binBody.translate(0, 0.39, 0); paintGeom(binBody, 0x2e6b3a, 1);
+    const binLid = new THREE.CylinderGeometry(0.46, 0.44, 0.09, 8); binLid.translate(0, 0.83, 0); paintGeom(binLid, 0x24552f, 0);
+    const binRing = new THREE.TorusGeometry(0.4, 0.035, 6, 12); binRing.rotateX(Math.PI / 2); binRing.translate(0, 0.56, 0); paintGeom(binRing, 0x3a7a46, 0);
+    const binGeo = mergeGeoms([binBody, binLid, binRing]);
+    binGeo.computeBoundingBox();
+    const binMesh = new THREE.InstancedMesh(binGeo, new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, furnMax.bins));
+    binMesh.castShadow = true; binMesh.receiveShadow = true; binMesh.visible = layerVisible;
+    scene.add(binMesh);
+    furnMeshes.bins = binMesh;
+    fillFurniture(binMesh, furnPlacements.bins, 1, binGeo.boundingBox);
+  }
   function fillFurniture(mesh, items, scale, box) {
     if (!mesh || !box) return;
     items.forEach((it, i) => {
@@ -480,8 +510,8 @@ export function createLivingCity({ THREE, scene, DATA, BUSSTOPS = [], isTouch = 
   }
   function furnitureQuality(q) {
     furnQualityTier = q || furnQualityTier;
-    const cfg = { low: { lights: 50, benches: 12, stalls: 4 }, med: { lights: 100, benches: 22, stalls: 8 }, high: { lights: 170, benches: 32, stalls: 12 } }[furnQualityTier] || { lights: furnMax.lights, benches: furnMax.benches, stalls: furnMax.stalls };
-    for (const key of ['lights', 'benches', 'stalls']) { const mesh = furnMeshes[key]; if (mesh) mesh.count = Math.min(furnMax[key], cfg[key]); }
+    const cfg = { low: { lights: 50, benches: 12, stalls: 4, bins: 5 }, med: { lights: 100, benches: 22, stalls: 8, bins: 11 }, high: { lights: 170, benches: 32, stalls: 12, bins: 16 } }[furnQualityTier] || { lights: furnMax.lights, benches: furnMax.benches, stalls: furnMax.stalls, bins: furnMax.bins };
+    for (const key of ['lights', 'benches', 'stalls', 'bins']) { const mesh = furnMeshes[key]; if (mesh) mesh.count = Math.min(furnMax[key], cfg[key]); }
     const lc = furnMeshes.lights ? furnMeshes.lights.count : 0;
     furnGlowMesh.count = Math.min(lc * 2, furnGlowMesh.instanceMatrix.count);
     furnPoolMesh.count = Math.min(lc, furnPoolMesh.instanceMatrix.count);

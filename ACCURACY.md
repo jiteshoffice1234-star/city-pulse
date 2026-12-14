@@ -516,3 +516,7 @@ tools/test_ped_dodge.mjs (9 checks).
 ## Tree variety (Dec 14, 2026, Phase 3)
 
 Trees are no longer a single archetype. Alongside the default broadleaf (trunk + three canopies) there are now palms (7 procedural fronds on a 5 m trunk) and wide-canopy rain trees (short thick trunk, broad flat canopy plus two side blobs), ~14% palms and ~18% wide-canopy, drawn from their own rng stream so the default trees' scale/colour draws are unchanged. Each archetype carries its own near geometry and a cheap far-LOD geometry (single flattened canopy), swapped per 500 m cell at the same 2,200 m threshold; cells stay on the same grid, keyed per archetype, and the global first-N quality cap still applies per cell through the unchanged base index. All geometry is procedural, no external assets. Frond count, droop angle, canopy proportions and the archetype shares are visual choices, not a survey of Bhayander's street greenery.
+
+## Street furniture: public dustbins (Dec 14, 2026, Phase 3)
+
+A fourth street-furniture type joins the set: green public dustbins placed deterministically beside market zones (1-2 per zone) and park edges, same 500 m-free furniture instancing path as lights/benches/stalls. Built procedurally (tapered body, lid, rim ring, vertex-coloured Lambert material), no GLB dependency. Quality caps per tier (low 5 / med 11 / high 16, capped by placements), and the Real-data-only toggle hides them through the existing furniture visibility loop. Bin colours, sizes and placement counts are visual choices, not a survey of Bhayander's street furniture.
