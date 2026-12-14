@@ -1545,7 +1545,7 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 document.querySelectorAll('[data-weather]').forEach((x) => x.classList.toggle('on', x.dataset.weather === env.st.weather));
 
 // ---------- main loop ----------
-const clock = new THREE.Clock(); let T = 0, frame = 0, fpsAcc = 0, fpsN = 0, fps = 60, lastQ = 0;
+const clock = new THREE.Clock(); let T = 0, frame = 0, fpsAcc = 0, fpsN = 0, fps = 60, lastQ = 20, lowStreak = 0; // Phase 3 mobile: 20 s warmup before any auto quality drop
 function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, clock.getDelta()); T += dt; frame++;
@@ -1583,13 +1583,16 @@ function loop() {
     if (gradePass) { gradePass.uniforms.uNight.value = U.night.value; const golden = Math.max(0, 1 - Math.abs(e.el - 0.12) / 0.22); gradePass.uniforms.uWarm.value = 0.02 + golden * 0.055; gradePass.uniforms.uSat.value = 1.14 - Wn.grey * 0.22; } // Phase 3 lighting polish: warm tint at golden hour, rain desaturates
     composer.render();
   } else renderer.render(scene, camera);
-  // adaptive quality (first 20 s and then occasionally)
+  // adaptive quality: 20 s warmup, then two consecutive slow windows drop a tier
   fpsAcc += dt; fpsN++;
   if (fpsAcc > 3) {
     fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; $('#fps').textContent = Math.round(fps) + ' fps';
-    if (autoQ && fps < 26 && T - lastQ > 4 && quality !== 'low') {
-      applyQuality(quality === 'ultra' ? 'high' : quality === 'high' ? 'med' : 'low');
-      lastQ = T;
+    lowStreak = fps < 26 ? lowStreak + 1 : 0;
+    const stepDown = { ultra: ['high', 'High'], high: ['med', 'Medium'], med: ['low', 'Low'] };
+    if (autoQ && lowStreak >= 2 && T - lastQ > 4 && stepDown[quality]) {
+      const [next, label] = stepDown[quality];
+      applyQuality(next); lastQ = T;
+      toast('Dropped to ' + label + ' quality to keep the frame rate up. You can change it in the panel.');
     }
   }
 }
