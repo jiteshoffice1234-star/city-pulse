@@ -512,3 +512,7 @@ crossing pedestrians (pedHold) and stop for red signals, and animals already had
 own stray dodge. With this, every Phase 2 brief item is implemented except the
 higher-detail rake, which stays blocked on Sketchfab. Wiring test:
 tools/test_ped_dodge.mjs (9 checks).
+
+## Tree variety (Dec 14, 2026, Phase 3)
+
+Trees are no longer a single archetype. Alongside the default broadleaf (trunk + three canopies) there are now palms (7 procedural fronds on a 5 m trunk) and wide-canopy rain trees (short thick trunk, broad flat canopy plus two side blobs), ~14% palms and ~18% wide-canopy, drawn from their own rng stream so the default trees' scale/colour draws are unchanged. Each archetype carries its own near geometry and a cheap far-LOD geometry (single flattened canopy), swapped per 500 m cell at the same 2,200 m threshold; cells stay on the same grid, keyed per archetype, and the global first-N quality cap still applies per cell through the unchanged base index. All geometry is procedural, no external assets. Frond count, droop angle, canopy proportions and the archetype shares are visual choices, not a survey of Bhayander's street greenery.

@@ -573,6 +573,51 @@ function makeTreeGeometryFar() {
   return mergeGeoms([c1]);
 }
 
+// Phase 3 vegetation variety: trees are no longer one archetype. Alongside the
+// default broadleaf (trunk + three canopies) there are now palms (coastal
+// Bhayander) and wide-canopy rain trees, each with its own near geometry and a
+// cheap far-LOD geometry, all procedural.
+function makePalmGeometry() {
+  const parts = [];
+  const trunk = new THREE.CylinderGeometry(0.13, 0.24, 5.0, 5); trunk.translate(0, 2.5, 0);
+  paintGeom(trunk, 0x7a5a3a, 1);
+  parts.push(trunk);
+  for (let k = 0; k < 7; k++) {
+    const f = new THREE.ConeGeometry(0.42, 2.6, 4);
+    f.translate(0, 1.3, 0);
+    f.rotateX(Math.PI / 2);
+    f.rotateX(0.5);
+    f.rotateY(k * (Math.PI * 2 / 7));
+    f.translate(0, 5.05, 0.15);
+    paintGeom(f, k % 2 ? 0x4f8a3c : 0x447d33, 1);
+    parts.push(f);
+  }
+  return mergeGeoms(parts);
+}
+function makePalmGeometryFar() {
+  const trunk = new THREE.CylinderGeometry(0.13, 0.24, 5.0, 4); trunk.translate(0, 2.5, 0);
+  paintGeom(trunk, 0x7a5a3a);
+  const head = new THREE.IcosahedronGeometry(1.5, 0); head.scale(1.5, 0.5, 1.5); head.translate(0, 5.1, 0);
+  paintGeom(head, 0x4f8a3c, 1);
+  return mergeGeoms([trunk, head]);
+}
+function makeCanopyTreeGeometry() {
+  const trunk = new THREE.CylinderGeometry(0.38, 0.55, 2.4, 6); trunk.translate(0, 1.2, 0);
+  paintGeom(trunk, 0x5d4630, 1);
+  const c1 = new THREE.IcosahedronGeometry(3.3, 0); c1.scale(1.4, 0.6, 1.4); c1.translate(0, 4.4, 0);
+  paintGeom(c1, 0x3f7031, 1);
+  const c2 = new THREE.IcosahedronGeometry(1.9, 0); c2.translate(2.2, 3.4, 0.8);
+  paintGeom(c2, 0x467a36, 1);
+  const c3 = new THREE.IcosahedronGeometry(1.6, 0); c3.translate(-2.0, 3.6, -0.9);
+  paintGeom(c3, 0x3a682e, 1);
+  return mergeGeoms([trunk, c1, c2, c3]);
+}
+function makeCanopyTreeGeometryFar() {
+  const c1 = new THREE.IcosahedronGeometry(3.3, 0); c1.scale(1.4, 0.6, 1.4); c1.translate(0, 4.4, 0);
+  paintGeom(c1, 0x3f7031, 1);
+  return mergeGeoms([c1]);
+}
+
 function makeTrees() {
   const list = treePositions(DATA, QUAL.ultra.trees);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -581,15 +626,29 @@ function makeTrees() {
   // 500 m cells like the buildings: off-screen and far cells skip render, and
   // only nearby cells cast shadows. The draw rng order is unchanged (single pass
   // in list order, matrices buffered per cell), so the look is identical.
+  // Phase 3: each tree gets an archetype from its own rng stream (a separate
+  // stream, so the existing scale/colour draws and therefore the look of the
+  // default trees are unchanged): 14% palms, 18% wide-canopy rain trees, the
+  // rest the default broadleaf. Cells stay on the same 500 m grid, keyed per
+  // archetype, and each cell carries its own near/far LOD geometry pair.
+  const archR = rng(87);
+  const arch = list.map(() => { const u = archR(); return u < 0.14 ? 1 : u < 0.32 ? 2 : 0; });
+  const treeGeos = [
+    [makeTreeGeometry(), makeTreeGeometryFar()],
+    [makePalmGeometry(), makePalmGeometryFar()],
+    [makeCanopyTreeGeometry(), makeCanopyTreeGeometryFar()],
+  ];
   const cells = new Map();
   list.forEach(([x, y], i) => {
-    const kx = Math.floor(x / CH), ky = Math.floor(y / CH), key = kx + ',' + ky;
+    const a = arch[i];
+    const kx = Math.floor(x / CH), ky = Math.floor(y / CH), key = a + '|' + kx + ',' + ky;
     let c = cells.get(key);
-    if (!c) { c = { mats: [], cols: [], cx: (kx + 0.5) * CH, cz: -(ky + 0.5) * CH, base: i }; cells.set(key, c); }
+    if (!c) { c = { mats: [], cols: [], cx: (kx + 0.5) * CH, cz: -(ky + 0.5) * CH, base: i, nearGeo: treeGeos[a][0], farGeo: treeGeos[a][1] }; cells.set(key, c); }
   });
   const d = new THREE.Object3D(), col = new THREE.Color(), r = rng(8);
-  list.forEach(([x, y, s, wood]) => {
-    const kx = Math.floor(x / CH), ky = Math.floor(y / CH), key = kx + ',' + ky;
+  list.forEach(([x, y, s, wood], i) => {
+    const a = arch[i];
+    const kx = Math.floor(x / CH), ky = Math.floor(y / CH), key = a + '|' + kx + ',' + ky;
     d.position.set(x, 0.2 + terrainHAt(x, y), -y); d.scale.set(s, s * (0.9 + r() * 0.5), s); d.rotation.y = r() * 6.28; d.updateMatrix();
     col.setHSL(0.24 + r() * 0.07, 0.35 + r() * 0.2, (wood === 2 ? 0.48 : wood ? 0.78 : 0.95) + r() * (wood === 2 ? 0.14 : 0.25));
     const c = cells.get(key); c.mats.push(d.matrix.clone()); c.cols.push(col.clone());
@@ -598,7 +657,7 @@ function makeTrees() {
   treeGeoNear = geo; treeGeoFar = makeTreeGeometryFar();
   treeCells = [];
   for (const c of cells.values()) {
-    c.mesh = new THREE.InstancedMesh(geo, mat, c.mats.length);
+    c.mesh = new THREE.InstancedMesh(c.nearGeo, mat, c.mats.length);
     c.mats.forEach((m2, j) => { c.mesh.setMatrixAt(j, m2); c.mesh.setColorAt(j, c.cols[j]); });
     c.mesh.instanceMatrix.needsUpdate = true;
     c.mesh.renderOrder = 7; c.mesh.castShadow = true; c.mesh.frustumCulled = true;
@@ -1457,7 +1516,7 @@ function loop() {
   const Q = QUAL[quality], cp = camera.position;
   for (const l of layers.buildings) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; const sh = d < 1700; if (l.m.castShadow !== sh) l.m.castShadow = sh; }
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
-  for (const c of treeCells) { if (!c.mesh) continue; const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; const sh = d < 1700; if (c.mesh.castShadow !== sh) c.mesh.castShadow = sh; if (treeGeoNear && treeGeoFar) { const lodGeo = d > 2200 ? treeGeoFar : treeGeoNear; if (c.mesh.geometry !== lodGeo) c.mesh.geometry = lodGeo; } }
+  for (const c of treeCells) { if (!c.mesh) continue; const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; const sh = d < 1700; if (c.mesh.castShadow !== sh) c.mesh.castShadow = sh; if (c.nearGeo && c.farGeo) { const lodGeo = d > 2200 ? c.farGeo : c.nearGeo; if (c.mesh.geometry !== lodGeo) c.mesh.geometry = lodGeo; } }
   for (const grp of [roofCells.tanks, roofCells.stairs, roofCells.spires, roofCells.kit.A, roofCells.kit.So, roofCells.kit.Di]) for (const c of grp) { if (!c.mesh) continue; const dR = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = (c.on !== false) && dR < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   if (lightCells.length) { const lm = lightCells[0].pts.material; lm.opacity = Math.min(1, U.night.value * 1.1); lm.size = 22; const litN = U.night.value > 0.02; for (const c of lightCells) { const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = litN && d < Q.cull + 500; if (c.pts.visible !== vis) c.pts.visible = vis; c.pts.geometry.setDrawRange(0, Math.max(0, Math.min(c.total, Q.lights - c.base))); } } // same global first-N cap as before, per cell
