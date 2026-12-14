@@ -87,6 +87,7 @@ controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
 let mode = 'init';
 const layers = { buildings: [], roads: [] };
+const wetMats = []; // Phase 3 weather: ground/land-cover materials darken when the ground is wet
 let DATA = null, RNAMES = [], XINGS = [], BUSSTOPS = [], labels = [], tagMeshes = new THREE.Group(), tags = [], waterMat = null, livingCity = null;
 // real elevation (Mapzen Terrarium / Copernicus GLO-30, AWS Open Data), relief above a 20 m urban base
 let TERR = null;
@@ -126,6 +127,7 @@ function makeTerrain(groundMat) {
   const mat = makeGroundMaterial();
   mat.depthWrite = true;
   mat.userData.sat = groundMat.userData.sat; // share satellite uniforms with the flat ground
+  mat.userData.wetBase = mat.color.clone(); wetMats.push(mat); // Phase 3 weather
   const m = new THREE.Mesh(g, mat);
   m.receiveShadow = true; m.renderOrder = 0; scene.add(m);
 }
@@ -146,6 +148,7 @@ async function load() {
   await tick();
 
   const groundMat = makeGroundMaterial();
+  groundMat.userData.wetBase = groundMat.color.clone(); wetMats.push(groundMat); // Phase 3 weather
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2), groundMat);
   const satFade = []; layerRefs = { groundMat, satFade };
   loadSatellite(groundMat, DATA.origin, DATA.win, geoScale(), () => { satFade.forEach((mm, ix) => { mm.material.transparent = true; mm.material.opacity = ix >= 1 ? 0 : 0.32; mm.visible = ix < 1; mm.material.needsUpdate = true; }); });
@@ -155,23 +158,29 @@ async function load() {
   const flatMat = () => new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
   waterMat = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
   waterMat.userData.uTime = { value: 0 };
+  waterMat.userData.uWet = { value: 0 };
   waterMat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = waterMat.userData.uTime;
+    sh.uniforms.uWet = waterMat.userData.uWet;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWw = position;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying vec3 vWw;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uWet;\nvarying vec3 vWw;')
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
       float w1 = sin(vWw.x * 0.11 + uTime * 0.9) * cos(vWw.z * 0.13 + uTime * 0.7);
       float w2 = sin(vWw.x * 0.031 - uTime * 0.5 + vWw.z * 0.041);
-      normal = normalize(normal + vec3(w1 * 0.055 + w2 * 0.05, 0.0, cos(vWw.x * 0.09 + uTime * 0.8) * 0.055 + w2 * 0.04));`)
+      float wetK = 1.0 + uWet * 0.9;\n      normal = normalize(normal + vec3((w1 * 0.055 + w2 * 0.05) * wetK, 0.0, (cos(vWw.x * 0.09 + uTime * 0.8) * 0.055 + w2 * 0.04) * wetK));`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       diffuseColor.rgb *= 0.93 + 0.07 * sin(vWw.x * 0.02 + vWw.z * 0.017 + uTime * 0.6);`);
   };
   const addFlat = (geom, order, y = 0, mat) => { const m = new THREE.Mesh(geom, mat || flatMat()); m.renderOrder = order; m.position.y = y; m.frustumCulled = false; scene.add(m); return m; };
   const LU = { 1: 0x86a878, 2: 0xa0c688, 3: 0xb9cd93, 4: 0xb8b0bb, 5: 0xc7bb9e };
-  satFade.push(addFlat(flatPolys(DATA.lu.map(([k, f]) => ({ f, k })), 0, (i) => LU[i.k]), 1, 0.05));
+  const luMesh = addFlat(flatPolys(DATA.lu.map(([k, f]) => ({ f, k })), 0, (i) => LU[i.k]), 1, 0.05);
+  luMesh.material.userData.wetBase = luMesh.material.color.clone(); wetMats.push(luMesh.material); // Phase 3 weather
+  satFade.push(luMesh);
   const WT = { 0: 0x8fb08f, 1: 0x4f8fb5, 2: 0xbccbd0 };
-  satFade.push(addFlat(flatPolys(DATA.w.filter((w) => w[0] !== 1).map(([k, f]) => ({ f, k })), 0, (i) => WT[i.k]), 2, 0.1));
+  const wtMesh = addFlat(flatPolys(DATA.w.filter((w) => w[0] !== 1).map(([k, f]) => ({ f, k })), 0, (i) => WT[i.k]), 2, 0.1);
+  wtMesh.material.userData.wetBase = wtMesh.material.color.clone(); wetMats.push(wtMesh.material); // Phase 3 weather
+  satFade.push(wtMesh);
   addFlat(flatPolys(DATA.w.filter((w) => w[0] === 1).map(([k, f]) => ({ f, k })), 0, (i) => WT[i.k]), 2, 0.1, waterMat);
   addFlat(flatPolys(DATA.sea.map((f) => ({ f, k: 0 })), 0, () => 0x3f82ad), 2, 0.12, waterMat);
   const RVW = [70, 25, 9, 600];
@@ -1511,7 +1520,7 @@ function loop() {
   updateCamera(dt);
   env.st.focus = mode === 'explore' ? controls.target : camera.position;
   const e = env.update(dt, T);
-  if (waterMat) waterMat.userData.uTime.value = T;
+  if (waterMat) { waterMat.userData.uTime.value = T; waterMat.userData.uWet.value = e.wet; } // Phase 3 weather: rain chops the water
   tLabel.textContent = fmt(env.st.t);
   const Q = QUAL[quality], cp = camera.position;
   for (const l of layers.buildings) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; const sh = d < 1700; if (l.m.castShadow !== sh) l.m.castShadow = sh; }
@@ -1519,6 +1528,7 @@ function loop() {
   for (const c of treeCells) { if (!c.mesh) continue; const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; const sh = d < 1700; if (c.mesh.castShadow !== sh) c.mesh.castShadow = sh; if (c.nearGeo && c.farGeo) { const lodGeo = d > 2200 ? c.farGeo : c.nearGeo; if (c.mesh.geometry !== lodGeo) c.mesh.geometry = lodGeo; } }
   for (const grp of [roofCells.tanks, roofCells.stairs, roofCells.spires, roofCells.kit.A, roofCells.kit.So, roofCells.kit.Di]) for (const c of grp) { if (!c.mesh) continue; const dR = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = (c.on !== false) && dR < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
+  const wetK = 1 - e.wet * 0.22; for (const m of wetMats) m.color.copy(m.userData.wetBase).multiplyScalar(wetK); // Phase 3 weather: wet ground darkens
   if (lightCells.length) { const lm = lightCells[0].pts.material; lm.opacity = Math.min(1, U.night.value * 1.1); lm.size = 22; const litN = U.night.value > 0.02; for (const c of lightCells) { const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = litN && d < Q.cull + 500; if (c.pts.visible !== vis) c.pts.visible = vis; c.pts.geometry.setDrawRange(0, Math.max(0, Math.min(c.total, Q.lights - c.base))); } } // same global first-N cap as before, per cell
   if (winCells.length) { const wm = winCells[0].mesh; wm.material.opacity = Math.min(0.92, U.night.value * 1.05); const litW = U.night.value > 0.02; for (const c of winCells) { const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = litW && c.total > 0 && d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; c.mesh.count = Math.max(0, Math.min(c.total, Q.wins - c.base)); if (vis) c.mesh.instanceMatrix.needsUpdate = true; } } // same global first-N cap as before, per cell
   if (livingCity) livingCity.update(dt, T, env.st.t, camera.position, e.wet); // Phase 1.6: distance-cull far actors
