@@ -16,10 +16,10 @@ has('const pushQuad = (vs, nn, colr, litV = 2) => {', 'pushQuad default stays li
 const body = s.slice(s.indexOf('const shopSeed'), s.indexOf('// roof'));
 const awnQuads = (body.match(/pushQuad\(/g) || []).length;
 if (awnQuads < 11) throw new Error('expected interior quads plus the 6 awning faces, got ' + awnQuads);
-if (!main.includes("city.js?v=4.26")) throw new Error('main.js not importing city.js 4.25');
+if (!main.includes("city.js?v=4.27")) throw new Error('main.js not importing city.js 4.25');
 const envs = readFileSync(new URL('../env.js', import.meta.url), 'utf8');
-if (!envs.includes('city.js?v=4.26')) throw new Error('env.js not importing city.js 4.25');
+if (!envs.includes('city.js?v=4.27')) throw new Error('env.js not importing city.js 4.25');
 const liv = readFileSync(new URL('../living_city.js', import.meta.url), 'utf8');
-if (!liv.includes('city.js?v=4.26')) throw new Error('living_city.js not importing city.js 4.25');
-if (!idx.includes('main.js?v=4.82')) throw new Error('index.html not serving main.js v=4.80');
+if (!liv.includes('city.js?v=4.27')) throw new Error('living_city.js not importing city.js 4.25');
+if (!idx.includes('main.js?v=4.83')) throw new Error('index.html not serving main.js v=4.80');
 console.log('AWNINGS_OK');

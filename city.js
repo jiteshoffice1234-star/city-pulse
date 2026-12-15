@@ -530,6 +530,115 @@ export function buildRoads(roads, hAt) {
   return out;
 }
 
+
+// ---------- Phase 3 depth: electric poles with sagging wire spans on major roads ----------
+export function buildPoles(roads, hAt) {
+  const chunks = new Map();
+  const chunkOf = (x, y) => {
+    const key = Math.floor(x / CH) + ',' + Math.floor(y / CH);
+    let c = chunks.get(key);
+    if (!c) { c = { pos: [], nor: [], col: [], idx: [], cx: (Math.floor(x / CH) + 0.5) * CH, cy: (Math.floor(y / CH) + 0.5) * CH }; chunks.set(key, c); }
+    return c;
+  };
+  const quad = (c, v, nx, ny, nz, colr) => {
+    const b0 = c.pos.length / 3;
+    for (const p of v) { c.pos.push(p[0], p[1], p[2]); c.nor.push(nx, ny, nz); c.col.push(colr.r, colr.g, colr.b); }
+    c.idx.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3);
+  };
+  // axis-aligned box, 4 sides + top, outward winding
+  const box = (c, x, y0, z, hx, hy, hz, colr) => {
+    const X0 = x - hx, X1 = x + hx, Y1 = y0 + hy, Z0 = z - hz, Z1 = z + hz;
+    quad(c, [[X0, y0, Z0], [X0, Y1, Z0], [X1, Y1, Z0], [X1, y0, Z0]], 0, 0, -1, colr);
+    quad(c, [[X1, y0, Z1], [X1, Y1, Z1], [X0, Y1, Z1], [X0, y0, Z1]], 0, 0, 1, colr);
+    quad(c, [[X0, y0, Z1], [X0, Y1, Z1], [X0, Y1, Z0], [X0, y0, Z0]], -1, 0, 0, colr);
+    quad(c, [[X1, y0, Z0], [X1, Y1, Z0], [X1, Y1, Z1], [X1, y0, Z1]], 1, 0, 0, colr);
+    quad(c, [[X0, Y1, Z0], [X0, Y1, Z1], [X1, Y1, Z1], [X1, Y1, Z0]], 0, 1, 0, colr);
+  };
+  // oriented box: center (x,y map, base y0), forward (fx,fy) in map plane, extents along forward / right / up
+  const boxO = (c, x, y, y0, fx, fy, lf, lr, hUp, colr) => {
+    const px = -fy, py = fx; // right = perpendicular of forward, map plane
+    const cor = (a, b, h) => [x + a * fx + b * px, y0 + h, -(y + a * fy + b * py)];
+    const F = lf, R = lr, T = hUp;
+    // faces built from corner sets, normals from edge cross products
+    const face = (cs) => {
+      const e1 = [cs[1][0] - cs[0][0], cs[1][1] - cs[0][1], cs[1][2] - cs[0][2]];
+      const e2 = [cs[2][0] - cs[0][0], cs[2][1] - cs[0][1], cs[2][2] - cs[0][2]];
+      let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
+      const l = Math.hypot(nx, ny, nz) || 1;
+      quad(c, cs, nx / l, ny / l, nz / l, colr);
+    };
+    face([cor(-F, -R, 0), cor(-F, -R, T), cor(F, -R, T), cor(F, -R, 0)]);   // -right side
+    face([cor(F, R, 0), cor(F, R, T), cor(-F, R, T), cor(-F, R, 0)]);       // +right side
+    face([cor(-F, R, 0), cor(-F, R, T), cor(-F, -R, T), cor(-F, -R, 0)]);   // -forward side
+    face([cor(F, -R, 0), cor(F, -R, T), cor(F, R, T), cor(F, R, 0)]);       // +forward side
+    face([cor(-F, -R, T), cor(-F, R, T), cor(F, R, T), cor(F, -R, T)]);     // top
+  };
+  const poleC = new THREE.Color(0x9a978f), armC = new THREE.Color(0x4a443e), wireC = new THREE.Color(0x2c2c30);
+  for (const [k, br, f] of roads) {
+    if (k > 2 || br) continue;
+    const n = f.length / 2;
+    if (n < 2) continue;
+    const w = ROAD_W[k];
+    const side = Math.abs(Math.sin(f[0] * 12.9898 + f[1] * 78.233)) > 0.5 ? 1 : -1; // deterministic side per road
+    const off = side * (w / 2 + 2.4);
+    const poles = [];
+    let next = 38 * (0.5 + Math.abs(Math.sin(f[0] * 3.71 + f[1] * 1.37))); // first pole phase 19-38 m in
+    for (let i = 0; i < n - 1; i++) {
+      const x0 = f[2 * i], y0 = f[2 * i + 1], x1 = f[2 * i + 2], y1 = f[2 * i + 3];
+      const seg = Math.hypot(x1 - x0, y1 - y0);
+      if (seg < 0.01) continue;
+      const dxn = (x1 - x0) / seg, dyn = (y1 - y0) / seg;
+      while (next <= seg) {
+        const t = next / seg;
+        const px = x0 + dxn * next + (-dyn) * off, py = y0 + dyn * next + dxn * off;
+        const base = hAt ? hAt(px, py) + 0.05 : 0.3;
+        const c = chunkOf(px, py);
+        const pc = poleC.clone().multiplyScalar(0.92 + 0.14 * Math.abs(Math.sin(px * 7.7 + py * 3.1)));
+        box(c, px, base, -py, 0.09, 8.2, 0.09, pc);                          // concrete pole
+        boxO(c, px, py, base, dxn, dyn, 0.05, 0.95, 0, 7.45, 0.14, armC);    // crossarm across the road
+        poles.push([px, py, dxn, dyn, base + 7.62]);
+        next += 38;
+      }
+      next -= seg;
+    }
+    // sagging spans between consecutive poles, three conductors
+    for (let i = 0; i < poles.length - 1; i++) {
+      const [ax, ay, , , ah] = poles[i], [bx, by, , , bh] = poles[i + 1];
+      const span = Math.hypot(bx - ax, by - ay);
+      if (span < 5 || span > 90) continue;
+      const midx = (ax + bx) / 2, midy = (ay + by) / 2;
+      const cc = chunkOf(midx, midy);
+      const sag = 0.7 + 0.4 * Math.abs(Math.sin(midx * 2.13 + midy * 5.31));
+      const SEG = 5;
+      for (const lo of [-0.7, 0, 0.7]) {
+        let prev = null;
+        for (let s = 0; s <= SEG; s++) {
+          const t = s / SEG;
+          const wx = ax + (bx - ax) * t, wy = ay + (by - ay) * t;
+          const wh = ah + (bh - ah) * t - 4 * sag * t * (1 - t);
+          if (prev) {
+            const dxw = wx - prev[0], dyw = wy - prev[1], dww = Math.hypot(dxw, dyw) || 1;
+            const nz = (dxw * 0 - 0 * dyw) === 0 ? (dxw / dww) : 0; // horizontal perpendicular of the span, world plane
+            quad(cc, [[prev[0], prev[2], -prev[1]], [wx, wh, -wy], [wx, wh - 0.05, -wy], [prev[0], prev[2] - 0.05, -prev[1]]], -dyw / dww, 0, dxw / dww, wireC);
+          }
+          prev = [wx, wy, wh];
+        }
+      }
+    }
+  }
+  const out = [];
+  for (const c of chunks.values()) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(c.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(c.nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c.col, 3));
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(c.idx), 1));
+    g.computeBoundingSphere();
+    out.push({ geom: g, cx: c.cx, cz: -c.cy });
+  }
+  return out;
+}
+
 export function buildLines(items, widthOf, colorOf, yOf, hAt) {
   const o = { pos: [], col: [], idx: [] };
   for (const it of items) ribbonInto(o, it.f, widthOf(it), yOf(it), new THREE.Color(colorOf(it)), hAt);

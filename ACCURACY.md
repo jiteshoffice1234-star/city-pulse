@@ -610,3 +610,18 @@ building face. Visual inference from the archetype. city.js cache v=4.25 ->
 4.26 (main.js, env.js, living_city.js), index.html main.js v=4.81 -> 4.82.
 New tools/test_shutters.mjs (SHUTTERS_OK); sweep 61/61; validate clean;
 node --check OK on city.js.
+
+## Electric poles and wire spans (Dec 15, 2026, Phase 3 depth)
+buildPoles() in city.js adds concrete electric poles with crossarms and three
+sagging conductor spans along the major roads (k <= 2; bridge roads skipped).
+Poles stand one per ~38 m on one side of the road (deterministic side and phase
+from the polyline start), offset just past the sidewalk edge, 8.2 m tall with a
+1.9 m crossarm at 7.45 m; base sits on the terrain height when the relief is
+on. Each span hangs three conductors (offsets -0.7 / 0 / 0.7 m across the arm)
+drawn as vertical ribbons with a parabolic sag (0.7-1.1 m) between pole tops.
+Geometry is baked into the same chunked pipeline as roads with real per-face
+normals and a DoubleSide Lambert material, and joins the road layer for chunk
+culling. Archetype layout (spacing and offsets are modelled, not surveyed).
+city.js cache 4.26 -> 4.27 (main.js, env.js, living_city.js), index.html
+main.js 4.82 -> 4.83. New tools/test_poles.mjs (POLES_OK); sweep 62/62;
+validate clean; node --check OK on city.js and main.js.

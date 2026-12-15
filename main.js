@@ -2,7 +2,7 @@ import * as THREE from './three.module.js?v=4.22';
 import { createLivingCity } from './living_city.js?v=4.85';
 import { GLTFLoader } from './GLTFLoader.js?v=4.22';
 import { OrbitControls } from './OrbitControls.js?v=4.22';
-import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.26';
+import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildPoles, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.27';
 import { createEnv, WEATHER } from './env.js?v=4.22';
 import { openGlobe, globeOpen } from './globe.js?v=4.22';
 import { setOrigin as geoSetOrigin, scale as geoScale, toLatLon as geoToLatLon, toXY as geoToXY } from './geo.js?v=4.22';
@@ -192,6 +192,9 @@ async function load() {
   const roadChunks = buildRoads(DATA.r, TERR ? terrainHAt : null); // Phase 1.5: drape roads on the relief
   const roadMat = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
   for (const c of roadChunks) { const m = new THREE.Mesh(c.geom, roadMat); m.renderOrder = 5; scene.add(m); layers.roads.push({ m, cx: c.cx, cz: c.cz }); }
+  const poleChunks = buildPoles(DATA.r, TERR ? terrainHAt : null); // Phase 3: electric poles + sagging spans on major roads
+  const poleMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  for (const c of poleChunks) { const m2 = new THREE.Mesh(c.geom, poleMat); m2.renderOrder = 6; scene.add(m2); layers.roads.push({ m: m2, cx: c.cx, cz: c.cz }); }
   window.__roadMat = roadMat;
   await tick();
   const bm = makeBuildingMaterial(U); bm.userData.sat = groundMat.userData.sat;

@@ -31,7 +31,7 @@ has(idx.includes('leaves Drone or Follow, on touch tap <b>Explore</b>'), 'help c
 has(idx.includes('On touch: pinch zooms, two fingers rotate, double-tap zooms, tap Explore leaves Follow, tap ? in the dock opens this list.'), 'help card touch summary present');
 
 // 5) cache bump
-has(idx.includes('main.js?v=4.82'), 'index.html serves main.js v=4.76');
+has(idx.includes('main.js?v=4.83'), 'index.html serves main.js v=4.76');
 has(!idx.includes('main.js?v=4.75'), 'old main cache tag gone');
 
 console.log(fail === 0 ? 'MOBILE_PASS_OK' : 'FAIL=' + fail);
