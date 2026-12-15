@@ -691,3 +691,17 @@ Two changes in buildPoles on this pass:
 city.js cache 4.30 -> 4.31 (main.js, env.js, living_city.js), index.html
 main.js 4.86 -> 4.87. test_poles.mjs needles updated (crossarm fix + 3 new
 transformer checks); sweep 65/65; validate clean; node --check OK on city.js.
+
+## Temple flags (Dec 16, 2026, Phase 3 depth)
+Mapped temples (ty === 4) already carried instanced spires; each now also gets
+a flagpole (1.7 m, dark steel) with a saffron pennant (0.72 x 0.4 m plane,
+0xe8621c, double-sided) rising from the spire tip, scaled with the spire and
+rotated to a deterministic per-temple heading. Flag instances live in the same
+500 m cells as the other roof props (culling and the stats getter both count
+them). Placement is anchored to the mapped temple footprint, not a survey of
+where flags actually stand; heading and presence are visual choices.
+
+main.js bump 4.87 -> 4.88 (city.js untouched). New tools/test_flags.mjs;
+test_roof_cells.mjs needles updated for the flags entry in the roofCells
+declaration, cull loop and stats getter; version needles bumped. Sweep 66/66;
+validate clean (buildings 31244); node --check OK.

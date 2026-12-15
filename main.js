@@ -394,7 +394,7 @@ function interiorPt(f) { // grid search for the point deepest inside the footpri
   return best ? { x: best[0], y: best[1], d: bd } : null;
 }
 function makeRoofProps() {
-  const r = rng(77), tanks = [], stairs = [], spires = [], A = [], So = [], Di = [], cLines = [], balc = [], walls = [];
+  const r = rng(77), tanks = [], stairs = [], spires = [], flags = [], A = [], So = [], Di = [], cLines = [], balc = [], walls = [];
   for (const b of DATA.b) {
     const [h, , f] = b; const n = f.length / 2; if (n < 3) continue;
     let a = 0;
@@ -402,7 +402,10 @@ function makeRoofProps() {
     a = Math.abs(a) / 2;
     if (a < 45) continue;
     const ip = interiorPt(f); if (!ip || ip.d < 1.6) continue;
-    if (b[3] === 4) { if (a <= 700) spires.push([ip.x, h, -ip.y, Math.min(1.25, 0.6 + Math.min(ip.d, 5) / 8)]); continue; }
+    if (b[3] === 4) {
+      if (a <= 700) { const ts = Math.min(1.25, 0.6 + Math.min(ip.d, 5) / 8); spires.push([ip.x, h, -ip.y, ts]); flags.push([ip.x, h + 3.3 * ts - 0.12, -ip.y, ts]); }
+      continue;
+    }
     const big = a > 200;
     const ok = (x, y, c) => polyClear(f, x, y) >= c;
     const tx = ip.x + (r() - 0.5) * 3, ty = ip.y + (r() - 0.5) * 3;
@@ -507,6 +510,13 @@ function makeRoofProps() {
   roofCells.tanks = mkRoofCells(T, tankGeo, tankMat, ([x, y, z, s]) => { d.position.set(x, y, z); d.scale.set(s, s, s); d.rotation.set(0, 0, 0); col.set([0x1d1d20, 0x1c3d6e, 0x2a2a2a, 0xd9d9d4][Math.floor(r() * 4)]); }, true);
   roofCells.stairs = mkRoofCells(S, stairGeo, stairMat, ([x, y, z, s]) => { d.position.set(x, y, z); d.scale.set(s, 1, s); d.rotation.set(0, r() * 3, 0); col.setHSL(0.09, 0.08, 0.55 + r() * 0.2); }, true);
   roofCells.spires = mkRoofCells(spires, spireGeo, spireMat, ([x, y, z, s]) => { d.position.set(x, y, z); d.scale.set(s, s, s); d.rotation.set(0, r() * 3, 0); col.set([0xc65a1e, 0xd9a441, 0x9c3232][Math.floor(r() * 3)]); }, true);
+  // Phase 3 depth: temple flags - a pole and a saffron pennant rising from the
+  // spire tip of mapped temples, the classic Mumbai-suburb temple read
+  const flagPieces = [];
+  const fpole = new THREE.CylinderGeometry(0.03, 0.045, 1.7, 6).translate(0, 0.85, 0); paintGeom(fpole, 0x3a3d40); flagPieces.push(fpole);
+  const fpenn = new THREE.PlaneGeometry(0.72, 0.4); fpenn.translate(0.37, 1.5, 0); paintGeom(fpenn, 0xe8621c); flagPieces.push(fpenn);
+  const flagGeo = mergeGeoms(flagPieces), flagMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  roofCells.flags = mkRoofCells(flags, flagGeo, flagMat, ([x, y, z, s]) => { d.position.set(x, y, z); d.scale.set(s, s, s); d.rotation.set(0, r() * 6.28, 0); }, false);
   // clothesline rig geometry baked at a nominal 4.2 m span, scaled per instance
   const rigPieces = [];
   const poleGeo = new THREE.CylinderGeometry(0.05, 0.065, 1.65, 6);
@@ -544,7 +554,7 @@ function makeRoofProps() {
   const wallGeo = new THREE.BoxGeometry(1, 1.55, 0.14).translate(0, 0.775, 0), wallMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   roofCells.walls = mkRoofCells(walls.slice(0, isTouch ? 3500 : 9000), wallGeo, wallMat, ([x, z, len, ry, cidx]) => { d.position.set(x, 0, z); d.scale.set(len, 1, 1); d.rotation.set(0, ry, 0); col.set(WALLC[cidx]); }, true);
 }
-let roofCells = { tanks: [], stairs: [], spires: [], lines: [], cloth: [], balc: [], walls: [], kit: { A: [], So: [], Di: [] } }; // Phase 1.6: one InstancedMesh per 500 m cell per roof-prop set
+let roofCells = { tanks: [], stairs: [], spires: [], flags: [], lines: [], cloth: [], balc: [], walls: [], kit: { A: [], So: [], Di: [] } }; // Phase 1.6: one InstancedMesh per 500 m cell per roof-prop set
 let roofLists = null; const tm_ph = null;
 
 // ---------- station nameboards (Mumbai-local yellow boards, canvas-rendered) ----------
@@ -1655,7 +1665,7 @@ function loop() {
   for (const l of layers.buildings) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; const sh = d < 1700; if (l.m.castShadow !== sh) l.m.castShadow = sh; }
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
   for (const c of treeCells) { if (!c.mesh) continue; const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; const sh = d < 1700; if (c.mesh.castShadow !== sh) c.mesh.castShadow = sh; if (c.nearGeo && c.farGeo) { const lodGeo = d > 2200 ? c.farGeo : c.nearGeo; if (c.mesh.geometry !== lodGeo) c.mesh.geometry = lodGeo; } }
-  for (const grp of [roofCells.tanks, roofCells.stairs, roofCells.spires, roofCells.lines, roofCells.cloth, roofCells.balc, roofCells.walls, roofCells.kit.A, roofCells.kit.So, roofCells.kit.Di]) for (const c of grp) { if (!c.mesh) continue; const dR = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = (c.on !== false) && dR < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; }
+  for (const grp of [roofCells.tanks, roofCells.stairs, roofCells.spires, roofCells.flags, roofCells.lines, roofCells.cloth, roofCells.balc, roofCells.walls, roofCells.kit.A, roofCells.kit.So, roofCells.kit.Di]) for (const c of grp) { if (!c.mesh) continue; const dR = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = (c.on !== false) && dR < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   const wetK = 1 - e.wet * 0.22; for (const m of wetMats) m.color.copy(m.userData.wetBase).multiplyScalar(wetK); // Phase 3 weather: wet ground darkens
   if (lightCells.length) { const lm = lightCells[0].pts.material; lm.opacity = Math.min(1, U.night.value * 1.1); lm.size = 22 * (1 + e.wet * 0.18); const litN = U.night.value > 0.02; for (const c of lightCells) { const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = litN && d < Q.cull + 500; if (c.pts.visible !== vis) c.pts.visible = vis; c.pts.geometry.setDrawRange(0, Math.max(0, Math.min(c.total, Q.lights - c.base))); } } // same global first-N cap as before, per cell
@@ -1693,7 +1703,7 @@ function loop() {
   }
 }
 
-window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, treeCells: treeCells.length, lightCells: lightCells.length, winCells: winCells.length, roofCells: roofCells.tanks.length + roofCells.stairs.length + roofCells.spires.length + roofCells.lines.length + roofCells.cloth.length + roofCells.balc.length + roofCells.walls.length + roofCells.kit.A.length + roofCells.kit.So.length + roofCells.kit.Di.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
+window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, treeCells: treeCells.length, lightCells: lightCells.length, winCells: winCells.length, roofCells: roofCells.tanks.length + roofCells.stairs.length + roofCells.spires.length + roofCells.flags.length + roofCells.lines.length + roofCells.cloth.length + roofCells.balc.length + roofCells.walls.length + roofCells.kit.A.length + roofCells.kit.So.length + roofCells.kit.Di.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
 
 load().then(() => {
   applyQuality(quality);
