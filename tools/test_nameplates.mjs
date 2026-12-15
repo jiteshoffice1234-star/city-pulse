@@ -7,7 +7,7 @@ const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 const has = (s, what) => { if (!s.includes(what)) throw new Error('missing: ' + what); };
 
-has(index, 'main.js?v=4.89');
+has(index, 'main.js?v=4.90');
 has(main, "ROAD_W, makeGroundMaterial");                       // ROAD_W imported from city.js
 has(main, 'function makeNamePlate(name)');                     // canvas texture factory
 has(main, "x.fillStyle = '#1d4e9e'");                          // MBMC blue plate

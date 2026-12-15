@@ -724,3 +724,20 @@ main.js bump 4.88 -> 4.89 (city.js untouched, ROAD_W now imported by
 main.js). New tools/test_nameplates.mjs (NAMEPLATES_OK); version needles
 bumped in 14 test files. Sweep 67/67; validate clean (buildings 31244);
 node --check OK.
+
+## Rooftop pigeon coops (Dec 16, 2026, Phase 3 depth)
+Mid-rise terraces (h 4-15 m, footprint over 60 sq m) now carry rooftop
+pigeon coops on about 9% of eligible roofs via the deterministic rng(77)
+stream: a wooden hutch near the parapet (offset toward the nearest edge,
+kept 1.2 m inside the footprint with a clearance check), with a plywood
+body, darker slanted roof slab, dark doorway and a landing perch, baked
+at unit scale and scaled 0.9-1.3 per instance, random deterministic
+heading. Coop instances live in the same 500 m roof-prop cells as the
+other props (cull loop and the stats getter both count them). Placement
+is a visual inference from the archetype; the share, sizes and headings
+are visual choices, not a survey of which roofs really keep pigeons.
+
+main.js bump 4.89 -> 4.90 (city.js untouched). New tools/test_coops.mjs
+(COOPS_OK); stale version/roofCells needles updated in test_flags,
+test_roof_cells and test_walls to match the added coops entry. Sweep
+68/68; validate clean (buildings 31244); node --check OK.

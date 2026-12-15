@@ -10,6 +10,6 @@ has('spires.push([ip.x, h, -ip.y, ts]); flags.push([ip.x, h + 3.3 * ts - 0.12, -
 has('roofCells.flags = mkRoofCells(flags, flagGeo, flagMat,', 'flag instances in the same 500 m cells');
 has("const flagGeo = mergeGeoms(flagPieces), flagMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });", 'pole + pennant merged, double-sided');
 has('paintGeom(fpenn, 0xe8621c);', 'saffron pennant colour');
-has('roofCells.spires, roofCells.flags, roofCells.lines,', 'flags join the cull loop');
-has('roofCells.spires.length + roofCells.flags.length + roofCells.lines.length', 'flags counted in the stats getter');
+has('roofCells.flags, roofCells.coops, roofCells.lines,', 'flags join the cull loop');
+has('roofCells.spires.length + roofCells.flags.length + roofCells.coops.length + roofCells.lines.length', 'flags counted in the stats getter');
 console.log('FLAGS_OK');
