@@ -705,3 +705,22 @@ main.js bump 4.87 -> 4.88 (city.js untouched). New tools/test_flags.mjs;
 test_roof_cells.mjs needles updated for the flags entry in the roofCells
 declaration, cull loop and stats getter; version needles bumped. Sweep 66/66;
 validate clean (buildings 31244); node --check OK.
+
+## Street name boards (Dec 16, 2026, Phase 3 depth)
+Named major roads (k <= 2) in roadnames.json - 24 unique names after the
+same dedupe the road labels use, paths of 260 m or more - now carry
+MBMC-style blue street name boards: a 2.75 m dark post with a 1.35 x 0.42 m
+blue plate (white English name, canvas-rendered, one texture per unique
+name) at about 2.5 m above terrain, spaced every 300 m along the road and
+offset to the roadside by the same deterministic side rule the electric
+poles use, facing the road. Roads whose name marks an elevated structure
+(flyover / bridge / creek) are skipped, so no signpost stands under a
+flyover at ground level. About 76 boards across the map
+(window.__cityNameplates). Placement comes from the real named-road
+geometry; plate heights, spacing and the side rule are visual choices, not
+a survey of where real MBMC plates stand.
+
+main.js bump 4.88 -> 4.89 (city.js untouched, ROAD_W now imported by
+main.js). New tools/test_nameplates.mjs (NAMEPLATES_OK); version needles
+bumped in 14 test files. Sweep 67/67; validate clean (buildings 31244);
+node --check OK.

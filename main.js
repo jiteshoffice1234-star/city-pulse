@@ -2,7 +2,7 @@ import * as THREE from './three.module.js?v=4.22';
 import { createLivingCity } from './living_city.js?v=4.85';
 import { GLTFLoader } from './GLTFLoader.js?v=4.22';
 import { OrbitControls } from './OrbitControls.js?v=4.22';
-import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildPoles, buildLines, makePath, sampleAt, rng, CH, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.31';
+import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildPoles, buildLines, makePath, sampleAt, rng, CH, ROAD_W, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.31';
 import { createEnv, WEATHER } from './env.js?v=4.22';
 import { openGlobe, globeOpen } from './globe.js?v=4.22';
 import { setOrigin as geoSetOrigin, scale as geoScale, toLatLon as geoToLatLon, toXY as geoToXY } from './geo.js?v=4.22';
@@ -195,6 +195,7 @@ async function load() {
   const poleChunks = buildPoles(DATA.r, TERR ? terrainHAt : null); // Phase 3: electric poles + sagging spans on major roads
   const poleMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   for (const c of poleChunks) { const m2 = new THREE.Mesh(c.geom, poleMat); m2.renderOrder = 6; scene.add(m2); layers.roads.push({ m: m2, cx: c.cx, cz: c.cz }); }
+  makeNamePlates(TERR ? terrainHAt : null); // Phase 3 depth: street name boards on named major roads
   window.__roadMat = roadMat;
   await tick();
   const bm = makeBuildingMaterial(U); bm.userData.sat = groundMat.userData.sat;
@@ -876,6 +877,60 @@ function makeLevelCrossings() {
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
 }
 
+// ---------- street name boards (MBMC-style blue plates on named major roads) ----------
+const plateTexCache = new Map();
+function makeNamePlate(name) {
+  if (plateTexCache.has(name)) return plateTexCache.get(name);
+  const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+  const x = c.getContext('2d');
+  x.fillStyle = '#1d4e9e'; x.fillRect(0, 0, 512, 160);
+  x.strokeStyle = '#e9e9e9'; x.lineWidth = 7; x.strokeRect(7, 7, 498, 146);
+  x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  // greedy two-line wrap for long names
+  let lines = [name];
+  let size = 52; x.font = 'bold ' + size + 'px Arial, sans-serif';
+  if (x.measureText(name).width > 440) {
+    const w = name.split(' '); let a = '';
+    for (let i = 0; i < w.length; i++) { if (x.measureText(a + w[i]).width > 440 && a) { a = a.trimEnd(); break; } a += w[i] + ' '; }
+    lines = [a.trim(), name.slice(a.length).trim()];
+  }
+  while (lines.some((L) => x.measureText(L).width > 440) && size > 26) { size -= 4; x.font = 'bold ' + size + 'px Arial, sans-serif'; }
+  if (lines.length === 1) x.fillText(lines[0], 256, 80); else { x.fillText(lines[0], 256, 56); x.fillText(lines[1], 256, 112); }
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; plateTexCache.set(name, t); return t;
+}
+function makeNamePlates(hAt) {
+  if (!RNAMES.length) return;
+  const group = new THREE.Group();
+  const postMat = new THREE.MeshLambertMaterial({ color: 0x3a3d40 });
+  const backMat = new THREE.MeshLambertMaterial({ color: 0x2a2d30 });
+  const seen = new Set(); let placed = 0;
+  for (const [n, k, f] of RNAMES) {
+    if (k > 2 || seen.has(n)) continue;
+    seen.add(n);
+    if (/flyover|bridge|creek/i.test(n)) continue; // no signposts under elevated structures
+    const p = makePath(f);
+    if (p.len < 260) continue;
+    const w = ROAD_W[k];
+    const side = Math.abs(Math.sin(f[0] * 12.9898 + f[1] * 78.233)) > 0.5 ? 1 : -1; // same deterministic side rule as the poles
+    const off = side * (w / 2 + 2.2);
+    const tex = makeNamePlate(n);
+    for (let s = 150; s < p.len - 20; s += 300) {
+      const o = {}; sampleAt(p, s, o);
+      const px = o.x + (-o.dy) * off, py = o.y + o.dx * off;
+      const base = hAt ? hAt(px, py) + 0.05 : 0.05;
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.75, 0.09), postMat);
+      post.position.set(px, base + 1.375, -py);
+      const a = side > 0 ? Math.atan2(o.dy, o.dx) : Math.atan2(-o.dy, -o.dx);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.49, 0.04), backMat);
+      back.position.set(px, base + 2.5, -py); back.rotation.y = a;
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.42), new THREE.MeshLambertMaterial({ map: tex }));
+      face.position.set(px - Math.sin(a) * 0.03, base + 2.5, -py - Math.cos(a) * 0.03); face.rotation.y = a;
+      group.add(post, back, face); placed++;
+    }
+  }
+  scene.add(group);
+  window.__cityNameplates = placed;
+}
 // ---------- bus stops (OSM highway=bus_stop, 59 real stops) ----------
 function makeBusStops() {
   if (!BUSSTOPS.length) return;
