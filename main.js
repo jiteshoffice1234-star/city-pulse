@@ -391,7 +391,7 @@ function interiorPt(f) { // grid search for the point deepest inside the footpri
   return best ? { x: best[0], y: best[1], d: bd } : null;
 }
 function makeRoofProps() {
-  const r = rng(77), tanks = [], stairs = [], spires = [], A = [], So = [], Di = [], cLines = [], balc = [];
+  const r = rng(77), tanks = [], stairs = [], spires = [], A = [], So = [], Di = [], cLines = [], balc = [], walls = [];
   for (const b of DATA.b) {
     const [h, , f] = b; const n = f.length / 2; if (n < 3) continue;
     let a = 0;
@@ -437,6 +437,32 @@ function makeRoofProps() {
         const w = Math.min(2.8, Math.max(1.4, el * 0.55)), ry = Math.atan2(dy, dx);
         const bx = mx + nx * 0.6, by2 = my + ny * 0.6;
         for (let k = 1, nf = Math.min(6, Math.floor((h - 1.5) / 3)); k <= nf; k++) if (r() < 0.85) balc.push([bx, 3 * k, -by2, w, ry]);
+      }
+    }
+    // Phase 3 depth: compound walls around low-rise plots - a plaster wall ring
+    // 2 m out from the footprint with a gate gap facing the longest edge.
+    if (h < 7 && a > 100 && a < 500 && ip.d >= 3 && r() < 0.38) {
+      let wx0 = 1e9, wx1 = -1e9, wy0 = 1e9, wy1 = -1e9;
+      for (let i = 0; i < n; i++) { wx0 = Math.min(wx0, f[i * 2]); wx1 = Math.max(wx1, f[i * 2]); wy0 = Math.min(wy0, f[i * 2 + 1]); wy1 = Math.max(wy1, f[i * 2 + 1]); }
+      const bx0 = wx0 - 2, bx1 = wx1 + 2, by0 = wy0 - 2, by1 = wy1 + 2;
+      if ((bx1 - bx0) < 26 && (by1 - by0) < 26 && polyClear(f, bx0, by0) >= 2.4 && polyClear(f, bx1, by0) >= 2.4 && polyClear(f, bx0, by1) >= 2.4 && polyClear(f, bx1, by1) >= 2.4) {
+        let bl2 = 0, bmx2 = (wx0 + wx1) / 2, bmy2 = (wy0 + wy1) / 2;
+        for (let i = 0; i < n; i++) { const j = (i + 1) % n; const ex3 = f[j * 2] - f[i * 2], ey3 = f[j * 2 + 1] - f[i * 2 + 1]; const l3 = ex3 * ex3 + ey3 * ey3; if (l3 > bl2) { bl2 = l3; bmx2 = (f[i * 2] + f[j * 2]) / 2; bmy2 = (f[i * 2 + 1] + f[j * 2 + 1]) / 2; } }
+        const ci = Math.floor(r() * 4), G = 3.4;
+        const dS = bmy2 - by0, dN = by1 - bmy2, dW = bmx2 - bx0, dE = bx1 - bmx2;
+        if (Math.min(dS, dN) <= Math.min(dW, dE)) {
+          const gy = dS < dN ? by0 : by1, gx = Math.max(bx0 + 1.8, Math.min(bx1 - 1.8, bmx2));
+          const seg = (x0, x1) => { const L = x1 - x0; if (L > 0.8) walls.push([(x0 + x1) / 2, -gy, L, 0, ci]); };
+          seg(bx0, gx - G / 2); seg(gx + G / 2, bx1);
+          walls.push([bx0, -(by0 + by1) / 2, by1 - by0, Math.PI / 2, ci]);
+          walls.push([bx1, -(by0 + by1) / 2, by1 - by0, Math.PI / 2, ci]);
+        } else {
+          const gx = dW < dE ? bx0 : bx1, gy = Math.max(by0 + 1.8, Math.min(by1 - 1.8, bmy2));
+          const seg = (y0, y1) => { const L = y1 - y0; if (L > 0.8) walls.push([gx, -(y0 + y1) / 2, L, Math.PI / 2, ci]); };
+          seg(by0, gy - G / 2); seg(gy + G / 2, by1);
+          walls.push([(bx0 + bx1) / 2, -by0, bx1 - bx0, 0, ci]);
+          walls.push([(bx0 + bx1) / 2, -by1, bx1 - bx0, 0, ci]);
+        }
       }
     }
   }
@@ -510,8 +536,12 @@ function makeRoofProps() {
   }
   const balcGeo = mergeGeoms(balcPieces), balcMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   roofCells.balc = mkRoofCells(balc.slice(0, isTouch ? 3500 : 9000), balcGeo, balcMat, ([x, y, z, w, ry]) => { d.position.set(x, y, z); d.scale.set(w / 2.6, 1, 1); d.rotation.set(0, ry, 0); }, false);
+  // compound walls: one unit plaster slab per segment, length scaled per instance
+  const WALLC = [0xcfc5ab, 0xbfae94, 0xa8b0a4, 0xd6d0c2];
+  const wallGeo = new THREE.BoxGeometry(1, 1.55, 0.14).translate(0, 0.775, 0), wallMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  roofCells.walls = mkRoofCells(walls.slice(0, isTouch ? 3500 : 9000), wallGeo, wallMat, ([x, z, len, ry, cidx]) => { d.position.set(x, 0, z); d.scale.set(len, 1, 1); d.rotation.set(0, ry, 0); col.set(WALLC[cidx]); }, true);
 }
-let roofCells = { tanks: [], stairs: [], spires: [], lines: [], cloth: [], balc: [], kit: { A: [], So: [], Di: [] } }; // Phase 1.6: one InstancedMesh per 500 m cell per roof-prop set
+let roofCells = { tanks: [], stairs: [], spires: [], lines: [], cloth: [], balc: [], walls: [], kit: { A: [], So: [], Di: [] } }; // Phase 1.6: one InstancedMesh per 500 m cell per roof-prop set
 let roofLists = null; const tm_ph = null;
 
 // ---------- station nameboards (Mumbai-local yellow boards, canvas-rendered) ----------
@@ -1622,7 +1652,7 @@ function loop() {
   for (const l of layers.buildings) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; const sh = d < 1700; if (l.m.castShadow !== sh) l.m.castShadow = sh; }
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
   for (const c of treeCells) { if (!c.mesh) continue; const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; const sh = d < 1700; if (c.mesh.castShadow !== sh) c.mesh.castShadow = sh; if (c.nearGeo && c.farGeo) { const lodGeo = d > 2200 ? c.farGeo : c.nearGeo; if (c.mesh.geometry !== lodGeo) c.mesh.geometry = lodGeo; } }
-  for (const grp of [roofCells.tanks, roofCells.stairs, roofCells.spires, roofCells.lines, roofCells.cloth, roofCells.balc, roofCells.kit.A, roofCells.kit.So, roofCells.kit.Di]) for (const c of grp) { if (!c.mesh) continue; const dR = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = (c.on !== false) && dR < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; }
+  for (const grp of [roofCells.tanks, roofCells.stairs, roofCells.spires, roofCells.lines, roofCells.cloth, roofCells.balc, roofCells.walls, roofCells.kit.A, roofCells.kit.So, roofCells.kit.Di]) for (const c of grp) { if (!c.mesh) continue; const dR = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = (c.on !== false) && dR < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   const wetK = 1 - e.wet * 0.22; for (const m of wetMats) m.color.copy(m.userData.wetBase).multiplyScalar(wetK); // Phase 3 weather: wet ground darkens
   if (lightCells.length) { const lm = lightCells[0].pts.material; lm.opacity = Math.min(1, U.night.value * 1.1); lm.size = 22 * (1 + e.wet * 0.18); const litN = U.night.value > 0.02; for (const c of lightCells) { const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = litN && d < Q.cull + 500; if (c.pts.visible !== vis) c.pts.visible = vis; c.pts.geometry.setDrawRange(0, Math.max(0, Math.min(c.total, Q.lights - c.base))); } } // same global first-N cap as before, per cell
@@ -1660,7 +1690,7 @@ function loop() {
   }
 }
 
-window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, treeCells: treeCells.length, lightCells: lightCells.length, winCells: winCells.length, roofCells: roofCells.tanks.length + roofCells.stairs.length + roofCells.spires.length + roofCells.lines.length + roofCells.cloth.length + roofCells.balc.length + roofCells.kit.A.length + roofCells.kit.So.length + roofCells.kit.Di.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
+window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, treeCells: treeCells.length, lightCells: lightCells.length, winCells: winCells.length, roofCells: roofCells.tanks.length + roofCells.stairs.length + roofCells.spires.length + roofCells.lines.length + roofCells.cloth.length + roofCells.balc.length + roofCells.walls.length + roofCells.kit.A.length + roofCells.kit.So.length + roofCells.kit.Di.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
 
 load().then(() => {
   applyQuality(quality);

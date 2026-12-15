@@ -580,3 +580,19 @@ valance) so one shop reads as one shop. pushQuad gained an optional lit paramete
 fabric does not glow at night. city.js cache v=4.24 -> 4.25 (main.js, env.js,
 living_city.js), index.html main.js v=4.79 -> 4.80. Sweep 59/59 (new
 tools/test_awnings.mjs), validate clean, node --check OK on city.js and main.js.
+
+## Compound walls (Dec 15, 2026, Phase 3 depth)
+Low-rise buildings (h < 7) on roomy plots (area 100-500 sq m, >= 3 m interior
+clearance, ~38% via the rng(77) stream) get a plaster compound wall ring 2 m out
+from the footprint bounding box, 1.55 m tall, 0.14 m thick, capped at 26 m per
+side and skipped when its four corners sit less than 2.4 m from the footprint.
+A 3.4 m gate gap opens on the side nearest the longest footprint edge midpoint.
+Built as unit wall slabs (one per segment, length scaled per instance), one
+InstancedMesh per 500 m cell per plaster tone choice, per-instance colour from a
+4-tone palette, same frame-loop culling as the other prop sets. Visual inference
+from the archetype, not a survey of which plots really hold compounds; rings are
+bounding-box rectangles, so an L-shaped footprint's ring may cross a neighbouring
+structure in dense blocks. index.html main.js v=4.80 -> 4.81; cull/stats needles
+in test_roof_cells, test_balconies and test_clotheslines updated to include the
+walls set. New tools/test_walls.mjs (WALLS_OK); sweep 60/60; validate clean;
+node --check OK.
