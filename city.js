@@ -329,6 +329,45 @@ export function buildBuildings(list, opts) {
         }
       }
     }
+    // Phase 3 depth: chawl verandas - a shared covered walkway with a colonnade
+    // along the long facade of low walk-up rows, the classic Mumbai chawl read
+    const chlSeed = Math.abs(Math.sin((cx + 3.17) * 26.147 + (cy + 7.31) * 51.719) * 43758.5453) % 1;
+    let chlE = -1, chlLen = 0;
+    for (let i = 0; i < m; i++) { const p = contour[i], q = contour[(i + 1) % m]; const l = Math.hypot(q.x - p.x, q.y - p.y); if (l > chlLen) { chlLen = l; chlE = i; } }
+    const chlDepth = ar0 / chlLen;
+    if (!stilt && !isHut && ty <= 1 && h >= 7 && h <= 11 && ar0 >= 90 && chlLen >= 14 && chlDepth >= 4 && chlDepth <= 10 && chlSeed < 0.6) {
+      const cp = contour[chlE], cq = contour[(chlE + 1) % m];
+      const cux = (cq.x - cp.x) / chlLen, cuy = (cq.y - cp.y) / chlLen;
+      let cnx = -cuy, cny = cux;
+      if (cnx * ((cp.x + cq.x) / 2 - cx) + cny * ((cp.y + cq.y) / 2 - cy) < 0) { cnx = -cnx; cny = -cny; } // outward normal
+      const chlPush = (vs, nn, colr) => {
+        const e1 = [vs[1][0] - vs[0][0], vs[1][1] - vs[0][1], vs[1][2] - vs[0][2]];
+        const e2 = [vs[2][0] - vs[0][0], vs[2][1] - vs[0][1], vs[2][2] - vs[0][2]];
+        const crx = e1[1] * e2[2] - e1[2] * e2[1], cry = e1[2] * e2[0] - e1[0] * e2[2], crz = e1[0] * e2[1] - e1[1] * e2[0];
+        const order = (crx * nn[0] + cry * nn[1] + crz * nn[2] < 0) ? [vs[0], vs[3], vs[2], vs[1]] : vs;
+        const b0 = c.pos.length / 3;
+        for (const v of order) { c.pos.push(v[0], v[1], v[2]); c.nor.push(nn[0], nn[1], nn[2]); c.col.push(colr.r, colr.g, colr.b); c.lit.push(0); }
+        c.idx.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3);
+      };
+      const chlW = (a, b, y) => [cp.x + cux * a + cnx * b, yb + y, -(cp.y + cuy * a + cny * b)];
+      const chlSlab = base.clone().multiplyScalar(shade * 0.92), chlPl = base.clone().multiplyScalar(shade * 0.78);
+      const chlColC = new THREE.Color(0xd8d2c4).multiplyScalar(shade);
+      const chlTop = 2.55, chlBot = chlTop - 0.14, chlO0 = 0.15, chlO1 = 1.9, chlOc = chlO1 - 0.2;
+      chlPush([chlW(0, chlO0, yb + chlTop), chlW(chlLen, chlO0, yb + chlTop), chlW(chlLen, chlO1, yb + chlTop), chlW(0, chlO1, yb + chlTop)], [0, 1, 0], chlSlab);      // slab top
+      chlPush([chlW(0, chlO1, yb + chlBot), chlW(chlLen, chlO1, yb + chlBot), chlW(chlLen, chlO0, yb + chlBot), chlW(0, chlO0, yb + chlBot)], [0, -1, 0], chlSlab);      // slab underside
+      chlPush([chlW(0, chlO1, yb + chlBot), chlW(chlLen, chlO1, yb + chlBot), chlW(chlLen, chlO1, yb + chlTop), chlW(0, chlO1, yb + chlTop)], [cnx, 0, -cny], chlSlab);  // outer fascia
+      chlPush([chlW(0, chlO0 - 0.05, yb + 0.22), chlW(chlLen, chlO0 - 0.05, yb + 0.22), chlW(chlLen, chlO1 - 0.35, yb + 0.22), chlW(0, chlO1 - 0.35, yb + 0.22)], [0, 1, 0], chlPl);      // plinth top
+      chlPush([chlW(0, chlO1 - 0.35, yb), chlW(chlLen, chlO1 - 0.35, yb), chlW(chlLen, chlO1 - 0.35, yb + 0.22), chlW(0, chlO1 - 0.35, yb + 0.22)], [cnx, 0, -cny], chlPl);              // plinth kerb
+      const chlN = Math.max(2, Math.round(chlLen / 3.2));
+      for (let ci = 0; ci <= chlN; ci++) {
+        const ca = (chlLen * ci) / chlN, hx = 0.07;
+        const chlC = (da, db, y) => chlW(ca + da, chlOc + db, y);
+        chlPush([chlC(-hx, -hx, yb + 0.22), chlC(-hx, hx, yb + 0.22), chlC(-hx, hx, yb + chlBot), chlC(-hx, -hx, yb + chlBot)], [-cux, 0, cuy], chlColC);
+        chlPush([chlC(hx, -hx, yb + 0.22), chlC(hx, hx, yb + 0.22), chlC(hx, hx, yb + chlBot), chlC(hx, -hx, yb + chlBot)], [cux, 0, -cuy], chlColC);
+        chlPush([chlC(-hx, -hx, yb + 0.22), chlC(hx, -hx, yb + 0.22), chlC(hx, -hx, yb + chlBot), chlC(-hx, -hx, yb + chlBot)], [-cnx, 0, cny], chlColC);
+        chlPush([chlC(-hx, hx, yb + 0.22), chlC(hx, hx, yb + 0.22), chlC(hx, hx, yb + chlBot), chlC(-hx, hx, yb + chlBot)], [cnx, 0, -cny], chlColC);
+      }
+    }
   }
   const out = [];
   for (const c of chunks.values()) {

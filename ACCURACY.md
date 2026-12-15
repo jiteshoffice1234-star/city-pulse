@@ -638,3 +638,19 @@ choices, not a survey of real sheet profiles. city.js cache 4.27 -> 4.28
 (main.js, env.js, living_city.js), index.html main.js 4.83 -> 4.84. New
 tools/test_hutcorr.mjs (HUTCORR_OK); sweep 63/63; validate clean; node
 --check OK on city.js.
+
+## Chawl verandas (Dec 15, 2026, Phase 3 depth)
+Long low walk-up rows (ty <= 1, h 7-11 m, footprint >= 90 sq m, longest edge
+>= 14 m, average cross-depth 4-10 m, ~60% via a deterministic centroid hash)
+now get a chawl veranda: a shared covered walkway along their longest facade -
+concrete slab (top, underside, outer fascia) at 2.41-2.55 m reaching 1.9 m out
+from the wall, a 0.22 m plinth to 1.55 m out, and a colonnade of 0.14 m square
+columns every ~3.2 m from plinth top to slab underside. All quads lit=0 with
+per-face normals through a local pushQ (winding auto-corrected); stilt buildings
+and huts are excluded so it never collides with the shopfront interiors or the
+compound walls (walls only fire below 7 m). About 96 buildings qualify. The
+veranda is a visual inference from the archetype; column spacing and heights
+are visual choices, not a survey of real chawls. city.js cache 4.28 -> 4.29
+(main.js, env.js, living_city.js), index.html main.js 4.84 -> 4.85. New
+tools/test_chawl.mjs (CHAWL_OK); sweep 64/64; validate clean; node --check OK
+on city.js.

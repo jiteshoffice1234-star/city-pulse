@@ -12,6 +12,6 @@ has('const hcAlong = hcEx >= hcEy; // bands repeat along the longer axis', 'band
 has('const hcCnt = Math.min(26, Math.floor((hcSpan - 2 * hcPad) / hcStep));', 'band count capped at 26');
 has('const hcCol = roof.clone().multiplyScalar(hcI % 2 ? 1.0 : 0.8);', 'alternating band brightness over the roof colour');
 has('c.nor.push(0, 1, 0); c.col.push(hcCol.r, hcCol.g, hcCol.b); c.lit.push(0);', 'up-facing bands, non-lit');
-if (!main.includes("city.js?v=4.28'")) throw new Error('main.js not importing city.js 4.28');
-if (!idx.includes('main.js?v=4.84')) throw new Error('index.html not serving main.js v=4.84');
+if (!main.includes("city.js?v=4.29'")) throw new Error('main.js not importing city.js 4.28');
+if (!idx.includes('main.js?v=4.85')) throw new Error('index.html not serving main.js v=4.84');
 console.log('HUTCORR_OK');
