@@ -34,15 +34,15 @@ for (const part of ['floor slab', 'back wall', 'shelf board', 'goods row', 'coun
   has(body.includes(part), 'interior part built: ' + part);
 }
 const pushQuad = body.slice(body.indexOf('const pushQuad'), body.indexOf('const boxW'));
-has(pushQuad.includes('c.lit.push(2)'), 'interior quads carry lit=2 (shader shopfront band stays off them)');
+has(pushQuad.includes('c.lit.push(litV)') && pushQuad.includes('litV = 2'), 'interior quads carry lit=2 by default (shader shopfront band stays off them)');
 has(pushQuad.includes('c.pos.push(v[0], v[1], v[2])'), 'interior quads push world-space vertices');
 has(pushQuad.includes('[vs[0], vs[3], vs[2], vs[1]]'), 'winding is fixed against the face normal');
 
 // 4) caches bumped
-has(main.includes("city.js?v=4.24"), 'main.js imports city.js 4.24');
-has(env.includes("city.js?v=4.24"), 'env.js imports city.js 4.24');
-has(living.includes("city.js?v=4.24"), 'living_city.js imports city.js 4.24');
-has(idx.includes('main.js?v=4.79'), 'index.html serves main.js 4.76');
+has(main.includes("city.js?v=4.25"), 'main.js imports city.js 4.24');
+has(env.includes("city.js?v=4.25"), 'env.js imports city.js 4.24');
+has(living.includes("city.js?v=4.25"), 'living_city.js imports city.js 4.24');
+has(idx.includes('main.js?v=4.80'), 'index.html serves main.js 4.76');
 has(!s.includes('city.js?v=4.23'), 'old city cache tag gone from sources');
 
 console.log(fail ? 'FAIL=' + fail : 'SHOP_INTERIORS_OK');

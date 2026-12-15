@@ -168,14 +168,14 @@ export function buildBuildings(list, opts) {
           let scx = bmx - wx * 1.9, scy = bmy - wy * 1.9; // plan coords (x, y); 1.9 m in from the street edge
           if (clearF(scx, scy) < 1.35) { scx = ipx; scy = ipy; } // L-shapes fall back to the deepest point
           const P = (a, b, y) => [scx + ux * a + wx * b, yb + y, -(scy + uy * a + wy * b)];
-          const pushQuad = (vs, nn, colr) => {
+          const pushQuad = (vs, nn, colr, litV = 2) => {
             const e1 = [vs[1][0] - vs[0][0], vs[1][1] - vs[0][1], vs[1][2] - vs[0][2]];
             const e2 = [vs[2][0] - vs[0][0], vs[2][1] - vs[0][1], vs[2][2] - vs[0][2]];
             const cxp = e1[1] * e2[2] - e1[2] * e2[1], cyp = e1[2] * e2[0] - e1[0] * e2[2], czp = e1[0] * e2[1] - e1[1] * e2[0];
             let order = vs;
             if (cxp * nn[0] + cyp * nn[1] + czp * nn[2] < 0) order = [vs[0], vs[3], vs[2], vs[1]];
             const b0 = c.pos.length / 3;
-            for (const v of order) { c.pos.push(v[0], v[1], v[2]); c.nor.push(nn[0], nn[1], nn[2]); c.col.push(colr.r, colr.g, colr.b); c.lit.push(2); }
+            for (const v of order) { c.pos.push(v[0], v[1], v[2]); c.nor.push(nn[0], nn[1], nn[2]); c.col.push(colr.r, colr.g, colr.b); c.lit.push(litV); }
             c.idx.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3);
           };
           const boxW = (a0, a1, b0, b1, y0, y1, colr) => {
@@ -200,6 +200,18 @@ export function buildBuildings(list, opts) {
           }
           boxW(-0.9, 0.9, 0.35, 0.85, 0.1, 1.0, COUNTER);            // counter
           boxW(-1.3, 1.3, 1.0, 1.09, 2.08, 2.32, new THREE.Color(SIGNC).multiplyScalar(1.15)); // signboard over the front
+          // awning over the shopfront: sloped fabric slab with a hanging valance,
+          // coloured from the same palette as the goods so one shop reads as one shop
+          const awnC = new THREE.Color([0xd94f3d, 0x2f7f4f, 0xd9a441, 0x3f6ea8][gsel]).multiplyScalar(0.95);
+          const awnD = awnC.clone().multiplyScalar(0.72);
+          const AW = 1.45, AB0 = 1.09, AB1 = 2.05, AY0 = 2.36, AY1 = 2.02, ATH = 0.06;
+          const Q4 = (a0, b0, y0, a1, b1, y1) => [P(a0, b0, y0), P(a1, b0, y0), P(a1, b1, y1), P(a0, b1, y1)];
+          pushQuad(Q4(-AW, AB0, AY0, AW, AB1, AY1), [0, 1, 0], awnC, 0);              // top face, sloping down to the street
+          pushQuad(Q4(-AW, AB0, AY0 - ATH, AW, AB1, AY1 - ATH), [0, -1, 0], awnD, 0); // underside
+          pushQuad([P(-AW, AB1, AY1), P(AW, AB1, AY1), P(AW, AB1, AY1 - ATH), P(-AW, AB1, AY1 - ATH)], [wx, 0, wy], awnC, 0);   // front edge strip
+          pushQuad([P(-AW, AB0, AY0), P(-AW, AB1, AY1), P(-AW, AB1, AY1 - ATH), P(-AW, AB0, AY0 - ATH)], [-ux, 0, -uy], awnD, 0); // left side
+          pushQuad([P(AW, AB0, AY0), P(AW, AB1, AY1), P(AW, AB1, AY1 - ATH), P(AW, AB0, AY0 - ATH)], [ux, 0, uy], awnD, 0);       // right side
+          pushQuad([P(-AW, AB1, AY1), P(AW, AB1, AY1), P(AW, AB1, AY1 - 0.3), P(-AW, AB1, AY1 - 0.3)], [wx, 0, wy], awnD, 0);    // hanging valance
         }
       }
     }

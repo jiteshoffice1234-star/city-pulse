@@ -568,3 +568,15 @@ normal (verified away from the polygon centroid), width scales to the edge
 Same frame-loop cell culling as the other roof props, counted in stats. main.js
 cache v=4.78 -> 4.79. Sweep 58/58 (new tools/test_balconies.mjs), validate clean,
 node --check OK.
+
+## Shopfront awnings (Dec 15, 2026, Phase 3 depth)
+Every shop with a lit interior and signboard (the shopSeed < 0.45 subset) now gets
+a sloped fabric awning over its front: top face, underside, front edge strip, two
+side faces and a hanging valance, built through the same pushQuad pipeline as the
+interior. Slope drops from y 2.36 at the wall to 2.02 at the outer edge (2.05 m
+out), 2.9 m wide, colour keyed to the shop's goods palette (darkened underside and
+valance) so one shop reads as one shop. pushQuad gained an optional lit parameter
+(default 2, all existing interior calls unchanged); awning faces pass lit=0 so the
+fabric does not glow at night. city.js cache v=4.24 -> 4.25 (main.js, env.js,
+living_city.js), index.html main.js v=4.79 -> 4.80. Sweep 59/59 (new
+tools/test_awnings.mjs), validate clean, node --check OK on city.js and main.js.

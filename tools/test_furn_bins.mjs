@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const src = readFileSync(new URL('../living_city.js', import.meta.url), 'utf8');
 let fail = 0;
 const has = (needle, why) => { if (!src.includes(needle)) { console.log('MISS: ' + why); fail++; } };
-has("import { mergeGeoms, paintGeom } from './city.js?v=4.24';", 'geometry helpers imported from city.js');
+has("import { mergeGeoms, paintGeom } from './city.js?v=4.25';", 'geometry helpers imported from city.js');
 has('const bins = [];', 'bins placement array exists');
 has('bins.length < 20', 'market-zone bins capped');
 has('bins.length >= 26) break;', 'park bins capped');
