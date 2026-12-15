@@ -689,7 +689,7 @@ export function buildPoles(roads, hAt) {
         const c = chunkOf(px, py);
         const pc = poleC.clone().multiplyScalar(0.92 + 0.14 * Math.abs(Math.sin(px * 7.7 + py * 3.1)));
         box(c, px, base, -py, 0.09, 8.2, 0.09, pc);                          // concrete pole
-        boxO(c, px, py, base, dxn, dyn, 0.05, 0.95, 0, 7.45, 0.14, armC);    // crossarm across the road
+        boxO(c, px, py, base + 7.45, dxn, dyn, 0.05, 0.95, 0.14, armC);      // crossarm across the road at 7.45 m
         poles.push([px, py, dxn, dyn, base + 7.62]);
         next += 38;
       }
@@ -718,6 +718,20 @@ export function buildPoles(roads, hAt) {
           prev = [wx, wy, wh];
         }
       }
+    }
+    // Phase 3 depth: pad-mounted transformer boxes beside every fifth pole,
+    // one step further out from the road than the pole itself
+    const txPhase = Math.floor(Math.abs(Math.sin(f[0] * 5.13 + f[1] * 2.77)) * 5) % 5;
+    for (let ti = txPhase; ti < poles.length; ti += 5) {
+      const tpx = poles[ti][0], tpy = poles[ti][1], tdx = poles[ti][2], tdy = poles[ti][3];
+      const sgn = off < 0 ? -1 : 1;
+      const txp = tpx - tdy * sgn * 0.95, typ = tpy + tdx * sgn * 0.95;
+      const tb = hAt ? hAt(txp, typ) + 0.05 : 0.3;
+      const tc = chunkOf(txp, typ);
+      const tshade = 0.9 + 0.2 * Math.abs(Math.sin(tpx * 3.3 + tpy * 1.7));
+      const tcol = new THREE.Color(0x6e7268).multiplyScalar(tshade), tlidC = new THREE.Color(0x565a54).multiplyScalar(tshade);
+      boxO(tc, txp, typ, tb, tdx, tdy, 0.7, 0.5, 1.15, tcol);          // transformer body
+      boxO(tc, txp, typ, tb + 1.15, tdx, tdy, 0.74, 0.54, 0.09, tlidC); // lid
     }
   }
   const out = [];

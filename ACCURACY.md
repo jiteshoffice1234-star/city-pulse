@@ -670,3 +670,24 @@ share are visual choices, not a survey of which roofs really carry hoardings.
 city.js cache 4.29 -> 4.30 (main.js, env.js, living_city.js), index.html
 main.js 4.85 -> 4.86. New tools/test_bb.mjs (BB_OK); sweep 65/65; validate
 clean; node --check OK on city.js.
+
+## Transformer boxes + crossarm fix (Dec 15, 2026, Phase 3 depth)
+Two changes in buildPoles on this pass:
+
+1. Bug fix: the pole crossarm call passed more arguments than boxO accepts,
+   so its height landed on 0 and crossarms drew as nothing since the poles
+   shipped in e08e47c. The call now reads boxO(c, px, py, base + 7.45, dxn,
+   dyn, 0.05, 0.95, 0.14, armC): a 1.9 m arm across the road, 0.14 m tall,
+   0.05 m deep, at 7.45 m. No live screenshot had ever confirmed a crossarm,
+   and the wiring test asserted the buggy call string; the needle is fixed.
+
+2. New: pad-mounted transformer boxes beside every fifth pole on major roads
+   (k <= 2, bridges skipped), one step further out from the road than the
+   pole itself: a 1.4 x 1.0 x 1.15 m grey-green body oriented along the road
+   on terrain-drapped ground, with a slightly larger lid band. Phase per road
+   is deterministic from the polyline start hash. Box sizes and the share of
+   poles are visual choices, not a survey of where real DTRs stand.
+
+city.js cache 4.30 -> 4.31 (main.js, env.js, living_city.js), index.html
+main.js 4.86 -> 4.87. test_poles.mjs needles updated (crossarm fix + 3 new
+transformer checks); sweep 65/65; validate clean; node --check OK on city.js.

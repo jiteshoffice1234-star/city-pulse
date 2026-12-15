@@ -39,10 +39,10 @@ has(pushQuad.includes('c.pos.push(v[0], v[1], v[2])'), 'interior quads push worl
 has(pushQuad.includes('[vs[0], vs[3], vs[2], vs[1]]'), 'winding is fixed against the face normal');
 
 // 4) caches bumped
-has(main.includes("city.js?v=4.30"), 'main.js imports city.js 4.24');
-has(env.includes("city.js?v=4.30"), 'env.js imports city.js 4.24');
-has(living.includes("city.js?v=4.30"), 'living_city.js imports city.js 4.24');
-has(idx.includes('main.js?v=4.86'), 'index.html serves main.js 4.76');
+has(main.includes("city.js?v=4.31"), 'main.js imports city.js 4.24');
+has(env.includes("city.js?v=4.31"), 'env.js imports city.js 4.24');
+has(living.includes("city.js?v=4.31"), 'living_city.js imports city.js 4.24');
+has(idx.includes('main.js?v=4.87'), 'index.html serves main.js 4.76');
 has(!s.includes('city.js?v=4.23'), 'old city cache tag gone from sources');
 
 console.log(fail ? 'FAIL=' + fail : 'SHOP_INTERIORS_OK');
