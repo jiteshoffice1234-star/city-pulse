@@ -22,6 +22,6 @@ mhas('buildRoads, buildPoles, buildLines', 'main imports buildPoles');
 mhas('const poleChunks = buildPoles(DATA.r, TERR ? terrainHAt : null); // Phase 3: electric poles + sagging spans on major roads', 'main builds pole chunks');
 mhas('const poleMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });', 'DoubleSide wire material');
 mhas('layers.roads.push({ m: m2, cx: c.cx, cz: c.cz });', 'poles join the road layer for culling');
-mhas("city.js?v=4.27'", 'main imports city.js 4.27');
-if (!idx.includes('main.js?v=4.83')) throw new Error('index.html not serving main.js v=4.83');
+mhas("city.js?v=4.28'", 'main imports city.js 4.27');
+if (!idx.includes('main.js?v=4.84')) throw new Error('index.html not serving main.js v=4.83');
 console.log('POLES_OK');

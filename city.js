@@ -284,6 +284,26 @@ export function buildBuildings(list, opts) {
       const cr = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x);
       if (cr > 0) c.idx.push(r0 + t[0], r0 + t[1], r0 + t[2]); else c.idx.push(r0 + t[0], r0 + t[2], r0 + t[1]);
     }
+    if (isHut) {
+      // corrugated sheet ridging: alternating-brightness bands laid across the
+      // roof so the small sheet-roofed structures read as corrugated metal
+      const hcEx = maxx - minx, hcEy = maxy - miny;
+      const hcAlong = hcEx >= hcEy; // bands repeat along the longer axis
+      const hcSpan = hcAlong ? hcEx : hcEy;
+      const hcPad = 0.12, hcStep = 0.55;
+      const hcCnt = Math.min(26, Math.floor((hcSpan - 2 * hcPad) / hcStep));
+      const hcY = yb + h + 0.02;
+      for (let hcI = 0; hcI < hcCnt; hcI++) {
+        const hcA = hcPad + hcI * hcStep, hcB = Math.min(hcA + hcStep * 0.62, hcSpan - hcPad);
+        const hcCol = roof.clone().multiplyScalar(hcI % 2 ? 1.0 : 0.8);
+        const hcV = hcAlong
+          ? [[minx + hcA, hcY, -(miny + hcPad)], [minx + hcB, hcY, -(miny + hcPad)], [minx + hcB, hcY, -(maxy - hcPad)], [minx + hcA, hcY, -(maxy - hcPad)]]
+          : [[minx + hcPad, hcY, -(miny + hcA)], [minx + hcPad, hcY, -(miny + hcB)], [maxx - hcPad, hcY, -(miny + hcB)], [maxx - hcPad, hcY, -(miny + hcA)]];
+        const hb0 = c.pos.length / 3;
+        for (const hp of hcV) { c.pos.push(hp[0], hp[1], hp[2]); c.nor.push(0, 1, 0); c.col.push(hcCol.r, hcCol.g, hcCol.b); c.lit.push(0); }
+        c.idx.push(hb0, hb0 + 1, hb0 + 2, hb0, hb0 + 2, hb0 + 3);
+      }
+    }
     }
     // cheap parapet: flat rim strip at h+0.7 around the footprint, plus an outer face on bigger roofs
     if (!gable && ar >= 55 && ty !== 4) { // Phase 1.4: towers and mid-rise terraces keep parapets too

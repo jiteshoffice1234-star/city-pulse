@@ -625,3 +625,16 @@ culling. Archetype layout (spacing and offsets are modelled, not surveyed).
 city.js cache 4.26 -> 4.27 (main.js, env.js, living_city.js), index.html
 main.js 4.82 -> 4.83. New tools/test_poles.mjs (POLES_OK); sweep 62/62;
 validate clean; node --check OK on city.js and main.js.
+
+## Hut roof corrugation (Dec 15, 2026, Phase 3 depth)
+Sheet-roofed hut structures (archetype 'hut') with flat roofs now carry
+corrugated ridging: alternating-brightness bands of the roof's own colour laid
+across the roof top at +0.02 m, repeating along the longer bbox axis (0.55 m
+pitch, 0.62 coverage per band, 0.12 m inset from the bbox edges, count capped
+at 26, lit=0). The bands sit above the triangulated roof face, so odd
+footprint shapes still read as overhanging sheet edges rather than gaps.
+Visual inference from the archetype; band pitch and coverage are visual
+choices, not a survey of real sheet profiles. city.js cache 4.27 -> 4.28
+(main.js, env.js, living_city.js), index.html main.js 4.83 -> 4.84. New
+tools/test_hutcorr.mjs (HUTCORR_OK); sweep 63/63; validate clean; node
+--check OK on city.js.
