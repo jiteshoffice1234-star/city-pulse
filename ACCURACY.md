@@ -557,3 +557,14 @@ cloth pieces are separate coloured instances placed on the same rig curve so the
 hang from the line (cap 4800 / 1800). Same cell culling as tanks/stairs/spires,
 counted in stats. main.js cache v=4.77 -> 4.78. Sweep 57/57 (new
 tools/test_clotheslines.mjs), validate clean, node --check OK.
+
+## Facade balconies (Dec 15, 2026, Phase 3 depth)
+Mid-rise buildings (h > 7 m, area > 60 sq m, about 55% of eligible) get stacked
+balconies: slab, front and side rails and four posts, one merged vertex-coloured
+geometry, instanced per 500 m cell (cap 9000 desktop / 3500 touch). Each building
+uses its longest footprint edge as the facade: the balcony plane faces the outward
+normal (verified away from the polygon centroid), width scales to the edge
+(1.4-2.8 m), one balcony per floor up to six, some floors skipped (85% chance).
+Same frame-loop cell culling as the other roof props, counted in stats. main.js
+cache v=4.78 -> 4.79. Sweep 58/58 (new tools/test_balconies.mjs), validate clean,
+node --check OK.
