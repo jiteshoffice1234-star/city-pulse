@@ -654,3 +654,19 @@ are visual choices, not a survey of real chawls. city.js cache 4.28 -> 4.29
 (main.js, env.js, living_city.js), index.html main.js 4.84 -> 4.85. New
 tools/test_chawl.mjs (CHAWL_OK); sweep 64/64; validate clean; node --check OK
 on city.js.
+
+## Rooftop hoardings (Dec 15, 2026, Phase 3 depth)
+Flat mid-rise roofs (ty <= 1, h 12-22 m, footprint >= 120 sq m, longest edge
+>= 9 m, not gabled, ~14% via a deterministic centroid hash, about 219
+buildings) now get a rooftop hoarding: a steel-framed billboard panel along
+the building's longest facade - 9 m max panel (edge length minus 1.6 m),
+2.3 m tall, 0.14 m thick, set 1.25 m in from the facade on 0.12 m square
+steel posts (2 posts, 3 on panels longer than 6 m), rising 0.9-3.2 m above
+the roof line so it clears the parapet. Panel front, back, top and bottom
+faces plus post faces are pushed quads with per-face normals, lit=0; skin
+colour picks one of three faded paints (cream/red/blue) from the same hash.
+The panel is a visual inference from the archetype; sizes, setbacks and the
+share are visual choices, not a survey of which roofs really carry hoardings.
+city.js cache 4.29 -> 4.30 (main.js, env.js, living_city.js), index.html
+main.js 4.85 -> 4.86. New tools/test_bb.mjs (BB_OK); sweep 65/65; validate
+clean; node --check OK on city.js.

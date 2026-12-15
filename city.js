@@ -368,6 +368,41 @@ export function buildBuildings(list, opts) {
         chlPush([chlC(-hx, hx, yb + 0.22), chlC(hx, hx, yb + 0.22), chlC(hx, hx, yb + chlBot), chlC(-hx, hx, yb + chlBot)], [cnx, 0, -cny], chlColC);
       }
     }
+    // Phase 3 depth: rooftop hoardings - steel-framed billboard panels on flat
+    // mid-rise roofs along their longest facade, the Mumbai skyline staple
+    const bbSeed = Math.abs(Math.sin((cx + 5.19) * 33.719 + (cy + 2.61) * 19.283) * 43758.5453) % 1;
+    if (!gable && ty <= 1 && h >= 12 && h <= 22 && ar0 >= 120 && chlLen >= 9 && bbSeed < 0.14) {
+      const bp = contour[chlE], bq = contour[(chlE + 1) % m];
+      const bux = (bq.x - bp.x) / chlLen, buy = (bq.y - bp.y) / chlLen;
+      let bnx = -buy, bny = bux;
+      if (bnx * ((bp.x + bq.x) / 2 - cx) + bny * ((bp.y + bq.y) / 2 - cy) < 0) { bnx = -bnx; bny = -bny; } // outward normal
+      const bbPush = (vs, nn, colr) => {
+        const e1 = [vs[1][0] - vs[0][0], vs[1][1] - vs[0][1], vs[1][2] - vs[0][2]];
+        const e2 = [vs[2][0] - vs[0][0], vs[2][1] - vs[0][1], vs[2][2] - vs[0][2]];
+        const crx = e1[1] * e2[2] - e1[2] * e2[1], cry = e1[2] * e2[0] - e1[0] * e2[2], crz = e1[0] * e2[1] - e1[1] * e2[0];
+        const order = (crx * nn[0] + cry * nn[1] + crz * nn[2] < 0) ? [vs[0], vs[3], vs[2], vs[1]] : vs;
+        const b0 = c.pos.length / 3;
+        for (const v of order) { c.pos.push(v[0], v[1], v[2]); c.nor.push(nn[0], nn[1], nn[2]); c.col.push(colr.r, colr.g, colr.b); c.lit.push(0); }
+        c.idx.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3);
+      };
+      const bbW = (a, b, y) => [bp.x + bux * a + bnx * b, yb + h + y, -(bp.y + buy * a + bny * b)];
+      const bl = Math.min(chlLen - 1.6, 9), ba = 0.8, bOff = 1.25, bTh = 0.14, bY0 = 0.9, bY1 = 3.2;
+      const bSkinC = new THREE.Color([0xd9cfae, 0xb04a3e, 0x3f6ea6][Math.floor(bbSeed * 37) % 3]);
+      const bPostC = new THREE.Color(0x555a60);
+      bbPush([bbW(ba, bOff, bY0), bbW(ba + bl, bOff, bY0), bbW(ba + bl, bOff, bY1), bbW(ba, bOff, bY1)], [bnx, 0, -bny], bSkinC);        // panel front
+      bbPush([bbW(ba, bOff + bTh, bY0), bbW(ba + bl, bOff + bTh, bY0), bbW(ba + bl, bOff + bTh, bY1), bbW(ba, bOff + bTh, bY1)], [-bnx, 0, bny], bSkinC); // panel back
+      bbPush([bbW(ba, bOff, bY1), bbW(ba + bl, bOff, bY1), bbW(ba + bl, bOff + bTh, bY1), bbW(ba, bOff + bTh, bY1)], [0, 1, 0], bSkinC);  // panel top
+      bbPush([bbW(ba, bOff, bY0), bbW(ba + bl, bOff, bY0), bbW(ba + bl, bOff + bTh, bY0), bbW(ba, bOff + bTh, bY0)], [0, -1, 0], bSkinC); // panel bottom
+      const bNP = bl > 6 ? 3 : 2, phx = 0.06;
+      for (let pi = 0; pi < bNP; pi++) {
+        const pa = ba + 0.4 + (bl - 0.8) * (bNP === 1 ? 0.5 : pi / (bNP - 1));
+        const bbC = (da, db, y) => bbW(pa + da, bOff + db, y);
+        bbPush([bbC(-phx, -phx, 0.12), bbC(-phx, phx, 0.12), bbC(-phx, phx, bY0), bbC(-phx, -phx, bY0)], [-bux, 0, buy], bPostC);
+        bbPush([bbC(phx, -phx, 0.12), bbC(phx, phx, 0.12), bbC(phx, phx, bY0), bbC(phx, -phx, bY0)], [bux, 0, -buy], bPostC);
+        bbPush([bbC(-phx, -phx, 0.12), bbC(phx, -phx, 0.12), bbC(phx, -phx, bY0), bbC(-phx, -phx, bY0)], [-bnx, 0, bny], bPostC);
+        bbPush([bbC(-phx, phx, 0.12), bbC(phx, phx, 0.12), bbC(phx, phx, bY0), bbC(-phx, phx, bY0)], [bnx, 0, -bny], bPostC);
+      }
+    }
   }
   const out = [];
   for (const c of chunks.values()) {
