@@ -37,8 +37,8 @@ has(s.includes('floor plate: slab band over the stilt line'), 'floor plate band 
 has(s.includes('float shop = gf * step(sh3, 0.5) * step(vLit, 1.5);'), 'shopfront band gated on lit < 1.5');
 
 // 4) cache bumps are consistent
-has(main.includes("city.js?v=4.25"), 'main.js imports city.js 4.23');
-has(env.includes("city.js?v=4.25"), 'env.js imports city.js 4.23');
-has(living.includes("city.js?v=4.25"), 'living_city.js imports city.js 4.23');
-has(idx.includes('main.js?v=4.81'), 'index.html serves main.js 4.76');
+has(main.includes("city.js?v=4.26"), 'main.js imports city.js 4.23');
+has(env.includes("city.js?v=4.26"), 'env.js imports city.js 4.23');
+has(living.includes("city.js?v=4.26"), 'living_city.js imports city.js 4.23');
+has(idx.includes('main.js?v=4.82'), 'index.html serves main.js 4.76');
 console.log(fail ? 'FAIL=' + fail : 'STILT_OK');

@@ -596,3 +596,17 @@ structure in dense blocks. index.html main.js v=4.80 -> 4.81; cull/stats needles
 in test_roof_cells, test_balconies and test_clotheslines updated to include the
 walls set. New tools/test_walls.mjs (WALLS_OK); sweep 60/60; validate clean;
 node --check OK.
+
+## Rolling shutters (Dec 15, 2026, Phase 3 depth)
+Every lit shopfront (the shopSeed < 0.45 subset) gets a rolling shutter across
+its front, in the same pushQuad pipeline as the shop interior and awning: four
+horizontal metal strips with alternating brightness to fake corrugation, pushed
+on both faces so the shutter reads from inside and outside, plus a darker bottom
+rail. Shutter top sits at 2.06 m under the signboard; the opening height varies
+per shop (0.95-1.4 m raised, from the shopSeed hash), so the lit interior still
+reads below the shutter. Metal brightness varies per shop from the same hash.
+Shutters sit at the shop box's front plane (b 1.0-1.05), recessed from the
+building face. Visual inference from the archetype. city.js cache v=4.25 ->
+4.26 (main.js, env.js, living_city.js), index.html main.js v=4.81 -> 4.82.
+New tools/test_shutters.mjs (SHUTTERS_OK); sweep 61/61; validate clean;
+node --check OK on city.js.

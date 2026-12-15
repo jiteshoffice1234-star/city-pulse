@@ -212,6 +212,19 @@ export function buildBuildings(list, opts) {
           pushQuad([P(-AW, AB0, AY0), P(-AW, AB1, AY1), P(-AW, AB1, AY1 - ATH), P(-AW, AB0, AY0 - ATH)], [-ux, 0, -uy], awnD, 0); // left side
           pushQuad([P(AW, AB0, AY0), P(AW, AB1, AY1), P(AW, AB1, AY1 - ATH), P(AW, AB0, AY0 - ATH)], [ux, 0, uy], awnD, 0);       // right side
           pushQuad([P(-AW, AB1, AY1), P(AW, AB1, AY1), P(AW, AB1, AY1 - 0.3), P(-AW, AB1, AY1 - 0.3)], [wx, 0, wy], awnD, 0);    // hanging valance
+          // rolling shutter across the shopfront: corrugation faked with
+          // alternating metal strips, raised to a varied opening so the lit
+          // interior still reads below
+          const met = new THREE.Color(0x9aa2a8).multiplyScalar(0.78 + 0.5 * Math.abs(Math.sin(shopSeed * 71.3)));
+          const shTop = 2.06, shBot = 0.95 + 0.45 * Math.abs(Math.sin(shopSeed * 37.7));
+          const NB = 4, bh = (shTop - shBot) / NB;
+          for (let k = 0; k < NB; k++) {
+            const y0 = shBot + k * bh, y1 = y0 + bh;
+            const sc = met.clone().multiplyScalar(k % 2 ? 0.82 : 1.0);
+            pushQuad([P(-1.45, 1.0, y0), P(1.45, 1.0, y0), P(1.45, 1.0, y1), P(-1.45, 1.0, y1)], [wx, 0, wy], sc, 0);   // outer face
+            pushQuad([P(1.45, 1.05, y0), P(-1.45, 1.05, y0), P(-1.45, 1.05, y1), P(1.45, 1.05, y1)], [-wx, 0, -wy], sc, 0); // inner face
+          }
+          pushQuad([P(-1.45, 1.0, shBot - 0.08), P(1.45, 1.0, shBot - 0.08), P(1.45, 1.0, shBot), P(-1.45, 1.0, shBot)], [wx, 0, wy], met.clone().multiplyScalar(0.6), 0); // bottom rail
         }
       }
     }
