@@ -397,7 +397,7 @@ function interiorPt(f) { // grid search for the point deepest inside the footpri
   return best ? { x: best[0], y: best[1], d: bd } : null;
 }
 function makeRoofProps() {
-  const r = rng(77), rac = rng(91), tanks = [], stairs = [], spires = [], flags = [], A = [], So = [], Di = [], cLines = [], balc = [], walls = [], Pg = [], AC = [];
+  const r = rng(77), rac = rng(91), rp = rng(93), tanks = [], stairs = [], spires = [], flags = [], A = [], So = [], Di = [], cLines = [], balc = [], walls = [], Pg = [], AC = [], CAN = [];
   for (const b of DATA.b) {
     const [h, , f] = b; const n = f.length / 2; if (n < 3) continue;
     let a = 0;
@@ -501,6 +501,23 @@ function makeRoofProps() {
         }
       }
     }
+    // Phase 3 depth: entrance canopies - a concrete porch slab on two slim posts
+    // over the main entrance of mid-rise buildings, with two front steps. A
+    // dedicated deterministic stream so every other roof-prop draw is untouched.
+    if (h >= 6 && a > 80 && rp() < 0.5) {
+      let blC = 0, biC = 0;
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; const exC = f[j * 2] - f[i * 2], eyC = f[j * 2 + 1] - f[i * 2 + 1]; const lC = exC * exC + eyC * eyC; if (lC > blC) { blC = lC; biC = i; } }
+      const jC = (biC + 1) % n, elC = Math.sqrt(blC);
+      if (elC > 4) {
+        let dxC = (f[jC * 2] - f[biC * 2]) / elC, dyC = (f[jC * 2 + 1] - f[biC * 2 + 1]) / elC;
+        const mxC = (f[biC * 2] + f[jC * 2]) / 2, myC = (f[biC * 2 + 1] + f[jC * 2 + 1]) / 2;
+        let nxC = dyC, nyC = -dxC, cxsC = 0, cysC = 0;
+        for (let i = 0; i < n; i++) { cxsC += f[i * 2]; cysC += f[i * 2 + 1]; }
+        if (nxC * (mxC - cxsC / n) + nyC * (myC - cysC / n) < 0) { nxC = -nxC; nyC = -nyC; dxC = -dxC; dyC = -dyC; }
+        const ryC = Math.atan2(dyC, dxC);
+        CAN.push([mxC + nxC * 0.55, -(myC + nyC * 0.55), ryC]);
+      }
+    }
   }
   roofLists = { A: A.slice(0, isTouch ? 2500 : 6000), So: So.slice(0, isTouch ? 1200 : 3000), Di: Di.slice(0, isTouch ? 800 : 2000) };
   const cap = isTouch ? 3500 : 9000;
@@ -565,6 +582,17 @@ function makeRoofProps() {
   const acGeo = mergeGeoms(acPieces), acMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const ACCOLS = [0xffffff, 0xf2efe9, 0xe8e4dc, 0xd9d5cd];
   roofCells.acs = mkRoofCells(AC.slice(0, isTouch ? 2500 : 7000), acGeo, acMat, ([x, y, z, ry]) => { d.position.set(x, y, z); d.rotation.set(0, ry, 0); col.set(ACCOLS[Math.floor(rac() * ACCOLS.length)]); }, true);
+  // Phase 3 depth: entrance canopies - porch slab, front fascia, two slim posts
+  // and two concrete steps, baked at unit scale and rotated to face the street.
+  const canPieces = [];
+  const canSlab = new THREE.BoxGeometry(2.8, 0.14, 1.2).translate(0, 2.55, 0.6); paintGeom(canSlab, 0xcfc9bd); canPieces.push(canSlab);
+  const canFascia = new THREE.BoxGeometry(2.8, 0.22, 0.09).translate(0, 2.51, 1.19); paintGeom(canFascia, 0xc4bdb0); canPieces.push(canFascia);
+  const canPostL = new THREE.BoxGeometry(0.1, 2.5, 0.1).translate(-1.2, 1.25, 1.05); paintGeom(canPostL, 0x3a3d40); canPieces.push(canPostL);
+  const canPostR = new THREE.BoxGeometry(0.1, 2.5, 0.1).translate(1.2, 1.25, 1.05); paintGeom(canPostR, 0x3a3d40); canPieces.push(canPostR);
+  const canStep1 = new THREE.BoxGeometry(1.7, 0.1, 0.3).translate(0, 0.05, 0.55); paintGeom(canStep1, 0xbdb6a9); canPieces.push(canStep1);
+  const canStep2 = new THREE.BoxGeometry(1.7, 0.1, 0.3).translate(0, 0.15, 0.25); paintGeom(canStep2, 0xbdb6a9); canPieces.push(canStep2);
+  const canGeo = mergeGeoms(canPieces), canMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  roofCells.can = mkRoofCells(CAN.slice(0, isTouch ? 1500 : 4000), canGeo, canMat, ([x, z, ry]) => { d.position.set(x, 0, z); d.rotation.set(0, ry, 0); }, false);
   // clothesline rig geometry baked at a nominal 4.2 m span, scaled per instance
   const rigPieces = [];
   const poleGeo = new THREE.CylinderGeometry(0.05, 0.065, 1.65, 6);
@@ -602,7 +630,7 @@ function makeRoofProps() {
   const wallGeo = new THREE.BoxGeometry(1, 1.55, 0.14).translate(0, 0.775, 0), wallMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   roofCells.walls = mkRoofCells(walls.slice(0, isTouch ? 3500 : 9000), wallGeo, wallMat, ([x, z, len, ry, cidx]) => { d.position.set(x, 0, z); d.scale.set(len, 1, 1); d.rotation.set(0, ry, 0); col.set(WALLC[cidx]); }, true);
 }
-let roofCells = { tanks: [], stairs: [], spires: [], flags: [], coops: [], lines: [], cloth: [], balc: [], walls: [], acs: [], kit: { A: [], So: [], Di: [] } }; // Phase 1.6: one InstancedMesh per 500 m cell per roof-prop set
+let roofCells = { tanks: [], stairs: [], spires: [], flags: [], coops: [], lines: [], cloth: [], balc: [], walls: [], acs: [], can: [], kit: { A: [], So: [], Di: [] } }; // Phase 1.6: one InstancedMesh per 500 m cell per roof-prop set
 let roofLists = null; const tm_ph = null;
 
 // ---------- station nameboards (Mumbai-local yellow boards, canvas-rendered) ----------
@@ -1849,7 +1877,7 @@ function loop() {
   for (const l of layers.buildings) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; const sh = d < 1700; if (l.m.castShadow !== sh) l.m.castShadow = sh; }
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
   for (const c of treeCells) { if (!c.mesh) continue; const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; const sh = d < 1700; if (c.mesh.castShadow !== sh) c.mesh.castShadow = sh; if (c.nearGeo && c.farGeo) { const lodGeo = d > 2200 ? c.farGeo : c.nearGeo; if (c.mesh.geometry !== lodGeo) c.mesh.geometry = lodGeo; } }
-  for (const grp of [roofCells.tanks, roofCells.stairs, roofCells.spires, roofCells.flags, roofCells.coops, roofCells.lines, roofCells.cloth, roofCells.balc, roofCells.walls, roofCells.acs, roofCells.kit.A, roofCells.kit.So, roofCells.kit.Di]) for (const c of grp) { if (!c.mesh) continue; const dR = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = (c.on !== false) && dR < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; }
+  for (const grp of [roofCells.tanks, roofCells.stairs, roofCells.spires, roofCells.flags, roofCells.coops, roofCells.lines, roofCells.cloth, roofCells.balc, roofCells.walls, roofCells.acs, roofCells.can, roofCells.kit.A, roofCells.kit.So, roofCells.kit.Di]) for (const c of grp) { if (!c.mesh) continue; const dR = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = (c.on !== false) && dR < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   const wetK = 1 - e.wet * 0.22; for (const m of wetMats) m.color.copy(m.userData.wetBase).multiplyScalar(wetK); // Phase 3 weather: wet ground darkens
   if (lightCells.length) { const lm = lightCells[0].pts.material; lm.opacity = Math.min(1, U.night.value * 1.1); lm.size = 22 * (1 + e.wet * 0.18); const litN = U.night.value > 0.02; for (const c of lightCells) { const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = litN && d < Q.cull + 500; if (c.pts.visible !== vis) c.pts.visible = vis; c.pts.geometry.setDrawRange(0, Math.max(0, Math.min(c.total, Q.lights - c.base))); } } // same global first-N cap as before, per cell
@@ -1887,7 +1915,7 @@ function loop() {
   }
 }
 
-window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, treeCells: treeCells.length, lightCells: lightCells.length, winCells: winCells.length, roofCells: roofCells.tanks.length + roofCells.stairs.length + roofCells.spires.length + roofCells.flags.length + roofCells.coops.length + roofCells.lines.length + roofCells.cloth.length + roofCells.balc.length + roofCells.walls.length + roofCells.acs.length + roofCells.kit.A.length + roofCells.kit.So.length + roofCells.kit.Di.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
+window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, treeCells: treeCells.length, lightCells: lightCells.length, winCells: winCells.length, roofCells: roofCells.tanks.length + roofCells.stairs.length + roofCells.spires.length + roofCells.flags.length + roofCells.coops.length + roofCells.lines.length + roofCells.cloth.length + roofCells.balc.length + roofCells.walls.length + roofCells.acs.length + roofCells.can.length + roofCells.kit.A.length + roofCells.kit.So.length + roofCells.kit.Di.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
 
 load().then(() => {
   applyQuality(quality);
