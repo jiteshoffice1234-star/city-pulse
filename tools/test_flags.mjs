@@ -5,7 +5,7 @@ import { readFileSync } from 'fs';
 const src = readFileSync(new URL('../main.js', import.meta.url), 'utf8');
 const has = (s, what) => { if (!src.includes(s)) throw new Error('missing: ' + what); };
 
-has('const r = rng(77), tanks = [], stairs = [], spires = [], flags = [],', 'flags array declared in makeRoofProps');
+has('const r = rng(77), rac = rng(91), tanks = [], stairs = [], spires = [], flags = [],', 'flags array declared in makeRoofProps');
 has('spires.push([ip.x, h, -ip.y, ts]); flags.push([ip.x, h + 3.3 * ts - 0.12, -ip.y, ts]);', 'one flag per mapped temple spire, anchored at the tip');
 has('roofCells.flags = mkRoofCells(flags, flagGeo, flagMat,', 'flag instances in the same 500 m cells');
 has("const flagGeo = mergeGeoms(flagPieces), flagMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });", 'pole + pennant merged, double-sided');
