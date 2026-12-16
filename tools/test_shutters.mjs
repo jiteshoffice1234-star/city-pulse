@@ -14,5 +14,5 @@ has('const sc = met.clone().multiplyScalar(k % 2 ? 0.82 : 1.0);', 'alternating s
 has('pushQuad([P(1.45, 1.05, y0), P(-1.45, 1.05, y0), P(-1.45, 1.05, y1), P(1.45, 1.05, y1)], [-wx, 0, -wy], sc, 0); // inner face', 'inner face pushed so the shutter reads from inside too');
 has('met.clone().multiplyScalar(0.6), 0); // bottom rail', 'darker bottom rail');
 if (!main.includes('city.js?v=4.31')) throw new Error('main.js not importing city.js 4.26');
-if (!idx.includes('main.js?v=4.94')) throw new Error('index.html not serving main.js v=4.82');
+if (!idx.includes('main.js?v=4.95')) throw new Error('index.html not serving main.js v=4.82');
 console.log('SHUTTERS_OK');
