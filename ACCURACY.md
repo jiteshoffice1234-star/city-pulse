@@ -741,3 +741,20 @@ main.js bump 4.89 -> 4.90 (city.js untouched). New tools/test_coops.mjs
 (COOPS_OK); stale version/roofCells needles updated in test_flags,
 test_roof_cells and test_walls to match the added coops entry. Sweep
 68/68; validate clean (buildings 31244); node --check OK.
+
+## Speed breakers at level crossings (Dec 16, 2026, Phase 3 depth)
+Every mapped road-rail crossing (57 in crossings.json) now gets a striped
+speed breaker on BOTH road approaches, 12 m out from the crossing centre
+(clear of the 6.5 m gate line): a strip spanning 85% of the road width,
+built from alternating yellow (0.91,0.72,0.15) and charcoal (0.15) boxes
+0.09 m high and 1.1 m deep along the road, 0.95 m segments, sitting
+0.06 m over the terrain when terrain data is loaded. Strips are merged
+into one Lambert mesh like the level-crossing gates, and the strip count
+is exposed as window.__citySpeedBumps. Placement is data-anchored to the
+mapped crossings; the 12 m distance, 85% span and segment size are
+visual choices, not a survey of the real road.
+
+main.js bump 4.90 -> 4.91 (city.js untouched). New
+tools/test_speedbumps.mjs (SPEEDBUMPS_OK); version needles bumped
+4.90 -> 4.91 in the 16 test files that pin the served index.html
+version. Sweep 69/69; validate clean (buildings 31244); node --check OK.

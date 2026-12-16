@@ -215,6 +215,7 @@ async function load() {
   tag(() => { livingCity = createLivingCity({ THREE, scene, DATA, BUSSTOPS, isTouch, GLTFLoader, terrainHAt }); });
   tag(makeAutoStands);
   makeLevelCrossings();
+  makeSpeedBumps(); // Phase 3 depth: striped speed breakers on both approaches of every level crossing
   makeBusStops();
   tag(makeHawkers);
 
@@ -890,6 +891,38 @@ function makeLevelCrossings() {
   g.computeBoundingSphere();
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
+}
+
+// ---------- speed breakers on both road approaches of each level crossing ----------
+function makeSpeedBumps() {
+  if (!XINGS.length) return;
+  const hAt0 = TERR ? terrainHAt : null;
+  const pos = [], col = [], nrm = [];
+  const YELLOW = [0.91, 0.72, 0.15], DARK = [0.15, 0.15, 0.16];
+  let placed = 0;
+  for (const [x, y, ra, oa, cls, roadW] of XINGS) {
+    const dx = Math.cos(oa), dy = Math.sin(oa);       // road direction (map)
+    const nx = -dy, ny = dx;                            // road normal (map)
+    for (const s of [1, -1]) {
+      const bx = x + dx * s * 12, by = y + dy * s * 12;  // 12 m out, clear of the 6.5 m gate line
+      const span = roadW * 0.85;
+      const nSeg = Math.max(3, Math.round(span / 0.95));
+      const segW = span / nSeg;
+      for (let i = 0; i < nSeg; i++) {
+        const off = (i - (nSeg - 1) / 2) * segW;
+        vbox(pos, col, nrm, bx + nx * off, (hAt0 ? hAt0(bx + nx * off, by + ny * off) : 0) + 0.06, -(by + ny * off), segW, 0.09, 1.1, nx, ny, i % 2 ? DARK : YELLOW);
+      }
+      placed++;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; scene.add(m);
+  window.__citySpeedBumps = placed;
 }
 
 // ---------- street name boards (MBMC-style blue plates on named major roads) ----------

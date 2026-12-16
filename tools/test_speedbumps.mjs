@@ -1,0 +1,14 @@
+import { readFileSync } from 'fs';
+const src = readFileSync('main.js', 'utf8');
+const has = (s, what) => { if (!src.includes(s)) throw new Error('missing: ' + what); };
+has('function makeSpeedBumps() {', 'speed breaker builder declared');
+has('makeSpeedBumps(); // Phase 3 depth', 'called in the build order');
+has('window.__citySpeedBumps = placed;', 'strip count exposed');
+has('const YELLOW = [0.91, 0.72, 0.15], DARK = [0.15, 0.15, 0.16];', 'yellow/dark stripes');
+has('i % 2 ? DARK : YELLOW', 'stripes alternate');
+has('for (const s of [1, -1]) {', 'both road approaches');
+has('bx = x + dx * s * 12', '12 m out from the crossing centre');
+has('segW = span / nSeg', 'segments span the road');
+const html = readFileSync('index.html', 'utf8');
+if (!html.includes('main.js?v=4.91')) throw new Error('version pin stale');
+console.log('SPEEDBUMPS_OK');
