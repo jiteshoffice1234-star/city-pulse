@@ -18,6 +18,6 @@ has('col.set(DISHCOLS[Math.floor(rk() * DISHCOLS.length)])', 'per-instance dish 
 has('clut: [], dish: []', 'roofCells init includes dish');
 has('roofCells.dish, roofCells.kit.A', 'cull loop includes dish cells');
 has('roofCells.clut.length + roofCells.dish.length', 'stats count includes dish');
-if (!idx.includes('v=4.98')) { console.error('MISSING index version 4.98'); bad++; }
+if (!idx.includes('v=4.99')) { console.error('MISSING index version 4.99'); bad++; }
 if (bad) { console.error('SWEEP ' + (14 - bad) + '/14'); process.exit(1); }
 console.log('DISH_OK SWEEP 14/14');

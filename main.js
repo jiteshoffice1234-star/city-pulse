@@ -216,6 +216,7 @@ async function load() {
   tag(makeAutoStands);
   makeLevelCrossings();
   makeSpeedBumps(); // Phase 3 depth: striped speed breakers on both approaches of every level crossing
+  makeZebraCrossings(); // Phase 3 depth: zebra crossings beside bus shelters
   makeSacredRoofs(TERR ? terrainHAt : null); // Phase 3 depth: church steeples + mosque dome on mapped sacred POIs
   makeBusStops();
   tag(makeHawkers);
@@ -1019,6 +1020,49 @@ function makeSpeedBumps() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 6; scene.add(m);
   window.__citySpeedBumps = placed;
+}
+
+
+// ---------- zebra crossings beside bus shelters (OSM highway=bus_stop) ----------
+function makeZebraCrossings() {
+  if (!BUSSTOPS.length) return;
+  const hAt0 = TERR ? terrainHAt : null;
+  const pos = [], col = [], nrm = [];
+  const WHITE = [0.93, 0.93, 0.9], WORN = [0.82, 0.82, 0.79];
+  const rz = rng(103), o = {};
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 4) continue; const p = makePath(f); if (p.len >= 20) paths.push({ p, k }); }
+  let placed = 0;
+  for (const [x, y] of BUSSTOPS) {
+    let best = null;
+    for (const { p, k } of paths) {
+      for (let st = 0; st < p.len; st += 8) {
+        sampleAt(p, st, o);
+        const d = (o.x - x) * (o.x - x) + (o.y - y) * (o.y - y);
+        if (!best || d < best.d) best = { d, x: o.x, y: o.y, dx: o.dx, dy: o.dy, k };
+      }
+    }
+    if (!best || best.d > 70 * 70) continue;
+    const roadW = ROAD_W[best.k];
+    const sgn = rz() < 0.5 ? 1 : -1;
+    const bx = best.x + best.dx * sgn * 7, by = best.y + best.dy * sgn * 7;
+    const nx = -best.dy, ny = best.dx;
+    for (let i = 0; i < 5; i++) {
+      const off = (i - 2) * 1.0;
+      const sx = bx + best.dx * off, sy = by + best.dy * off;
+      vbox(pos, col, nrm, sx, (hAt0 ? hAt0(sx, sy) : 0) + 0.03, -sy, 0.5, 0.035, roadW * 0.92, nx, ny, i % 2 ? WORN : WHITE);
+    }
+    placed++;
+  }
+  if (!pos.length) return;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; scene.add(m);
+  window.__cityZebra = placed;
 }
 
 // ---------- church steeples and a mosque dome on mapped sacred POIs ----------
