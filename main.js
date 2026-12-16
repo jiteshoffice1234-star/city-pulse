@@ -220,6 +220,7 @@ async function load() {
   makeSacredRoofs(TERR ? terrainHAt : null); // Phase 3 depth: church steeples + mosque dome on mapped sacred POIs
   makeBusStops();
   tag(makeHawkers);
+  tag(makeTapris);
   tag(makeParking);
 
   makeCatenary();
@@ -1285,6 +1286,66 @@ function makeHawkers() {
   g.computeBoundingSphere();
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
+}
+
+
+
+function makeTapris() {
+  // Phase 3 depth: roadside tea stalls (tapris) near marketplaces - a wooden
+  // counter under a corrugated awning, an aluminium kettle on a stove box, a
+  // glass rack and a tea crate, the corner chai stop every Mumbai lane carries.
+  const spots = DATA.pois.filter((p) => p[1] === 'marketplace');
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 3) continue; const p = makePath(f); if (p.len >= 60) paths.push(p); }
+  const r = rng(107), o = {}, pos = [], col = [], nrm = [];
+  const WOOD = [0.5, 0.35, 0.2], TOP = [0.2, 0.14, 0.1], POST = [0.2, 0.2, 0.22], STOVE = [0.25, 0.26, 0.28];
+  const KETTLE = [0.75, 0.77, 0.78], GLASS = [0.85, 0.9, 0.92], CRATE = [0.6, 0.45, 0.3];
+  const AWN2 = [[0.2, 0.5, 0.3], [0.85, 0.6, 0.15], [0.6, 0.2, 0.2], [0.15, 0.4, 0.65]];
+  const placed = [];
+  let ai = 0, count = 0;
+  for (const [, , sx, sy] of spots) {
+    const cands = [];
+    for (const p of paths) {
+      for (let s2 = 0; s2 < p.len; s2 += 14) {
+        sampleAt(p, s2, o);
+        const d = Math.hypot(o.x - sx, o.y - sy);
+        if (d < 180) cands.push([o.x, o.y, o.dx, o.dy, d]);
+      }
+    }
+    cands.sort((a, b) => a[4] - b[4]);
+    const n = Math.min(4, 2 + ((r() * 3) | 0), cands.length);
+    for (let i = 0; i < n; i++) {
+      const c = cands[Math.min(cands.length - 1, (i * 3.1) | 0)];
+      const nx = -c[3], ny = c[2];
+      const side = i % 2 ? 1 : -1;
+      const x = c[0] + nx * side * 5.6, y = c[1] + ny * side * 5.6;
+      if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 14)) continue;
+      placed.push([x, y]);
+      const hx = -nx * side, hy = -ny * side; // face the road
+      const awn = AWN2[(ai++) % AWN2.length];
+      vbox(pos, col, nrm, x, 0.45, -y, 1.6, 0.9, 0.8, hx, hy, WOOD);
+      vbox(pos, col, nrm, x + hx * 0.05, 0.95, -(y + hy * 0.05), 1.7, 0.08, 0.9, hx, hy, TOP);
+      vbox(pos, col, nrm, x - hx * 0.7 + hy * 0.5, 0.8, -(y - hy * 0.7 - hx * 0.5), 0.07, 1.6, 0.07, hx, hy, POST);
+      vbox(pos, col, nrm, x - hx * 0.7 - hy * 0.5, 0.8, -(y - hy * 0.7 + hx * 0.5), 0.07, 1.6, 0.07, hx, hy, POST);
+      vbox(pos, col, nrm, x - hx * 0.3, 1.62, -(y - hy * 0.3), 2.0, 0.07, 1.5, hx, hy, awn);
+      vbox(pos, col, nrm, x + hx * 0.2, 1.1, -(y + hy * 0.2), 0.36, 0.3, 0.36, hx, hy, STOVE);
+      vbox(pos, col, nrm, x + hx * 0.2, 1.36, -(y + hy * 0.2), 0.32, 0.22, 0.32, hx, hy, KETTLE);
+      vbox(pos, col, nrm, x + hx * 0.2, 1.5, -(y + hy * 0.2), 0.2, 0.05, 0.2, hx, hy, KETTLE);
+      vbox(pos, col, nrm, x + hx * 0.42, 1.38, -(y + hy * 0.42), 0.16, 0.06, 0.08, hx, hy, KETTLE);
+      vbox(pos, col, nrm, x + hx * 0.35 + hy * 0.5, 1.2, -(y + hy * 0.35 - hx * 0.5), 0.26, 0.45, 0.26, hx, hy, GLASS);
+      vbox(pos, col, nrm, x + hx * 0.9 + hy * 0.9, 0.3, -(y + hy * 0.9 - hx * 0.9), 0.5, 0.5, 0.5, hx, hy, CRATE);
+      count++;
+    }
+  }
+  if (!pos.length) { window.__cityTapri = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityTapri = count;
 }
 
 
