@@ -219,6 +219,7 @@ async function load() {
   makeSacredRoofs(TERR ? terrainHAt : null); // Phase 3 depth: church steeples + mosque dome on mapped sacred POIs
   makeBusStops();
   tag(makeHawkers);
+  tag(makeParking);
 
   makeCatenary();
   const realChk = $('#realonly');
@@ -1192,6 +1193,66 @@ function makeHawkers() {
       vbox(pos, col, nrm, x - hx * 0.6 - hy * 0.75, 1.0, -(y - hy * 0.6 + hx * 0.75), 0.08, 2.0, 0.08, hx, hy, POSTC2);
       vbox(pos, col, nrm, x - hx * 0.35, 2.05, -(y - hy * 0.35), 1.9, 0.08, 2.1, hx, hy, awn);
       vbox(pos, col, nrm, x + hx * 1.1, 0.3, -(y + hy * 1.1), 0.6, 0.6, 0.6, hx, hy, CRATE);
+    }
+  }
+  if (!pos.length) return;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+}
+
+
+function makeParking() {
+  const names = ['Bhayandar', 'Mira Road', 'Mira Road Station East'];
+  const spots = DATA.pois.filter((p) => names.includes(p[0]) && p[1] === 'station');
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 2) continue; const pp = makePath(f); if (pp.len >= 60) paths.push({ p: pp, k }); }
+  const r = rng(777), o = {}, pos = [], col = [], nrm = [];
+  const BODY = [[0.72, 0.22, 0.18], [0.93, 0.91, 0.88], [0.15, 0.16, 0.17], [0.17, 0.37, 0.56], [0.25, 0.45, 0.22]];
+  const DARK = [0.15, 0.16, 0.17], TIRE = [0.1, 0.1, 0.12];
+  const put = (x, y, zoff, cy, sx, sy, sz, dx, dy, c) => vbox(pos, col, nrm, x + dx * zoff, cy, -(y + dy * zoff), sx, sy, sz, dx, dy, c);
+  let vi = 0;
+  for (const [, , sx, sy] of spots) {
+    const cands = [];
+    for (const { p, k } of paths) {
+      for (let st = 0; st < p.len; st += 10) {
+        sampleAt(p, st, o);
+        const d = Math.hypot(o.x - sx, o.y - sy);
+        if (d < 220) cands.push([o.x, o.y, o.dx, o.dy, d, ROAD_W[k]]);
+      }
+    }
+    cands.sort((a, b) => a[4] - b[4]);
+    const side = r() < 0.5 ? 1 : -1;
+    let n = Math.min(12, 8 + ((r() * 5) | 0));
+    let last = null;
+    for (const c of cands) {
+      if (n <= 0) break;
+      if (last && Math.hypot(c[0] - last[0], c[1] - last[1]) < 2.4) continue;
+      last = c;
+      const off = c[5] / 2 + 1.1;
+      const x = c[0] + (-c[3]) * side * off, y = c[1] + c[2] * side * off;
+      let dx = c[2], dy = c[3];
+      if (r() < 0.5) { dx = -dx; dy = -dy; }
+      const body = BODY[(vi++) % BODY.length];
+      if (r() < 0.7) { // scooter: body slab, front apron, seat, handlebar, two tires
+        put(x, y, 0, 0.45, 0.40, 0.50, 1.30, dx, dy, body);
+        put(x, y, 0.55, 0.78, 0.34, 0.52, 0.26, dx, dy, body);
+        put(x, y, -0.35, 0.86, 0.30, 0.13, 0.55, dx, dy, DARK);
+        put(x, y, 0.72, 0.96, 0.56, 0.05, 0.06, dx, dy, DARK);
+        put(x, y, 0.55, 0.19, 0.09, 0.34, 0.34, dx, dy, TIRE);
+        put(x, y, -0.55, 0.19, 0.09, 0.34, 0.34, dx, dy, TIRE);
+      } else { // bicycle: two spoked-card wheels, frame bar, saddle, handlebar
+        put(x, y, 0.5, 0.30, 0.05, 0.56, 0.56, dx, dy, TIRE);
+        put(x, y, -0.5, 0.30, 0.05, 0.56, 0.56, dx, dy, TIRE);
+        put(x, y, 0, 0.52, 0.06, 0.06, 0.92, dx, dy, body);
+        put(x, y, -0.15, 0.84, 0.09, 0.08, 0.26, dx, dy, DARK);
+        put(x, y, 0.56, 0.92, 0.48, 0.05, 0.05, dx, dy, DARK);
+      }
+      n--;
     }
   }
   if (!pos.length) return;
