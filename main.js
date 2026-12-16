@@ -221,6 +221,7 @@ async function load() {
   makeBusStops();
   tag(makeHawkers);
   tag(makeTapris);
+  tag(makeUtilityPoles); // Phase 3 depth: utility poles + overhead cables on main roads
   tag(makeParking);
 
   makeCatenary();
@@ -1346,6 +1347,75 @@ function makeTapris() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityTapri = count;
+}
+
+
+function makeUtilityPoles() {
+  // Phase 3 depth: electric utility poles with distribution transformers and
+  // sagging overhead cable runs along the main roads - the wire-tangled street
+  // furniture every Mumbai arterial carries. Anchored to mapped roads (class
+  // k<=2) at fixed spacing; heights, transformer share and cable sag are visual
+  // choices, not a survey.
+  const r = rng(109), o = {}, pos = [], col = [], nrm = [];
+  const POLE = [0.38, 0.37, 0.36], ARM = [0.3, 0.3, 0.3], INS = [0.82, 0.8, 0.74];
+  const TRANS = [0.47, 0.49, 0.46], FIN = [0.34, 0.36, 0.34], WIRE = [0.05, 0.05, 0.06];
+  let count = 0;
+  for (const [k, , f] of DATA.r) {
+    if (k > 2 || count >= 400) continue;
+    const p = makePath(f);
+    if (p.len < 90) continue;
+    const side = r() < 0.5 ? 1 : -1;
+    let prev = null;
+    for (let s = 24; s < p.len - 12 && count < 400; s += 42) {
+      sampleAt(p, s, o);
+      const nx = -o.dy, ny = o.dx;
+      const x = o.x + nx * side * 7.2, y = o.y + ny * side * 7.2;
+      if (prev && Math.hypot(x - prev[0], y - prev[1]) > 60) prev = null;
+      // pole body, crossarm across the road, three pin insulators
+      vbox(pos, col, nrm, x, 3.4, -y, 0.24, 6.8, 0.24, o.dx, o.dy, POLE);
+      vbox(pos, col, nrm, x, 6.78, -y, 1.7, 0.09, 0.09, o.dx, o.dy, ARM);
+      for (const t of [-0.62, 0, 0.62]) {
+        vbox(pos, col, nrm, x + nx * t, 6.92, -(y + ny * t), 0.09, 0.12, 0.09, o.dx, o.dy, INS);
+      }
+      if (r() < 0.24) { // distribution transformer on a shelf bracket
+        vbox(pos, col, nrm, x, 5.35, -y, 0.95, 0.08, 0.5, o.dx, o.dy, ARM);
+        vbox(pos, col, nrm, x, 5.9, -y, 0.55, 0.9, 0.46, o.dx, o.dy, TRANS);
+        for (const fy of [5.62, 5.9, 6.18]) {
+          vbox(pos, col, nrm, x, fy, -y, 0.62, 0.1, 0.52, o.dx, o.dy, FIN);
+        }
+        vbox(pos, col, nrm, x - nx * 0.16, 6.45, -(y - ny * 0.16), 0.08, 0.14, 0.08, o.dx, o.dy, INS);
+        vbox(pos, col, nrm, x + nx * 0.16, 6.45, -(y + ny * 0.16), 0.08, 0.14, 0.08, o.dx, o.dy, INS);
+      }
+      // sagging cable runs to the previous pole on this road
+      if (prev) {
+        const dxp = x - prev[0], dyp = y - prev[1];
+        const dl = Math.hypot(dxp, dyp);
+        const SEG = 5, TOP = 6.72, SAG = 0.7;
+        for (const co of [-0.62, 0, 0.62]) {
+          let ax = prev[0] + nx * co, ay = prev[1] + ny * co;
+          for (let j = 1; j <= SEG; j++) {
+            const t1 = j / SEG, t0 = (j - 1) / SEG;
+            const bx = prev[0] + dxp * t1 + nx * co, by = prev[1] + dyp * t1 + ny * co;
+            const y0 = TOP - 4 * SAG * t0 * (1 - t0), y1 = TOP - 4 * SAG * t1 * (1 - t1);
+            const mx = (ax + bx) / 2, my = (ay + by) / 2, hmy = (y0 + y1) / 2;
+            vbox(pos, col, nrm, mx, hmy, -my, 0.045, 0.045, dl / SEG + 0.05, dxp, dyp, WIRE);
+            ax = bx; ay = by;
+          }
+        }
+      }
+      prev = [x, y, nx, ny];
+      count++;
+    }
+  }
+  if (!pos.length) { window.__cityPoles = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityPoles = count;
 }
 
 

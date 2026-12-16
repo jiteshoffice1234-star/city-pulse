@@ -16,7 +16,7 @@ check('registered after hawkers', /tag\(makeHawkers\);\n  tag\(makeTapris\);/.te
 
 const idx = readFileSync('index.html', 'utf8');
 const vm = idx.match(/main\.js\?v=([\d.]+)/);
-check('index version bumped to 4.101', vm && vm[1] === '4.101');
+check('index version bumped to 4.102', vm && vm[1] === '4.102');
 
 console.log(fails === 0 ? 'TAPRI_OK' : 'TAPRI_FAILS ' + fails);
 process.exit(fails ? 1 : 0);
