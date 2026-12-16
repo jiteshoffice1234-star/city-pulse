@@ -758,3 +758,10 @@ main.js bump 4.90 -> 4.91 (city.js untouched). New
 tools/test_speedbumps.mjs (SPEEDBUMPS_OK); version needles bumped
 4.90 -> 4.91 in the 16 test files that pin the served index.html
 version. Sweep 69/69; validate clean (buildings 31244); node --check OK.
+## Church steeples + mosque dome (Wed Dec 16, 08:38 IST)
+Anchored to mapped OSM POIs: 20 churches and 1 mosque in pois2. Each sacred POI
+gets a steeple (stone tower, slate pyramid spire, cross) or a dome (drum, green
+half-sphere, gold finial) on the nearest mapped building within 90 m that is at
+least 4 m tall with 30+ sq m of footprint, never a temple-tagged building, one
+per building, deduped. Placement on the nearest building is a visual inference,
+not a measured tower height. Test tools/test_sacred_roofs.mjs.

@@ -1,0 +1,12 @@
+import { readFileSync } from 'fs';
+const src = readFileSync('main.js', 'utf8');
+const has = (s, what) => { if (!src.includes(s)) throw new Error('missing: ' + what); };
+has('function makeSacredRoofs(hAt) {', 'sacred-roof builder declared');
+has("k !== 'church' && k !== 'mosque'", 'only mapped church/mosque POIs');
+has('window.__citySacred = { churches, mosques }', 'counts exposed');
+has('makeSacredRoofs(TERR ? terrainHAt : null);', 'called in the build order');
+has('SphereGeometry(1.4, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2)', 'hemispherical dome');
+has('ConeGeometry(0.75, 1.9, 4)', 'pyramidal spire');
+has('if (d > 90) continue;', '90 m nearest-building radius');
+has('if (h < 4 || (maxx - minx) * (maxy - miny) < 30) continue;', 'candidate building floor');
+console.log('SACRED_OK');

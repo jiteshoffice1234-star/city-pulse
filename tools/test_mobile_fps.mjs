@@ -15,7 +15,7 @@ has(s.includes("const stepDown = { ultra: ['high', 'High'], high: ['med', 'Mediu
 has(s.includes("toast('Dropped to ' + label + ' quality to keep the frame rate up. You can change it in the panel.');"), 'auto drop tells the user');
 has(s.includes('qSel.onchange = () => { autoQ = false; applyQuality(qSel.value); };'), 'a manual quality pick still disables auto');
 has(s.includes('const [next, label] = stepDown[quality];'), 'next tier and its label read from the map');
-has(idx.includes('main.js?v=4.91'), 'index.html serves main.js v=4.77');
+has(idx.includes('main.js?v=4.92'), 'index.html serves main.js v=4.77');
 has(!idx.includes('main.js?v=4.76'), 'old main cache tag gone');
 
 console.log(fail === 0 ? 'MOBILE_FPS_OK' : 'FAIL=' + fail);

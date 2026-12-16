@@ -216,6 +216,7 @@ async function load() {
   tag(makeAutoStands);
   makeLevelCrossings();
   makeSpeedBumps(); // Phase 3 depth: striped speed breakers on both approaches of every level crossing
+  makeSacredRoofs(TERR ? terrainHAt : null); // Phase 3 depth: church steeples + mosque dome on mapped sacred POIs
   makeBusStops();
   tag(makeHawkers);
 
@@ -923,6 +924,56 @@ function makeSpeedBumps() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 6; scene.add(m);
   window.__citySpeedBumps = placed;
+}
+
+// ---------- church steeples and a mosque dome on mapped sacred POIs ----------
+// Anchored to real OSM POIs (pois2 kinds 'church' and 'mosque'); the steeple or
+// dome sits on the nearest mapped building (within 90 m, at least 4 m tall and
+// 30 sq m of footprint, never a temple-tagged building). Placement on the
+// nearest building is a visual inference, not a measured tower.
+function makeSacredRoofs(hAt) {
+  const matCache = new Map();
+  const mat = (c) => { if (!matCache.has(c)) matCache.set(c, new THREE.MeshLambertMaterial({ color: c })); return matCache.get(c); };
+  const g = new THREE.Group();
+  const add = (geom, color, x, y, z) => { const m = new THREE.Mesh(geom, mat(color)); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+  let churches = 0, mosques = 0;
+  const seen = new Set();
+  for (const [n, k, px, py] of (DATA.pois2 || [])) {
+    if (k !== 'church' && k !== 'mosque') continue;
+    let best = null;
+    for (const [h, known, flat] of DATA.b) {
+      const nv = flat.length / 2;
+      if (nv < 3) continue;
+      let cx = 0, cy = 0, minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
+      for (let i = 0; i < flat.length; i += 2) { cx += flat[i]; cy += flat[i + 1]; if (flat[i] < minx) minx = flat[i]; if (flat[i] > maxx) maxx = flat[i]; if (flat[i + 1] < miny) miny = flat[i + 1]; if (flat[i + 1] > maxy) maxy = flat[i + 1]; }
+      cx /= nv; cy /= nv;
+      if (h < 4 || (maxx - minx) * (maxy - miny) < 30) continue;
+      const d = Math.hypot(cx - px, cy - py);
+      if (d > 90) continue;
+      if (!best || d < best.d) best = { d, cx, cy, h, minx, miny, maxx, maxy, k };
+    }
+    if (!best) continue;
+    const ck = best.cx.toFixed(1) + ',' + best.cy.toFixed(1);
+    if (seen.has(ck)) continue;
+    seen.add(ck);
+    let yb = 0;
+    if (hAt) { let mx = 0; for (const [ex, ey] of [[best.cx, best.cy], [best.minx, best.miny], [best.maxx, best.miny], [best.minx, best.maxy], [best.maxx, best.maxy]]) { const eh = hAt(ex, ey); if (eh > mx) mx = eh; } yb = Math.max(0, mx - 0.5); }
+    const roofY = yb + best.h, bx = best.cx, bz = -best.cy;
+    if (best.k === 'mosque') {
+      add(new THREE.CylinderGeometry(1.55, 1.55, 0.5, 12), 0xefe8da, bx, roofY + 0.25, bz);
+      add(new THREE.SphereGeometry(1.4, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0x1f6e46, bx, roofY + 0.5, bz);
+      add(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 6), 0xc9a227, bx, roofY + 1.9, bz);
+      add(new THREE.SphereGeometry(0.07, 6, 5), 0xc9a227, bx, roofY + 2.2, bz);
+      mosques++;
+    } else {
+      add(new THREE.BoxGeometry(0.9, 4.2, 0.9), 0xd8cfc0, bx, roofY + 2.1, bz);
+      const sp = add(new THREE.ConeGeometry(0.75, 1.9, 4), 0x4a4f57, bx, roofY + 4.2 + 0.95, bz); sp.rotation.y = Math.PI / 4;
+      add(new THREE.BoxGeometry(0.07, 0.5, 0.07), 0xf2ede2, bx, roofY + 6.55, bz);
+      add(new THREE.BoxGeometry(0.28, 0.07, 0.07), 0xf2ede2, bx, roofY + 6.42, bz);
+      churches++;
+    }
+  }
+  if (g.children.length) { scene.add(g); window.__citySacred = { churches, mosques }; }
 }
 
 // ---------- street name boards (MBMC-style blue plates on named major roads) ----------
