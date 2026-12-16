@@ -1114,6 +1114,9 @@ function makeBusStops() {
   if (!BUSSTOPS.length) return;
   const pos = [], col = [], nrm = [];
   const POSTC = [0.16, 0.17, 0.19], ROOF = [0.72, 0.12, 0.12], BENCH = [0.55, 0.56, 0.58], POLE = [0.5, 0.52, 0.55], SIGN = [0.1, 0.25, 0.6];
+  // Phase 3 depth: MBMC-style green street dustbins beside the shelters
+  const BIN = [0.16, 0.42, 0.22], BINLID = [0.12, 0.32, 0.17];
+  const r = rng(97);
   const paths = [];
   for (const [k, , f] of DATA.r) { if (k > 4) continue; const p = makePath(f); if (p.len >= 20) paths.push(p); }
   const o = {};
@@ -1137,6 +1140,14 @@ function makeBusStops() {
     const sx = x + dx * 2.5, sy = y + dy * 2.5;
     vbox(pos, col, nrm, sx, 1.4, -sy, 0.1, 2.8, 0.1, dx, dy, POLE);
     vbox(pos, col, nrm, sx, 2.62, -sy, 0.07, 0.5, 0.7, dx, dy, SIGN);
+    // Phase 3 depth: green dustbin past the sign pole, sometimes a second one
+    // at the far end of the shelter.
+    vbox(pos, col, nrm, x + dx * 3.4, 0.4, -(y + dy * 3.4), 0.5, 0.8, 0.5, dx, dy, BIN);
+    vbox(pos, col, nrm, x + dx * 3.4, 0.83, -(y + dy * 3.4), 0.58, 0.07, 0.58, dx, dy, BINLID);
+    if (r() < 0.55) {
+      vbox(pos, col, nrm, x - dx * 3.9, 0.4, -(y - dy * 3.9), 0.5, 0.8, 0.5, dx, dy, BIN);
+      vbox(pos, col, nrm, x - dx * 3.9, 0.83, -(y - dy * 3.9), 0.58, 0.07, 0.58, dx, dy, BINLID);
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
