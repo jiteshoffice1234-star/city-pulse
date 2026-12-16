@@ -4,7 +4,7 @@ const main = readFileSync('main.js', 'utf8');
 const idx = readFileSync('index.html', 'utf8');
 let bad = 0;
 const has = (needle, what) => { if (!main.includes(needle)) { console.error('MISSING ' + what + ': ' + needle); bad++; } };
-has('rk = rng(101), tanks = []', 'dedicated rng stream in roof-prop decl');
+has('rk = rng(101), rw = rng(105), tanks = []', 'dedicated rng stream in roof-prop decl');
 has('DISH = []', 'DISH list declared');
 has('rk() < 0.22', 'dish share gate');
 has('h >= 2.5 && h <= 20', 'height window low-rise to mid-rise');
@@ -16,8 +16,8 @@ has('const dishGeo = mergeGeoms(dishPieces)', 'dish geometry merged');
 has('roofCells.dish = mkRoofCells(DISH.slice(0, isTouch ? 1200 : 3200)', 'dish cells wired');
 has('col.set(DISHCOLS[Math.floor(rk() * DISHCOLS.length)])', 'per-instance dish color');
 has('clut: [], dish: []', 'roofCells init includes dish');
-has('roofCells.dish, roofCells.kit.A', 'cull loop includes dish cells');
+has('roofCells.dish, roofCells.tower, roofCells.kit.A', 'cull loop includes dish cells');
 has('roofCells.clut.length + roofCells.dish.length', 'stats count includes dish');
-if (!idx.includes('v=4.99')) { console.error('MISSING index version 4.99'); bad++; }
+if (!idx.includes('v=4.100')) { console.error('MISSING index version 4.99'); bad++; }
 if (bad) { console.error('SWEEP ' + (14 - bad) + '/14'); process.exit(1); }
 console.log('DISH_OK SWEEP 14/14');

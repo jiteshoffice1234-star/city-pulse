@@ -40,5 +40,5 @@ has(s.includes('float shop = gf * step(sh3, 0.5) * step(vLit, 1.5);'), 'shopfron
 has(main.includes("city.js?v=4.31"), 'main.js imports city.js 4.23');
 has(env.includes("city.js?v=4.31"), 'env.js imports city.js 4.23');
 has(living.includes("city.js?v=4.31"), 'living_city.js imports city.js 4.23');
-has(idx.includes('main.js?v=4.99'), 'index.html serves main.js 4.76');
+has(idx.includes('main.js?v=4.100'), 'index.html serves main.js 4.76');
 console.log(fail ? 'FAIL=' + fail : 'STILT_OK');
