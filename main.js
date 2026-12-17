@@ -228,6 +228,7 @@ async function load() {
   tag(makeConstructionSites); // Phase 3 depth: construction sites - scaffold, net, material piles
   tag(makeWaterTaps); // Phase 3 depth: public water taps near temples, markets, parks
   tag(makeHoardings); // Phase 3 depth: rooftop billboards + street-pole boards
+  tag(makeCycleStands); // Phase 3 depth: cycle stands with parked cycles at schools
   tag(makeParking);
 
   makeCatenary();
@@ -1879,6 +1880,76 @@ function makeHoardings() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityBoard = bCount + pCount;
+}
+
+function makeCycleStands() {
+  // Phase 3 depth: cycle stands at schools and colleges - a galvanised rail
+  // stand with a row of simple parked cycles, a small roof on some. Anchored
+  // to mapped school/college POIs; the low-poly cycles are silhouettes, not
+  // models, and placement is a visual choice, not a survey.
+  const spots = (DATA.pois2 || []).filter((p) => p[1] === 'school' || p[1] === 'college');
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 3) continue; const p = makePath(f); if (p.len >= 60) paths.push(p); }
+  const r = rng(125), o = {}, pos = [], col = [], nrm = [];
+  const RAIL = [0.55, 0.56, 0.58], WHEEL = [0.13, 0.13, 0.14], DARK = [0.16, 0.16, 0.17], ROOF = [0.35, 0.36, 0.38];
+  const FRAMES = [[0.55, 0.16, 0.14], [0.16, 0.35, 0.55], [0.2, 0.4, 0.22], [0.2, 0.2, 0.22]];
+  const placed = [];
+  let count = 0;
+  for (const [, , sx, sy] of spots) {
+    if (count >= 70) break;
+    if (r() >= 0.3) continue;
+    const cands = [];
+    for (const p of paths) {
+      for (let s2 = 0; s2 < p.len; s2 += 14) {
+        sampleAt(p, s2, o);
+        const d = Math.hypot(o.x - sx, o.y - sy);
+        if (d < 130) cands.push([o.x, o.y, o.dx, o.dy, d]);
+      }
+    }
+    cands.sort((a, b) => a[4] - b[4]);
+    if (!cands.length) continue;
+    const c = cands[0];
+    const nx = -c[3], ny = c[2];
+    const side = r() < 0.5 ? 1 : -1;
+    const x = c[0] + nx * side * 6.5, y = c[1] + ny * side * 6.5;
+    if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 20)) continue;
+    placed.push([x, y]);
+    const hx = -nx * side, hy = -ny * side; // face the road
+    const rx = -hy, ry2 = hx;
+    const gY = TERR ? terrainHAt(x, y) : 0;
+    // rail stand: 3 legs + long rail
+    for (const lg of [-2.2, 0, 2.2]) vbox(pos, col, nrm, x + rx * lg, gY + 0.25, -(y + hy * 0.35), 0.06, 0.5, 0.06, hx, hy, RAIL);
+    vbox(pos, col, nrm, x, gY + 0.5, -(y + hy * 0.35), 5.0, 0.06, 0.06, hx, hy, RAIL);
+    if (r() < 0.4) { // flat shade roof on some stands
+      for (const pu of [-2.3, 2.3]) vbox(pos, col, nrm, x + rx * pu, gY + 1.05, -(y - hy * 0.2), 0.08, 2.1, 0.08, hx, hy, RAIL);
+      vbox(pos, col, nrm, x, gY + 2.08, -(y - hy * 0.2), 5.2, 0.07, 1.7, hx, hy, ROOF);
+    }
+    // parked cycles along the rail
+    const nc = 4 + ((r() * 3) | 0);
+    for (let i = 0; i < nc; i++) {
+      const lat = -1.9 + (3.8 * i) / Math.max(1, nc - 1) + (r() - 0.5) * 0.12;
+      const cxx = x + rx * lat, cyy = y + hy * 0.42;
+      const jit = (r() - 0.5) * 0.24;
+      const fx2 = rx * Math.cos(jit) + hx * Math.sin(jit), fy2 = ry2 * Math.cos(jit) + hy * Math.sin(jit);
+      const fc = FRAMES[(r() * FRAMES.length) | 0];
+      for (const wx of [-0.48, 0.48]) vbox(pos, col, nrm, cxx + fx2 * wx, gY + 0.32, -(cyy + fy2 * wx), 0.035, 0.62, 0.62, fx2, fy2, WHEEL);
+      vbox(pos, col, nrm, cxx, gY + 0.5, -cyy, 0.78, 0.05, 0.04, fx2, fy2, fc);
+      vbox(pos, col, nrm, cxx - fx2 * 0.16, gY + 0.68, -(cyy + fy2 * 0.16), 0.04, 0.42, 0.04, fx2, fy2, fc);
+      vbox(pos, col, nrm, cxx - fx2 * 0.16, gY + 0.9, -(cyy + fy2 * 0.16), 0.13, 0.04, 0.09, fx2, fy2, DARK);
+      vbox(pos, col, nrm, cxx + fx2 * 0.2, gY + 0.75, -(cyy + fy2 * 0.2), 0.04, 0.4, 0.04, fx2, fy2, fc);
+      vbox(pos, col, nrm, cxx + fx2 * 0.2, gY + 0.95, -(cyy + fy2 * 0.2), 0.05, 0.04, 0.44, fx2, fy2, DARK);
+    }
+    count++;
+  }
+  if (!pos.length) { window.__cityCycle = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityCycle = count;
 }
 
 function makeParking() {

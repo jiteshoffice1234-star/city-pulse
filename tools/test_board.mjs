@@ -17,14 +17,14 @@ check('street boards on k<=2 roads', /if \(k > 2\) continue; const p = makePath\
 check('street board spacing 140 m', /Math\.hypot\(px - x, py - y\) < 140/.test(main));
 check('street board cap 55', /pCount >= 55\) break/.test(main));
 check('street pole + board geometry', /0\.16, 4\.6, 0\.16, fx, fy, FRAME/.test(main) && /2\.6, 1\.5, 0\.1, fx, fy, pc/.test(main));
-check('generic colours, no text or logos in geometry', (() => { const sl = main.slice(main.indexOf('function makeHoardings'), main.indexOf('function makeParking')); const words = (sl.match(/["'][A-Za-z]{3,}["']/g) || []).filter((w) => !/^'(position|color|normal)'$/.test(w)); return words.length === 0; })());
+check('generic colours, no text or logos in geometry', (() => { const i = main.indexOf('function makeHoardings'); const sl = main.slice(i, main.indexOf('\nfunction ', i + 10)); const words = (sl.match(/["'][A-Za-z]{3,}["']/g) || []).filter((w) => !/^'(position|color|normal)'$/.test(w)); return words.length === 0; })());
 check('terrain anchored for street boards', /TERR \? terrainHAt\(x, y\) : 0/.test(main));
 check('count exposed', /window\.__cityBoard = bCount \+ pCount/.test(main));
 check('registered after water taps', /tag\(makeWaterTaps\);[\s\S]*?tag\(makeHoardings\);/.test(main));
 
 const idx = readFileSync('index.html', 'utf8');
 const vm = idx.match(/main\.js\?v=([\d.]+)/);
-check('index version bumped to 4.109', vm && vm[1] === '4.109');
+check('index version bumped to 4.110', vm && vm[1] === '4.110');
 
 console.log(fails === 0 ? 'BOARD_OK' : 'BOARD_FAILS ' + fails);
 process.exit(fails ? 1 : 0);
