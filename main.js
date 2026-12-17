@@ -231,6 +231,7 @@ async function load() {
   tag(makeHoardings); // Phase 3 depth: rooftop billboards + street-pole boards
   tag(makeCycleStands); // Phase 3 depth: cycle stands with parked cycles at schools
   tag(makeThelaCarts); // Phase 3 depth: vendor carts (thelas) at hospitals and bus stops
+  tag(makeMarketParking); // Phase 3 depth: parked two-wheelers at markets and bus stops
   tag(makeParking);
 
   makeCatenary();
@@ -2108,6 +2109,82 @@ function makeParking() {
   g.computeBoundingSphere();
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
+}
+
+function makeMarketParking() {
+  // Phase 3 depth: parked two-wheelers (scooters, a few bicycles) along the
+  // kerb near marketplaces, malls, cinemas and bus stops - the everyday
+  // Bhayander street edge. Same silhouettes as makeParking; placement is a
+  // visual choice, not a survey.
+  const spots = [];
+  const KINDS = ['marketplace', 'mall', 'cinema', 'supermarket'];
+  for (const p of DATA.pois) if (KINDS.includes(p[1])) spots.push([p[2], p[3], 'm']);
+  for (const p of (DATA.pois2 || [])) if (KINDS.includes(p[1])) spots.push([p[2], p[3], 'm']);
+  for (const [x, y] of BUSSTOPS) spots.push([x, y, 'b']);
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 3) continue; const pp = makePath(f); if (pp.len >= 40) paths.push({ p: pp, k }); }
+  const r = rng(129), o = {}, pos = [], col = [], nrm = [];
+  const BODY = [[0.72, 0.22, 0.18], [0.93, 0.91, 0.88], [0.15, 0.16, 0.17], [0.17, 0.37, 0.56], [0.25, 0.45, 0.22], [0.55, 0.55, 0.58], [0.85, 0.55, 0.1]];
+  const DARK = [0.15, 0.16, 0.17], TIRE = [0.1, 0.1, 0.12];
+  const put = (x, y, zoff, cy, sx, sy, sz, dx, dy, c) => vbox(pos, col, nrm, x + dx * zoff, cy, -(y + dy * zoff), sx, sy, sz, dx, dy, c);
+  const placed = [];
+  let count = 0;
+  for (const [sx, sy, kind] of spots) {
+    if (count >= 40) break;
+    if (kind === 'm' && r() >= 0.5) continue;
+    const reach = kind === 'm' ? 130 : 70;
+    const cands = [];
+    for (const { p, k } of paths) {
+      for (let st = 0; st < p.len; st += 12) {
+        sampleAt(p, st, o);
+        const d = Math.hypot(o.x - sx, o.y - sy);
+        if (d < reach) cands.push([o.x, o.y, o.dx, o.dy, d, ROAD_W[k]]);
+      }
+    }
+    cands.sort((a, b) => a[4] - b[4]);
+    if (!cands.length) continue;
+    const c = cands[Math.min(cands.length - 1, (r() * Math.min(3, cands.length)) | 0)];
+    const nx = -c[3], ny = c[2];
+    const side = r() < 0.5 ? 1 : -1;
+    const off = (c[5] || 6) / 2 + 1.0;
+    const x = c[0] + nx * side * off, y = c[1] + ny * side * off;
+    if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 24)) continue;
+    placed.push([x, y]);
+    let dx = c[2], dy = c[3];
+    if (r() < 0.5) { dx = -dx; dy = -dy; }
+    const rx = -dy, ry2 = dx;
+    const gY = TERR ? terrainHAt(x, y) : 0;
+    const n = 3 + ((r() * 5) | 0);
+    for (let i = 0; i < n; i++) {
+      const lat = (i - (n - 1) / 2) * 0.85 + (r() - 0.5) * 0.1;
+      const cxx = x + rx * lat, cyy = y + ry2 * lat;
+      const body = BODY[(r() * BODY.length) | 0];
+      if (r() < 0.85) { // scooter: body slab, front apron, seat, handlebar, two tires
+        put(cxx, cyy, 0, gY + 0.45, 0.40, 0.50, 1.30, dx, dy, body);
+        put(cxx, cyy, 0.55, gY + 0.78, 0.34, 0.52, 0.26, dx, dy, body);
+        put(cxx, cyy, -0.35, gY + 0.86, 0.30, 0.13, 0.55, dx, dy, DARK);
+        put(cxx, cyy, 0.72, gY + 0.96, 0.56, 0.05, 0.06, dx, dy, DARK);
+        put(cxx, cyy, 0.55, gY + 0.19, 0.09, 0.34, 0.34, dx, dy, TIRE);
+        put(cxx, cyy, -0.55, gY + 0.19, 0.09, 0.34, 0.34, dx, dy, TIRE);
+      } else { // bicycle: two wheels, frame bar, saddle, handlebar
+        put(cxx, cyy, 0.5, gY + 0.30, 0.05, 0.56, 0.56, dx, dy, TIRE);
+        put(cxx, cyy, -0.5, gY + 0.30, 0.05, 0.56, 0.56, dx, dy, TIRE);
+        put(cxx, cyy, 0, gY + 0.52, 0.06, 0.06, 0.92, dx, dy, body);
+        put(cxx, cyy, -0.15, gY + 0.84, 0.09, 0.08, 0.26, dx, dy, DARK);
+        put(cxx, cyy, 0.56, gY + 0.92, 0.48, 0.05, 0.05, dx, dy, DARK);
+      }
+      count++;
+    }
+  }
+  if (!pos.length) { window.__cityMkPark = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityMkPark = count;
 }
 
 // ---------- trains ----------

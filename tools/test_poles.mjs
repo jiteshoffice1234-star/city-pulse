@@ -16,7 +16,7 @@ check('registered after tapris', /tag\(makeTapris\);\n  tag\(makeUtilityPoles\);
 
 const idx = readFileSync('index.html', 'utf8');
 const vm = idx.match(/main\.js\?v=([\d.]+)/);
-check('index version bumped to 4.112', vm && vm[1] === '4.112');
+check('index version bumped to 4.113', vm && vm[1] === '4.113');
 
 console.log(fails === 0 ? 'POLES_OK' : 'POLES_FAILS ' + fails);
 process.exit(fails ? 1 : 0);

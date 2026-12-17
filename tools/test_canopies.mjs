@@ -8,7 +8,7 @@ const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 const has = (s, what) => { if (!s.includes(what)) throw new Error('missing: ' + what); };
 
-has(index, 'main.js?v=4.112');
+has(index, 'main.js?v=4.113');
 has(main, 'const r = rng(77), rac = rng(91), rp = rng(93)');            // dedicated canopy stream
 has(main, 'entrance canopies');                                         // the push site is labelled
 has(main, 'h >= 6 && a > 80 && rp() < 0.5');                            // eligibility: mid-rise buildings, deterministic share
