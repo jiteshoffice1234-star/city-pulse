@@ -226,6 +226,7 @@ async function load() {
   tag(makeParkProps); // Phase 3 depth: benches + play equipment in mapped parks
   tag(makePetrolPumps); // Phase 3 depth: petrol stations at mapped fuel POIs
   tag(makeConstructionSites); // Phase 3 depth: construction sites - scaffold, net, material piles
+  tag(makeWaterTaps); // Phase 3 depth: public water taps near temples, markets, parks
   tag(makeParking);
 
   makeCatenary();
@@ -1757,6 +1758,62 @@ function makeConstructionSites() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__citySite = count;
+}
+
+function makeWaterTaps() {
+  // Phase 3 depth: public water taps (pyaau) near temples, markets and parks -
+  // a concrete platform with a painted standpipe, spout and drain grate, the
+  // street fixture every Mumbai neighbourhood runs on. Anchored to mapped POIs;
+  // sizes are visual choices, not a survey.
+  const spots = [
+    ...DATA.pois.filter((p) => ['marketplace', 'park', 'place_of_worship'].includes(p[1])).map((p) => [p[2], p[3]]),
+    ...(DATA.pois2 || []).filter((p) => p[1] === 'temple' || p[1] === 'worship').map((p) => [p[2], p[3]]),
+  ];
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 3) continue; const p = makePath(f); if (p.len >= 60) paths.push(p); }
+  const r = rng(121), o = {}, pos = [], col = [], nrm = [];
+  const SLAB = [0.72, 0.7, 0.66], PIPE = [0.5, 0.52, 0.54], BAND = [0.15, 0.4, 0.68], GRATE = [0.28, 0.3, 0.31], BUCKET = [0.6, 0.2, 0.16];
+  const placed = [];
+  let count = 0;
+  for (const [sx, sy] of spots) {
+    if (count >= 60) break;
+    if (placed.some(([px, py]) => Math.hypot(px - sx, py - sy) < 25)) continue;
+    const cands = [];
+    for (const p of paths) {
+      for (let s2 = 0; s2 < p.len; s2 += 14) {
+        sampleAt(p, s2, o);
+        const d = Math.hypot(o.x - sx, o.y - sy);
+        if (d < 160) cands.push([o.x, o.y, o.dx, o.dy, d]);
+      }
+    }
+    cands.sort((a, b) => a[4] - b[4]);
+    if (!cands.length) continue;
+    const c = cands[0];
+    const nx = -c[3], ny = c[2];
+    const side = r() < 0.5 ? 1 : -1;
+    const x = c[0] + nx * side * 6.5, y = c[1] + ny * side * 6.5;
+    if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 25)) continue;
+    placed.push([x, y]);
+    const hx = -nx * side, hy = -ny * side; // face the road
+    const rx = -hy, ry2 = hx;
+    // platform, standpipe, blue band, spout, drain grate
+    vbox(pos, col, nrm, x, 0.07, -y, 1.3, 0.14, 1.0, hx, hy, SLAB);
+    vbox(pos, col, nrm, x, 0.6, -(y - hy * 0.35), 0.16, 1.05, 0.16, hx, hy, PIPE);
+    vbox(pos, col, nrm, x, 0.82, -(y - hy * 0.35), 0.2, 0.3, 0.2, hx, hy, BAND);
+    vbox(pos, col, nrm, x, 0.85, -(y + hy * 0.22), 0.1, 0.09, 0.4, hx, hy, PIPE);
+    vbox(pos, col, nrm, x, 0.16, -(y + hy * 0.42), 0.9, 0.04, 0.5, hx, hy, GRATE);
+    if (r() < 0.55) vbox(pos, col, nrm, x + rx * 0.5, 0.16, -(y - hy * 0.1), 0.34, 0.3, 0.34, hx, hy, BUCKET);
+    count++;
+  }
+  if (!pos.length) { window.__cityTap = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityTap = count;
 }
 
 function makeParking() {
