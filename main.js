@@ -223,6 +223,7 @@ async function load() {
   tag(makeTapris);
   tag(makeUtilityPoles); // Phase 3 depth: utility poles + overhead cables on main roads
   tag(makeAtms); // Phase 3 depth: standalone ATM kiosks near marketplaces
+  tag(makeParkProps); // Phase 3 depth: benches + play equipment in mapped parks
   tag(makeParking);
 
   makeCatenary();
@@ -1506,6 +1507,111 @@ function makeAtms() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityAtm = count;
+}
+
+
+
+// ---------- park benches + play equipment ----------
+function makeParkProps() {
+  // Phase 3 depth: benches, a swing frame, a slide and a seesaw inside the
+  // mapped parks - the garden furniture every Bhayander park carries. Anchored
+  // to mapped park POIs (nearby duplicates collapse into one park); ring
+  // layout, counts and shares are visual choices, not a survey. Positions
+  // stay clear of the mapped roads and of each other.
+  const centers = [];
+  for (const [, , sx, sy] of DATA.pois.filter((p) => p[1] === 'park')) {
+    if (centers.some(([cx, cy]) => Math.hypot(cx - sx, cy - sy) < 60)) continue;
+    centers.push([sx, sy]);
+  }
+  const r = rng(115), o = {}, pos = [], col = [], nrm = [];
+  const WOOD = [0.52, 0.34, 0.2], METAL = [0.13, 0.3, 0.2], FRAME = [0.18, 0.22, 0.26], CHAIN = [0.15, 0.16, 0.18], RED = [0.72, 0.2, 0.16], CHUTE = [0.85, 0.45, 0.12];
+  // mapped-road samples near the parks, for clearance
+  const roadPts = [];
+  for (const [k, , f] of DATA.r) {
+    if (k > 3) continue;
+    const p = makePath(f);
+    for (let s2 = 0; s2 < p.len; s2 += 6) { sampleAt(p, s2, o); roadPts.push([o.x, o.y]); }
+  }
+  const clear = (x, y, d) => roadPts.every(([rx, ry]) => Math.hypot(rx - x, ry - y) >= d);
+  const hAt = (x, y) => (TERR && terrainHAt ? terrainHAt(x, y) : 0);
+  const put = (px, py, y0, lat, fwd, cy, sx, sy, sz, fx, fy, c) => {
+    const wx = px - fy * lat + fx * fwd, wy = py + fx * lat + fy * fwd;
+    vbox(pos, col, nrm, wx, y0 + cy, -wy, sx, sy, sz, fx, fy, c);
+  };
+  let benches = 0, play = 0;
+  for (const [sx, sy] of centers) {
+    const placed = [];
+    const spot = (ring) => {
+      for (let t = 0; t < 8; t++) {
+        const a = r() * 6.28, R = ring + r() * 7;
+        const x = sx + Math.cos(a) * R, y = sy + Math.sin(a) * R;
+        if (!clear(x, y, 6.5)) continue;
+        if (placed.some(([qx, qy]) => Math.hypot(qx - x, qy - y) < 5)) continue;
+        placed.push([x, y]);
+        return [x, y, a + Math.PI]; // face the park centre
+      }
+      return null;
+    };
+    const nb = 3 + ((r() * 3) | 0);
+    for (let i = 0; i < nb; i++) {
+      const s3 = spot(9);
+      if (!s3) continue;
+      const [px, py, a] = s3, fx = Math.cos(a), fy = Math.sin(a), y0 = hAt(px, py);
+      for (const l of [-0.75, 0.75]) put(px, py, y0, l, 0.12, 0.2, 0.08, 0.4, 0.42, fx, fy, METAL);
+      put(px, py, y0, 0, 0.02, 0.46, 1.7, 0.05, 0.16, fx, fy, WOOD);
+      put(px, py, y0, 0, 0.22, 0.46, 1.7, 0.05, 0.16, fx, fy, WOOD);
+      put(px, py, y0, 0, 0.34, 0.64, 1.7, 0.16, 0.05, fx, fy, WOOD);
+      put(px, py, y0, 0, 0.34, 0.86, 1.7, 0.16, 0.05, fx, fy, WOOD);
+      benches++;
+    }
+    if (r() < 0.75) { // swing frame: four legs, top bar, two hanging seats
+      const s3 = spot(8);
+      if (s3) {
+        const [px, py, a] = s3, fx = Math.cos(a), fy = Math.sin(a), y0 = hAt(px, py);
+        for (const l of [-1, 1]) for (const fw of [-0.5, 0.5]) put(px, py, y0, l, fw, 1.15, 0.09, 2.3, 0.09, fx, fy, FRAME);
+        put(px, py, y0, 0, 0, 2.32, 2.3, 0.09, 0.09, fx, fy, FRAME);
+        for (const l of [-0.45, 0.45]) {
+          put(px, py, y0, l, -0.12, 1.5, 0.02, 1.5, 0.02, fx, fy, CHAIN);
+          put(px, py, y0, l, 0.12, 1.5, 0.02, 1.5, 0.02, fx, fy, CHAIN);
+          put(px, py, y0, l, 0, 0.62, 0.5, 0.05, 0.26, fx, fy, RED);
+        }
+        play++;
+      }
+    }
+    if (r() < 0.6) { // slide: ladder, platform, sloping chute (stepped boxes)
+      const s3 = spot(8);
+      if (s3) {
+        const [px, py, a] = s3, fx = Math.cos(a), fy = Math.sin(a), y0 = hAt(px, py);
+        for (const l of [-0.28, 0.28]) put(px, py, y0, l, 0.5, 0.75, 0.05, 1.5, 0.05, fx, fy, FRAME);
+        for (const h of [0.3, 0.65, 1.0, 1.35]) put(px, py, y0, 0, 0.5, h, 0.6, 0.04, 0.04, fx, fy, FRAME);
+        put(px, py, y0, 0, 0.2, 1.52, 0.6, 0.06, 0.5, fx, fy, CHUTE);
+        for (let i = 0; i < 4; i++) put(px, py, y0, 0, 1.0 + i * 0.8, 1.4 - i * 0.35, 0.6, 0.06, 0.8, fx, fy, CHUTE);
+        play++;
+      }
+    }
+    if (r() < 0.5) { // seesaw: fulcrum, plank, two handles and seat pads
+      const s3 = spot(8);
+      if (s3) {
+        const [px, py, a] = s3, fx = Math.cos(a), fy = Math.sin(a), y0 = hAt(px, py);
+        put(px, py, y0, 0, 0, 0.22, 0.3, 0.45, 0.4, fx, fy, FRAME);
+        put(px, py, y0, 0, 0, 0.52, 3.2, 0.07, 0.5, fx, fy, WOOD);
+        for (const l of [-1.2, 1.2]) {
+          put(px, py, y0, l, 0, 0.72, 0.05, 0.4, 0.05, fx, fy, FRAME);
+          put(px, py, y0, l, 0, 0.58, 0.4, 0.05, 0.3, fx, fy, RED);
+        }
+        play++;
+      }
+    }
+  }
+  if (!pos.length) { window.__cityPark = 0; window.__cityPlay = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityPark = benches; window.__cityPlay = play;
 }
 
 
