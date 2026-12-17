@@ -207,6 +207,7 @@ async function load() {
   const synth = [];
   const tag = (fn) => { const n0 = scene.children.length; fn(); for (let i = n0; i < scene.children.length; i++) synth.push(scene.children[i]); };
   tag(makeStreetLights);
+  tag(makeLightPoles); // Phase 3 depth: physical poles under the street-light glows
   tag(makeTrees);
   tag(makeRoofProps);
   makeStations();
@@ -283,6 +284,7 @@ async function load() {
 
 // ---------- street lights ----------
 let lightCells = []; // Phase 1.6: one THREE.Points per 500 m cell, so far cells skip render
+let lightRows = []; // Phase 3 depth: street-light positions reused by makeLightPoles
 function makeStreetLights() {
   const rows = [];
   const cap = QUAL.ultra.lights;
@@ -322,9 +324,32 @@ function makeStreetLights() {
     const p = new THREE.Points(g, mat); p.renderOrder = 8; scene.add(p);
     c.pts = p; c.total = c.pos.length / 3; lightCells.push(c);
   }
+  lightRows = rows; // Phase 3 depth: keep positions for the physical poles
 }
 
 let winCells = []; // Phase 1.6: one InstancedMesh per 500 m cell, so far cells skip render
+function makeLightPoles() {
+  // Phase 3 depth: physical street-light poles under the glow sprites - a grey
+  // post with a dark lamp housing at the top, exactly where makeStreetLights
+  // already hangs its light. Reuses lightRows so poles and glows never drift.
+  if (!lightRows.length) { window.__cityPole = 0; return; }
+  const pos = [], col = [], nrm = [];
+  const POST = [0.35, 0.36, 0.38], HEAD = [0.2, 0.2, 0.22];
+  for (const [rx, ry, px, h, pz] of lightRows) {
+    const gY = TERR ? terrainHAt(px, -pz) : 0;
+    vbox(pos, col, nrm, px, gY + (h - 0.3) / 2, pz, 0.14, h - 0.3, 0.14, 1, 0, POST);
+    vbox(pos, col, nrm, px, h - 0.15, pz, 0.55, 0.3, 0.55, 1, 0, HEAD);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; scene.add(m); // no shadow cast: 16k thin poles would eat the shadow budget
+  window.__cityPole = lightRows.length;
+}
+
 function makeWindowLights() {
   // Phase 3: after dark the town shows scattered lit windows. Candidates are
   // collected per facade slot and floor, then shuffled and capped, so lit
