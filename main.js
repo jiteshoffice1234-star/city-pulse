@@ -225,6 +225,7 @@ async function load() {
   tag(makeAtms); // Phase 3 depth: standalone ATM kiosks near marketplaces
   tag(makeParkProps); // Phase 3 depth: benches + play equipment in mapped parks
   tag(makePetrolPumps); // Phase 3 depth: petrol stations at mapped fuel POIs
+  tag(makeConstructionSites); // Phase 3 depth: construction sites - scaffold, net, material piles
   tag(makeParking);
 
   makeCatenary();
@@ -1689,6 +1690,74 @@ function makePetrolPumps() {
   window.__cityFuel = count;
 }
 
+
+function makeConstructionSites() {
+  // Phase 3 depth: buildings caught mid-construction - bamboo scaffolding on the
+  // longest facade with a green safety-net lattice, plus sand, brick and cement
+  // piles on the ground beside it. A visual archetype share, not a survey of
+  // which plots are actually under construction.
+  const r = rng(119), o = {}, pos = [], col = [], nrm = [];
+  const BAM = [0.62, 0.48, 0.24], NET = [0.2, 0.5, 0.28], SAND = [0.85, 0.72, 0.5], BRICK = [0.7, 0.3, 0.2], CEM = [0.9, 0.9, 0.88];
+  // coarse 20 m grid of major-road sample points for the proximity checks
+  const cell = new Map();
+  for (const [k, , f] of DATA.r) { if (k > 2) continue; const p = makePath(f);
+    for (let s2 = 0; s2 < p.len; s2 += 10) { sampleAt(p, s2, o); const key = Math.floor(o.x / 20) + ',' + Math.floor(o.y / 20); let arr = cell.get(key); if (!arr) { arr = []; cell.set(key, arr); } arr.push([o.x, o.y]); } }
+  const nearRoad = (x, y, rad) => { const cx = Math.floor(x / 20), cy = Math.floor(y / 20), N = Math.ceil(rad / 20), r2 = rad * rad;
+    for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) { const arr = cell.get((cx + i) + ',' + (cy + j)); if (arr) for (const [rx, ry] of arr) { const dx = rx - x, dy = ry - y; if (dx * dx + dy * dy < r2) return true; } } return false; };
+  let count = 0;
+  for (const b of DATA.b) {
+    const [h, , f] = b; const n = f.length / 2; if (n < 3) continue;
+    let a = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    a = Math.abs(a) / 2;
+    if (b[3] === 4 || h < 5 || h > 18 || a < 90) continue;
+    const ip = interiorPt(f); if (!ip || ip.d < 3) continue;
+    if (r() >= 0.015) continue;
+    if (count >= 80) break;
+    // longest facade edge, with its outward normal
+    let best = null;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n;
+      const L = Math.hypot(f[j * 2] - f[i * 2], f[j * 2 + 1] - f[i * 2 + 1]);
+      if (!best || L > best.L) best = { x0: f[i * 2], y0: f[i * 2 + 1], x1: f[j * 2], y1: f[j * 2 + 1], L }; }
+    if (!best || best.L < 8 || !nearRoad(ip.x, ip.y, 80)) continue;
+    const ex = (best.x1 - best.x0) / best.L, ey = (best.y1 - best.y0) / best.L;
+    let nx = ey, ny = -ex;
+    const mx = (best.x0 + best.x1) / 2, my = (best.y0 + best.y1) / 2;
+    if (nx * (mx - ip.x) + ny * (my - ip.y) < 0) { nx = -nx; ny = -ny; }
+    const OFF = 0.7, top = Math.min(h + 1, 19);
+    const gY = TERR ? terrainHAt(mx, my) : 0;
+    const np = Math.min(10, Math.round(best.L / 2.2));
+    // bamboo poles along the facade
+    for (let i = 0; i <= np; i++) { const t = i / np, wx = best.x0 + (best.x1 - best.x0) * t + nx * OFF, wy = best.y0 + (best.y1 - best.y0) * t + ny * OFF;
+      vbox(pos, col, nrm, wx, gY + top / 2, -wy, 0.09, top, 0.09, nx, ny, BAM); }
+    // horizontal ledgers up the height
+    for (let ly = 2.2; ly < top; ly += 2.2) vbox(pos, col, nrm, mx + nx * OFF, gY + ly, -(my + ny * OFF), best.L + 0.4, 0.07, 0.07, nx, ny, BAM);
+    // green safety-net lattice just outside the poles
+    for (let i = 0; i < np; i++) { const t = (i + 0.5) / np, wx = best.x0 + (best.x1 - best.x0) * t + nx * (OFF + 0.06), wy = best.y0 + (best.y1 - best.y0) * t + ny * (OFF + 0.06);
+      vbox(pos, col, nrm, wx, gY + top / 2, -wy, 0.035, top, 0.035, nx, ny, NET); }
+    for (let ly = 1.6; ly < top; ly += 1.8) vbox(pos, col, nrm, mx + nx * (OFF + 0.06), gY + ly, -(my + ny * (OFF + 0.06)), best.L, 0.035, 0.035, nx, ny, NET);
+    // material piles just off the facade midpoint, clear of the road
+    const gx = mx + nx * (OFF + 2.6), gy = my + ny * (OFF + 2.6);
+    if (!nearRoad(gx, gy, 3.5)) {
+      const gY2 = TERR ? terrainHAt(gx, gy) : 0;
+      vbox(pos, col, nrm, gx, gY2 + 0.25, -gy, 2.2, 0.5, 1.8, nx, ny, SAND);
+      vbox(pos, col, nrm, gx + 0.2, gY2 + 0.62, -(gy + 0.1), 1.5, 0.32, 1.3, nx, ny, SAND);
+      vbox(pos, col, nrm, gx + 0.35, gY2 + 0.9, -(gy + 0.2), 0.9, 0.24, 0.8, nx, ny, SAND);
+      for (const bx of [-1.6, 1.4]) for (let row = 0; row < 5; row++) vbox(pos, col, nrm, gx + bx, gY2 + 0.11 + row * 0.22, -(gy + 1.6), 0.9, 0.2, 0.5, nx, ny, BRICK);
+      for (let bag = 0; bag < 3; bag++) vbox(pos, col, nrm, gx + 2.8, gY2 + 0.13 + bag * 0.26, -(gy + 1.2), 0.75, 0.24, 0.45, nx, ny, CEM);
+    }
+    count++;
+  }
+  if (!pos.length) { window.__citySite = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__citySite = count;
+}
 
 function makeParking() {
   const names = ['Bhayandar', 'Mira Road', 'Mira Road Station East'];
