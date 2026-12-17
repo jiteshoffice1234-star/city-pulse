@@ -227,6 +227,7 @@ async function load() {
   tag(makePetrolPumps); // Phase 3 depth: petrol stations at mapped fuel POIs
   tag(makeConstructionSites); // Phase 3 depth: construction sites - scaffold, net, material piles
   tag(makeWaterTaps); // Phase 3 depth: public water taps near temples, markets, parks
+  tag(makeHoardings); // Phase 3 depth: rooftop billboards + street-pole boards
   tag(makeParking);
 
   makeCatenary();
@@ -1814,6 +1815,70 @@ function makeWaterTaps() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityTap = count;
+}
+
+function makeHoardings() {
+  // Phase 3 depth: hoardings - rooftop H-frame billboards on larger buildings
+  // and street-pole boards along main roads, generic colours with abstract
+  // bands, no brand text. A visual archetype, not a survey of real inventory.
+  const r = rng(123), o = {}, pos = [], col = [], nrm = [];
+  const FRAME = [0.35, 0.36, 0.38], STRIPE = [0.93, 0.9, 0.85];
+  const PANELS = [[0.82, 0.72, 0.28], [0.66, 0.28, 0.24], [0.24, 0.45, 0.66], [0.85, 0.85, 0.82]];
+  let bCount = 0, pCount = 0;
+  // rooftop H-frame billboards
+  for (const b of DATA.b) {
+    if (bCount >= 60) break;
+    const [h, , f] = b; const n = f.length / 2; if (n < 3) continue;
+    let a = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    a = Math.abs(a) / 2;
+    if (b[3] === 4 || h < 8 || a < 160) continue;
+    const ip = interiorPt(f); if (!ip || ip.d < 4) continue;
+    if (r() >= 0.04) continue;
+    const yaw = r() * 6.28, fx = Math.sin(yaw), fy = -Math.cos(yaw);
+    const rxv = Math.cos(yaw), ryv = Math.sin(yaw);
+    const bx = ip.x + fx * 1.5, by = ip.y + fy * 1.5;
+    const pc = PANELS[(r() * PANELS.length) | 0];
+    for (const pu of [-2.8, 2.8]) vbox(pos, col, nrm, bx + rxv * pu, h + 1.3, -(by + ryv * pu), 0.28, 2.6, 0.28, fx, fy, FRAME);
+    vbox(pos, col, nrm, bx, h + 2.52, -by, 6.2, 0.14, 0.14, fx, fy, FRAME);
+    vbox(pos, col, nrm, bx, h + 2.6 + 1.35, -by, 7, 2.7, 0.16, fx, fy, pc);
+    vbox(pos, col, nrm, bx + fx * 0.1, h + 3.55, -(by + fy * 0.1), 7, 0.45, 0.05, fx, fy, STRIPE);
+    vbox(pos, col, nrm, bx + fx * 0.1, h + 4.45, -(by + fy * 0.1), 7, 0.45, 0.05, fx, fy, STRIPE);
+    bCount++;
+  }
+  // street-pole boards along major roads
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 2) continue; const p = makePath(f); if (p.len >= 60) paths.push(p); }
+  const placed = [];
+  for (const p of paths) {
+    if (pCount >= 55) break;
+    for (let s2 = 0; s2 < p.len; s2 += 90) {
+      if (pCount >= 55) break;
+      sampleAt(p, s2, o);
+      if (r() >= 0.35) continue;
+      const side = r() < 0.5 ? 1 : -1;
+      const x = o.x - o.dy * side * 7.5, y = o.y + o.dx * side * 7.5;
+      if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 140)) continue;
+      placed.push([x, y]);
+      const fx = o.dx, fy = o.dy;
+      const gY = TERR ? terrainHAt(x, y) : 0;
+      const pc = PANELS[(r() * PANELS.length) | 0];
+      vbox(pos, col, nrm, x, gY + 2.3, -y, 0.16, 4.6, 0.16, fx, fy, FRAME);
+      vbox(pos, col, nrm, x, gY + 4.68, -y, 0.3, 0.16, 0.3, fx, fy, FRAME);
+      vbox(pos, col, nrm, x + fx * 0.07, gY + 4.6 + 0.75, -(y + fy * 0.07), 2.6, 1.5, 0.1, fx, fy, pc);
+      vbox(pos, col, nrm, x + fx * 0.14, gY + 4.6 + 0.55, -(y + fy * 0.14), 2.6, 0.35, 0.03, fx, fy, STRIPE);
+      pCount++;
+    }
+  }
+  if (!pos.length) { window.__cityBoard = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityBoard = bCount + pCount;
 }
 
 function makeParking() {

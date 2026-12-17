@@ -20,7 +20,7 @@ check('stats counts shut', /roofCells\.dish\.length \+ roofCells\.shut\.length \
 
 const idx = readFileSync('index.html', 'utf8');
 const vm = idx.match(/main\.js\?v=([\d.]+)/);
-check('index version bumped to 4.108', vm && vm[1] === '4.108');
+check('index version bumped to 4.109', vm && vm[1] === '4.109');
 
 console.log(fails === 0 ? 'SHUTTERS_OK' : 'SHUTTERS_FAILS ' + fails);
 process.exit(fails ? 1 : 0);
