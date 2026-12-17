@@ -15,9 +15,9 @@ has('const dLnb = new THREE.BoxGeometry(0.09, 0.09, 0.14).translate(0, 0.98, 0.7
 has('const dishGeo = mergeGeoms(dishPieces)', 'dish geometry merged');
 has('roofCells.dish = mkRoofCells(DISH.slice(0, isTouch ? 1200 : 3200)', 'dish cells wired');
 has('col.set(DISHCOLS[Math.floor(rk() * DISHCOLS.length)])', 'per-instance dish color');
-has('clut: [], dish: []', 'roofCells init includes dish');
-has('roofCells.dish, roofCells.tower, roofCells.kit.A', 'cull loop includes dish cells');
-has('roofCells.clut.length + roofCells.dish.length', 'stats count includes dish');
-if (!idx.includes('v=4.102')) { console.error('MISSING index version 4.99'); bad++; }
+has('dish: [], shut: []', 'roofCells init includes dish and shut');
+has('roofCells.dish, roofCells.shut, roofCells.tower, roofCells.kit.A', 'cull loop includes dish cells');
+has('roofCells.clut.length + roofCells.dish.length + roofCells.shut.length', 'stats count includes dish and shut');
+if (!idx.includes('v=4.103')) { console.error('MISSING index version 4.99'); bad++; }
 if (bad) { console.error('SWEEP ' + (14 - bad) + '/14'); process.exit(1); }
 console.log('DISH_OK SWEEP 14/14');

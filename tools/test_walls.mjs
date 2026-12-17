@@ -14,7 +14,7 @@ has("const gy = dS < dN ? by0 : by1, gx = Math.max(bx0 + 1.8, Math.min(bx1 - 1.8
 has('const wallGeo = new THREE.BoxGeometry(1, 1.55, 0.14).translate(0, 0.775, 0), wallMat = new THREE.MeshLambertMaterial({ color: 0xffffff });', 'unit wall slab geometry');
 has('roofCells.walls = mkRoofCells(walls.slice(0, isTouch ? 3500 : 9000), wallGeo, wallMat,', 'walls instanced per 500 m cell with touch cap');
 has('col.set(WALLC[cidx]); }, true);', 'per-instance plaster colour');
-if (!main.includes('roofCells.balc, roofCells.walls, roofCells.acs, roofCells.can, roofCells.clut, roofCells.dish, roofCells.tower, roofCells.kit.A')) throw new Error('walls missing from the frame-loop cull list');
-if (!main.includes('roofCells.walls.length + roofCells.acs.length + roofCells.can.length + roofCells.clut.length + roofCells.dish.length + roofCells.tower.length + roofCells.kit.A.length')) throw new Error('walls missing from stats');
-if (!idx.includes('main.js?v=4.102')) throw new Error('index.html not serving main.js v=4.81');
+if (!main.includes('roofCells.balc, roofCells.walls, roofCells.acs, roofCells.can, roofCells.clut, roofCells.dish, roofCells.shut, roofCells.tower, roofCells.kit.A')) throw new Error('walls missing from the frame-loop cull list');
+if (!main.includes('roofCells.walls.length + roofCells.acs.length + roofCells.can.length + roofCells.clut.length + roofCells.dish.length + roofCells.shut.length + roofCells.tower.length + roofCells.kit.A.length')) throw new Error('walls missing from stats');
+if (!idx.includes('main.js?v=4.103')) throw new Error('index.html not serving main.js v=4.81');
 console.log('WALLS_OK');

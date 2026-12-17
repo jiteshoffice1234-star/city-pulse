@@ -401,7 +401,8 @@ function interiorPt(f) { // grid search for the point deepest inside the footpri
   return best ? { x: best[0], y: best[1], d: bd } : null;
 }
 function makeRoofProps() {
-  const r = rng(77), rac = rng(91), rp = rng(93), rt = rng(95), rk = rng(101), rw = rng(105), tanks = [], stairs = [], spires = [], flags = [], A = [], So = [], Di = [], cLines = [], balc = [], walls = [], Pg = [], AC = [], CAN = [], CLT = [], DISH = [], TWR = [];
+  const r = rng(77), rac = rng(91), rp = rng(93), rt = rng(95), rk = rng(101), rw = rng(105), rs = rng(111), tanks = [], stairs = [], spires = [], flags = [], A = [], So = [], Di = [], cLines = [], balc = [], walls = [], Pg = [], AC = [], CAN = [], CLT = [], DISH = [], TWR = [], SHUT = [];
+  const MKT = DATA.pois.filter((p) => p[1] === 'marketplace').map((p) => [p[2], p[3]]);
   for (const b of DATA.b) {
     const [h, , f] = b; const n = f.length / 2; if (n < 3) continue;
     let a = 0;
@@ -534,6 +535,26 @@ function makeRoofProps() {
         CAN.push([mxC + nxC * 0.55, -(myC + nyC * 0.55), ryC]);
       }
     }
+    // Phase 3 depth: shop shutters + awnings on ground floors near marketplaces -
+    // a ribbed roll-down shutter, a fabric awning and a dark signboard band. A
+    // dedicated deterministic stream so every other roof-prop draw is untouched.
+    if (h >= 3 && a >= 45 && rs() < 0.62) {
+      let cxsS2 = 0, cysS2 = 0;
+      for (let i = 0; i < n; i++) { cxsS2 += f[i * 2]; cysS2 += f[i * 2 + 1]; }
+      if (MKT.some(([mx0, my0]) => Math.hypot(mx0 - cxsS2 / n, my0 - cysS2 / n) < 140)) {
+        let blS = 0, biS = 0;
+        for (let i = 0; i < n; i++) { const jS = (i + 1) % n; const exS = f[jS * 2] - f[i * 2], eyS = f[jS * 2 + 1] - f[i * 2 + 1]; const lS = exS * exS + eyS * eyS; if (lS > blS) { blS = lS; biS = i; } }
+        const jS = (biS + 1) % n, elS = Math.sqrt(blS);
+        if (elS > 4) {
+          let dxS = (f[jS * 2] - f[biS * 2]) / elS, dyS = (f[jS * 2 + 1] - f[biS * 2 + 1]) / elS;
+          const mxS = (f[biS * 2] + f[jS * 2]) / 2, myS = (f[biS * 2 + 1] + f[jS * 2 + 1]) / 2;
+          let nxS = dyS, nyS = -dxS;
+          if (nxS * (mxS - cxsS2 / n) + nyS * (myS - cysS2 / n) < 0) { nxS = -nxS; nyS = -nyS; dxS = -dxS; dyS = -dyS; }
+          const ryS = Math.atan2(dyS, dxS);
+          SHUT.push([mxS + nxS * 0.09, -(myS + nyS * 0.09), ryS, Math.min(4.6, Math.max(2.4, elS * 0.6))]);
+        }
+      }
+    }
     // Phase 3 depth: rooftop terrace clutter - red LPG cylinders and a blue
     // plastic water drum gathered on a corner of low-rise roofs. A dedicated
     // deterministic stream so every other roof-prop draw is untouched.
@@ -619,6 +640,16 @@ function makeRoofProps() {
   const canStep2 = new THREE.BoxGeometry(1.7, 0.1, 0.3).translate(0, 0.15, 0.25); paintGeom(canStep2, 0xbdb6a9); canPieces.push(canStep2);
   const canGeo = mergeGeoms(canPieces), canMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   roofCells.can = mkRoofCells(CAN.slice(0, isTouch ? 1500 : 4000), canGeo, canMat, ([x, z, ry]) => { d.position.set(x, 0, z); d.scale.set(1, 1, 1); d.rotation.set(0, ry, 0); }, false);
+  // Phase 3 depth: shop shutters + awnings near marketplaces - ribbed roll-down
+  // shutter, fabric awning and dark signboard band, tinted per shop.
+  const shutPieces = [];
+  const shBody = new THREE.BoxGeometry(4.0, 2.5, 0.09).translate(0, 1.25, 0); paintGeom(shBody, 0xd8d5cf); shutPieces.push(shBody);
+  for (const gy2 of [0.55, 1.05, 1.55, 2.05]) { const shRib = new THREE.BoxGeometry(4.0, 0.05, 0.03).translate(0, gy2, 0.055); paintGeom(shRib, 0x7d8083); shutPieces.push(shRib); }
+  const shAwn = new THREE.BoxGeometry(4.2, 0.08, 0.62).translate(0, 2.74, 0.31); paintGeom(shAwn, 0xe8e4dc); shutPieces.push(shAwn);
+  const shSign = new THREE.BoxGeometry(4.2, 0.24, 0.05).translate(0, 2.62, 0.6); paintGeom(shSign, 0x22262b); shutPieces.push(shSign);
+  const shutGeo = mergeGeoms(shutPieces), shutMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const SHUTCOLS = [0xb3402f, 0x2e6b45, 0x2f5a8c, 0xc2912e, 0x7a3b52, 0x37787d];
+  roofCells.shut = mkRoofCells(SHUT.slice(0, isTouch ? 1200 : 3500), shutGeo, shutMat, ([x, z, ry, w]) => { d.position.set(x, 0, z); d.scale.set(w / 4.0, 1, 1); d.rotation.set(0, ry, 0); col.set(SHUTCOLS[Math.floor(rs() * SHUTCOLS.length)]); }, true);
   // Phase 3 depth: rooftop terrace clutter - two LPG cylinders and a water
   // drum baked as one small cluster, rotated and scaled per instance.
   const clutPieces = [];
@@ -693,7 +724,7 @@ function makeRoofProps() {
   const wallGeo = new THREE.BoxGeometry(1, 1.55, 0.14).translate(0, 0.775, 0), wallMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   roofCells.walls = mkRoofCells(walls.slice(0, isTouch ? 3500 : 9000), wallGeo, wallMat, ([x, z, len, ry, cidx]) => { d.position.set(x, 0, z); d.scale.set(len, 1, 1); d.rotation.set(0, ry, 0); col.set(WALLC[cidx]); }, true);
 }
-let roofCells = { tanks: [], stairs: [], spires: [], flags: [], coops: [], lines: [], cloth: [], balc: [], walls: [], acs: [], can: [], clut: [], dish: [], kit: { A: [], So: [], Di: [] } }; // Phase 1.6: one InstancedMesh per 500 m cell per roof-prop set
+let roofCells = { tanks: [], stairs: [], spires: [], flags: [], coops: [], lines: [], cloth: [], balc: [], walls: [], acs: [], can: [], clut: [], dish: [], shut: [], kit: { A: [], So: [], Di: [] } }; // Phase 1.6: one InstancedMesh per 500 m cell per roof-prop set
 let roofLists = null; const tm_ph = null;
 
 // ---------- station nameboards (Mumbai-local yellow boards, canvas-rendered) ----------
@@ -2183,7 +2214,7 @@ function loop() {
   for (const l of layers.buildings) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; const sh = d < 1700; if (l.m.castShadow !== sh) l.m.castShadow = sh; }
   for (const l of layers.roads) { const d = Math.hypot(l.cx - cp.x, l.cz - cp.z); l.m.visible = d < Q.cull + 500; }
   for (const c of treeCells) { if (!c.mesh) continue; const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = d < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; const sh = d < 1700; if (c.mesh.castShadow !== sh) c.mesh.castShadow = sh; if (c.nearGeo && c.farGeo) { const lodGeo = d > 2200 ? c.farGeo : c.nearGeo; if (c.mesh.geometry !== lodGeo) c.mesh.geometry = lodGeo; } }
-  for (const grp of [roofCells.tanks, roofCells.stairs, roofCells.spires, roofCells.flags, roofCells.coops, roofCells.lines, roofCells.cloth, roofCells.balc, roofCells.walls, roofCells.acs, roofCells.can, roofCells.clut, roofCells.dish, roofCells.tower, roofCells.kit.A, roofCells.kit.So, roofCells.kit.Di]) for (const c of grp) { if (!c.mesh) continue; const dR = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = (c.on !== false) && dR < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; }
+  for (const grp of [roofCells.tanks, roofCells.stairs, roofCells.spires, roofCells.flags, roofCells.coops, roofCells.lines, roofCells.cloth, roofCells.balc, roofCells.walls, roofCells.acs, roofCells.can, roofCells.clut, roofCells.dish, roofCells.shut, roofCells.tower, roofCells.kit.A, roofCells.kit.So, roofCells.kit.Di]) for (const c of grp) { if (!c.mesh) continue; const dR = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = (c.on !== false) && dR < Q.cull + 500; if (c.mesh.visible !== vis) c.mesh.visible = vis; }
   if (window.__roadMat) window.__roadMat.color.setScalar(1 - e.wet * 0.35);
   const wetK = 1 - e.wet * 0.22; for (const m of wetMats) m.color.copy(m.userData.wetBase).multiplyScalar(wetK); // Phase 3 weather: wet ground darkens
   if (lightCells.length) { const lm = lightCells[0].pts.material; lm.opacity = Math.min(1, U.night.value * 1.1); lm.size = 22 * (1 + e.wet * 0.18); const litN = U.night.value > 0.02; for (const c of lightCells) { const d = Math.hypot(c.cx - cp.x, c.cz - cp.z); const vis = litN && d < Q.cull + 500; if (c.pts.visible !== vis) c.pts.visible = vis; c.pts.geometry.setDrawRange(0, Math.max(0, Math.min(c.total, Q.lights - c.base))); } } // same global first-N cap as before, per cell
@@ -2221,7 +2252,7 @@ function loop() {
   }
 }
 
-window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, treeCells: treeCells.length, lightCells: lightCells.length, winCells: winCells.length, roofCells: roofCells.tanks.length + roofCells.stairs.length + roofCells.spires.length + roofCells.flags.length + roofCells.coops.length + roofCells.lines.length + roofCells.cloth.length + roofCells.balc.length + roofCells.walls.length + roofCells.acs.length + roofCells.can.length + roofCells.clut.length + roofCells.dish.length + roofCells.tower.length + roofCells.kit.A.length + roofCells.kit.So.length + roofCells.kit.Di.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
+window.__cp = { toast, fly, setMode, flyTo, env, camera, controls, errors, get tween() { return tween && { t: tween.t, dur: tween.dur, toP: tween.toP.toArray(), toT: tween.toT.toArray() }; }, snapTo: (px, py, pz, tx, ty, tz) => { tween = null; camera.position.set(px, py, pz); controls.target.set(tx, ty, tz); controls.update(); }, get mode() { return mode; }, get tags() { return tags; }, setQuality: applyQuality, get fps() { return fps; }, addTag, stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, buildingChunks: layers.buildings.length, treeCells: treeCells.length, lightCells: lightCells.length, winCells: winCells.length, roofCells: roofCells.tanks.length + roofCells.stairs.length + roofCells.spires.length + roofCells.flags.length + roofCells.coops.length + roofCells.lines.length + roofCells.cloth.length + roofCells.balc.length + roofCells.walls.length + roofCells.acs.length + roofCells.can.length + roofCells.clut.length + roofCells.dish.length + roofCells.shut.length + roofCells.tower.length + roofCells.kit.A.length + roofCells.kit.So.length + roofCells.kit.Di.length, living: livingCity ? livingCity.stats() : null }), tagMode: (v) => { tagMode = v; } };
 
 load().then(() => {
   applyQuality(quality);

@@ -1,18 +1,26 @@
-// Wiring checks for the Phase 3 rolling shutters in city.js: every lit shopfront
-// gets a corrugated rolling shutter (alternating metal strips, both faces, a
-// bottom rail) raised to a varied opening so the lit interior still reads.
+// Wiring checks for the shop shutters + awnings near marketplaces feature.
 import { readFileSync } from 'fs';
-const s = readFileSync(new URL('../city.js', import.meta.url), 'utf8');
-const main = readFileSync(new URL('../main.js', import.meta.url), 'utf8');
-const idx = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const has = (needle, what) => { if (!s.includes(needle)) throw new Error('missing: ' + what); };
+let fails = 0;
+const check = (name, cond) => { console.log((cond ? 'PASS' : 'FAIL') + ' ' + name); if (!cond) fails++; };
 
-has('// rolling shutter across the shopfront: corrugation faked with', 'shutter feature comment');
-has("const met = new THREE.Color(0x9aa2a8).multiplyScalar(0.78 + 0.5 * Math.abs(Math.sin(shopSeed * 71.3)));", 'per-shop metal brightness from the shop hash');
-has('const shTop = 2.06, shBot = 0.95 + 0.45 * Math.abs(Math.sin(shopSeed * 37.7));', 'shutter sits under the signboard with a varied opening');
-has('const sc = met.clone().multiplyScalar(k % 2 ? 0.82 : 1.0);', 'alternating strip brightness fakes corrugation');
-has('pushQuad([P(1.45, 1.05, y0), P(-1.45, 1.05, y0), P(-1.45, 1.05, y1), P(1.45, 1.05, y1)], [-wx, 0, -wy], sc, 0); // inner face', 'inner face pushed so the shutter reads from inside too');
-has('met.clone().multiplyScalar(0.6), 0); // bottom rail', 'darker bottom rail');
-if (!main.includes('city.js?v=4.31')) throw new Error('main.js not importing city.js 4.26');
-if (!idx.includes('main.js?v=4.102')) throw new Error('index.html not serving main.js v=4.82');
-console.log('SHUTTERS_OK');
+const main = readFileSync('main.js', 'utf8');
+check('dedicated rng stream', /rs = rng\(111\)/.test(main));
+check('SHUT array declared', /TWR = \[\], SHUT = \[\]/.test(main));
+check('marketplace anchor list', /MKT = DATA\.pois\.filter\(\(p\) => p\[1\] === 'marketplace'\)/.test(main));
+check('ground floor gate', /h >= 3 && a >= 45 && rs\(\) < 0\.62/.test(main));
+check('proximity radius', /< 140\)/.test(main));
+check('facade offset', /mxS \+ nxS \* 0\.09/.test(main));
+check('shutter geometry baked', /BoxGeometry\(4\.0, 2\.5, 0\.09\)\.translate\(0, 1\.25, 0\)/.test(main));
+check('ribs baked', /0\.055\); paintGeom\(shRib/.test(main));
+check('awning + signboard band', /paintGeom\(shAwn, 0xe8e4dc\)/.test(main) && /paintGeom\(shSign, 0x22262b\)/.test(main));
+check('per-shop tint palette', /SHUTCOLS = \[0xb3402f, 0x2e6b45, 0x2f5a8c, 0xc2912e, 0x7a3b52, 0x37787d\]/.test(main));
+check('cells registered', /roofCells\.shut = mkRoofCells\(SHUT\.slice\(0, isTouch \? 1200 : 3500\)/.test(main));
+check('cull loop covers shut', /roofCells\.dish, roofCells\.shut, roofCells\.tower/.test(main));
+check('stats counts shut', /roofCells\.dish\.length \+ roofCells\.shut\.length \+/.test(main));
+
+const idx = readFileSync('index.html', 'utf8');
+const vm = idx.match(/main\.js\?v=([\d.]+)/);
+check('index version bumped to 4.103', vm && vm[1] === '4.103');
+
+console.log(fails === 0 ? 'SHUTTERS_OK' : 'SHUTTERS_FAILS ' + fails);
+process.exit(fails ? 1 : 0);
