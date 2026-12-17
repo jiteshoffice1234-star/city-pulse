@@ -229,6 +229,7 @@ async function load() {
   tag(makeWaterTaps); // Phase 3 depth: public water taps near temples, markets, parks
   tag(makeHoardings); // Phase 3 depth: rooftop billboards + street-pole boards
   tag(makeCycleStands); // Phase 3 depth: cycle stands with parked cycles at schools
+  tag(makeThelaCarts); // Phase 3 depth: vendor carts (thelas) at hospitals and bus stops
   tag(makeParking);
 
   makeCatenary();
@@ -1950,6 +1951,79 @@ function makeCycleStands() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityCycle = count;
+}
+
+function makeThelaCarts() {
+  // Phase 3 depth: street vendor carts (thelas) - a four-wheel wooden cart with
+  // a tiered umbrella canopy, fruit and snack crates on the counter. Anchored to
+  // mapped hospitals (fruit carts for waiting families) and bus stops (snack
+  // carts for commuters); placement is a visual choice, not a survey.
+  const spots = [];
+  for (const p of DATA.pois) if (p[1] === 'hospital') spots.push([p[2], p[3], 'h']);
+  for (const p of (DATA.pois2 || [])) if (p[1] === 'hospital') spots.push([p[2], p[3], 'h']);
+  for (const [x, y] of BUSSTOPS) spots.push([x, y, 'b']);
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 3) continue; const p = makePath(f); if (p.len >= 40) paths.push(p); }
+  const r = rng(127), o = {}, pos = [], col = [], nrm = [];
+  const WOOD = [0.45, 0.32, 0.18], TOPC = [0.55, 0.5, 0.45], WHEEL = [0.15, 0.15, 0.16], POLE = [0.2, 0.2, 0.22], CRATE = [0.6, 0.45, 0.3];
+  const CAN = [[0.9, 0.3, 0.25], [0.15, 0.5, 0.75], [0.95, 0.65, 0.15], [0.2, 0.55, 0.3], [0.8, 0.25, 0.5]];
+  const FRUIT = [[0.9, 0.5, 0.1], [0.85, 0.2, 0.15], [0.3, 0.6, 0.2]];
+  const placed = [];
+  let count = 0;
+  for (const [sx, sy, kind] of spots) {
+    if (count >= 46) break;
+    if (kind === 'h' && r() >= 0.55) continue;
+    const reach = kind === 'h' ? 140 : 70;
+    const cands = [];
+    for (const p of paths) {
+      for (let s2 = 0; s2 < p.len; s2 += 12) {
+        sampleAt(p, s2, o);
+        const d = Math.hypot(o.x - sx, o.y - sy);
+        if (d < reach) cands.push([o.x, o.y, o.dx, o.dy, d]);
+      }
+    }
+    cands.sort((a, b) => a[4] - b[4]);
+    if (!cands.length) continue;
+    const c = cands[Math.min(cands.length - 1, (r() * Math.min(3, cands.length)) | 0)];
+    const nx = -c[3], ny = c[2];
+    const side = r() < 0.5 ? 1 : -1;
+    const x = c[0] + nx * side * 5.2, y = c[1] + ny * side * 5.2;
+    if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 16)) continue;
+    placed.push([x, y]);
+    const hx = -nx * side, hy = -ny * side; // face the road
+    const rx = -hy, ry2 = hx;
+    const gY = TERR ? terrainHAt(x, y) : 0;
+    const can = CAN[(r() * CAN.length) | 0];
+    // four wheels + chassis
+    for (const wl of [-0.5, 0.5]) for (const wf of [-0.32, 0.32])
+      vbox(pos, col, nrm, x + rx * wl + hx * wf, gY + 0.3, -(y + ry2 * wl + hy * wf), 0.06, 0.6, 0.6, hx, hy, WHEEL);
+    vbox(pos, col, nrm, x, gY + 0.34, -y, 1.25, 0.08, 1.0, hx, hy, WOOD);
+    // cart body + counter top
+    vbox(pos, col, nrm, x, gY + 0.62, -y, 1.5, 0.5, 1.0, hx, hy, WOOD);
+    vbox(pos, col, nrm, x, gY + 0.92, -y, 1.62, 0.07, 1.1, hx, hy, TOPC);
+    // side rail on the back edge
+    vbox(pos, col, nrm, x - hx * 0.45, gY + 1.05, -(y - hy * 0.45), 0.05, 0.18, 1.0, hx, hy, WOOD);
+    // goods on the counter: crates and fruit piles
+    vbox(pos, col, nrm, x + rx * 0.45 + hx * 0.1, gY + 1.08, -(y + ry2 * 0.45 + hy * 0.1), 0.4, 0.24, 0.32, hx, hy, CRATE);
+    vbox(pos, col, nrm, x - rx * 0.4 + hx * 0.05, gY + 1.08, -(y - ry2 * 0.4 + hy * 0.05), 0.44, 0.22, 0.34, hx, hy, CRATE);
+    const fc = FRUIT[(r() * FRUIT.length) | 0];
+    vbox(pos, col, nrm, x + hx * 0.25, gY + 1.05, -(y + hy * 0.25), 0.5, 0.12, 0.5, hx, hy, fc);
+    vbox(pos, col, nrm, x - hx * 0.25 - rx * 0.35, gY + 1.05, -(y - hy * 0.25 - ry2 * 0.35), 0.36, 0.12, 0.36, hx, hy, FRUIT[(r() * FRUIT.length) | 0]);
+    // umbrella: pole + tiered flat canopy
+    vbox(pos, col, nrm, x, gY + 1.45, -y, 0.07, 1.1, 0.07, hx, hy, POLE);
+    vbox(pos, col, nrm, x, gY + 2.02, -y, 2.1, 0.09, 2.1, hx, hy, can);
+    vbox(pos, col, nrm, x, gY + 2.16, -y, 1.3, 0.08, 1.3, hx, hy, can);
+    count++;
+  }
+  if (!pos.length) { window.__cityThela = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityThela = count;
 }
 
 function makeParking() {

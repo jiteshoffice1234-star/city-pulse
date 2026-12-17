@@ -18,6 +18,6 @@ has('d.scale.set(L / 4.2, 1, 1); d.rotation.set(0, ang, 0);', 'rig span scaled, 
 has('clothCols[Math.floor(r() * clothCols.length)]', 'cloth palette');
 if (!src.includes('roofCells.lines, roofCells.cloth, roofCells.balc, roofCells.walls, roofCells.acs, roofCells.can, roofCells.clut, roofCells.dish, roofCells.shut, roofCells.tower, roofCells.kit.A')) throw new Error('lines/cloth missing from frame-loop culling');
 if (!src.includes('roofCells.lines.length + roofCells.cloth.length + roofCells.balc.length + roofCells.walls.length + roofCells.acs.length + roofCells.can.length + roofCells.clut.length + roofCells.dish.length + roofCells.shut.length + roofCells.tower.length + roofCells.kit.A.length')) throw new Error('lines/cloth missing from stats');
-if (!idx.includes('main.js?v=4.110')) throw new Error('index.html not serving main.js v=4.78');
+if (!idx.includes('main.js?v=4.111')) throw new Error('index.html not serving main.js v=4.78');
 if (src.includes('roofProps')) throw new Error('stale roofProps reference remains');
 console.log('CLOTHESLINES_OK');

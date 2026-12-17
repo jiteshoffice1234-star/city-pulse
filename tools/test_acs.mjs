@@ -8,7 +8,7 @@ const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 const has = (s, what) => { if (!s.includes(what)) throw new Error('missing: ' + what); };
 
-has(index, 'main.js?v=4.110');
+has(index, 'main.js?v=4.111');
 has(main, 'const r = rng(77), rac = rng(91)');                          // dedicated AC stream, main stream untouched
 has(main, 'window AC compressor boxes');                                // the push site is labelled
 has(main, 'h >= 7 && a > 60 && rac() < 0.45');                          // eligibility: mid-rise facades, deterministic share
