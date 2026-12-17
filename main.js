@@ -224,6 +224,7 @@ async function load() {
   tag(makeUtilityPoles); // Phase 3 depth: utility poles + overhead cables on main roads
   tag(makeAtms); // Phase 3 depth: standalone ATM kiosks near marketplaces
   tag(makeParkProps); // Phase 3 depth: benches + play equipment in mapped parks
+  tag(makePetrolPumps); // Phase 3 depth: petrol stations at mapped fuel POIs
   tag(makeParking);
 
   makeCatenary();
@@ -1612,6 +1613,80 @@ function makeParkProps() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityPark = benches; window.__cityPlay = play;
+}
+
+
+
+// ---------- petrol pumps at mapped fuel POIs ----------
+function makePetrolPumps() {
+  // Phase 3 depth: petrol stations on the mapped fuel POIs - a white canopy on
+  // columns with a red fascia, two pump islands, a price totem and a small
+  // office kiosk behind. Anchored to mapped 'fuel' POIs (pois2), set back from
+  // the nearest main road. Sizes and layout are visual choices, not a survey;
+  // colours stay generic, no brand logos.
+  const spots = [...DATA.pois, ...(DATA.pois2 || [])].filter((p) => p[1] === 'fuel');
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 2) continue; const p = makePath(f); if (p.len >= 60) paths.push(p); }
+  const r = rng(117), o = {}, pos = [], col = [], nrm = [];
+  const SLAB = [0.92, 0.92, 0.9], FASCIA = [0.72, 0.16, 0.14], COL = [0.85, 0.86, 0.88], ISL = [0.68, 0.66, 0.62],
+    PGRN = [0.16, 0.34, 0.22], PRED = [0.45, 0.12, 0.1], TOT = [0.1, 0.25, 0.5], PANEL = [0.92, 0.93, 0.95],
+    KIOSK = [0.88, 0.84, 0.76], GLASS = [0.13, 0.19, 0.24], ROOF = [0.35, 0.36, 0.38];
+  const put = (px, py, lat, fwd, cy, sx, sy, sz, fx, fy, c) => {
+    const wx = px - fy * lat + fx * fwd, wy = py + fx * lat + fy * fwd;
+    vbox(pos, col, nrm, wx, cy, -wy, sx, sy, sz, fx, fy, c);
+  };
+  const placed = [];
+  let count = 0;
+  for (const [, , fx0, fy0] of spots) {
+    if (placed.some(([px, py]) => Math.hypot(px - fx0, py - fy0) < 60)) continue;
+    let best = null;
+    for (const p of paths) {
+      for (let s2 = 0; s2 < p.len; s2 += 8) {
+        sampleAt(p, s2, o);
+        const d = Math.hypot(o.x - fx0, o.y - fy0);
+        if (!best || d < best.d) best = { d, x: o.x, y: o.y, dx: o.dx, dy: o.dy };
+      }
+    }
+    if (!best || best.d > 220) continue;
+    const nx = -best.dy, ny = best.dx;
+    const side = placed.length % 2 ? -1 : 1;
+    const x = best.x + nx * side * 11, y = best.y + ny * side * 11;
+    if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 60)) continue;
+    placed.push([x, y]);
+    const fx = -nx * side, fy = -ny * side; // face the road
+    // canopy: white slab with a red fascia band on front and back edges
+    put(x, y, 0, 0, 4.6, 13, 0.45, 9, fx, fy, SLAB);
+    put(x, y, 0, 4.5, 4.28, 13, 0.3, 0.14, fx, fy, FASCIA);
+    put(x, y, 0, -4.5, 4.28, 13, 0.3, 0.14, fx, fy, FASCIA);
+    for (const l of [-5.5, 0, 5.5]) for (const fw of [-3.5, 3.5]) put(x, y, l, fw, 2.17, 0.35, 4.35, 0.35, fx, fy, COL);
+    // two pump islands with dispensers and a light band on top
+    for (let i = 0; i < 2; i++) {
+      const fw = i === 0 ? 1.8 : -1.8, pc = i === 0 ? PGRN : PRED;
+      put(x, y, 0, fw, 0.12, 5, 0.25, 1.3, fx, fy, ISL);
+      for (const l of [-1.4, 1.4]) {
+        put(x, y, l, fw, 0.87, 0.55, 1.25, 0.45, fx, fy, pc);
+        put(x, y, l, fw, 1.56, 0.55, 0.1, 0.45, fx, fy, PANEL);
+      }
+    }
+    // price totem on the roadside corner
+    put(x, y, -6.8, 3.5, 1.6, 0.45, 3.2, 0.25, fx, fy, TOT);
+    put(x, y, -6.8, 3.5, 2.2, 0.38, 1.6, 0.05, fx, fy, PANEL);
+    put(x, y, -6.8, 3.5, 3.32, 0.5, 0.3, 0.28, fx, fy, FASCIA);
+    // small office kiosk behind the canopy
+    put(x, y, 0, -6, 1.4, 6, 2.8, 4, fx, fy, KIOSK);
+    put(x, y, 0, -4.1, 1.5, 5, 0.8, 0.08, fx, fy, GLASS);
+    put(x, y, 0, -6, 2.87, 6.4, 0.15, 4.4, fx, fy, ROOF);
+    count++;
+  }
+  if (!pos.length) { window.__cityFuel = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityFuel = count;
 }
 
 
