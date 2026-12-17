@@ -6,7 +6,7 @@ const checks = [];
 let fails = 0;
 function check(name, ok) { checks.push(name); if (!ok) fails++; console.log((ok ? 'PASS' : 'FAIL') + ' ' + name); }
 
-check('index version bumped to 4.113', ver && ver[1] === '4.113');
+check('index version bumped to 4.114', ver && ver[1] === '4.114');
 
 const i0 = src.indexOf('function makeLightPoles() {');
 const i1 = src.indexOf('\nfunction ', i0 + 1);

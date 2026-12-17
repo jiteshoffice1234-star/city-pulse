@@ -232,6 +232,7 @@ async function load() {
   tag(makeCycleStands); // Phase 3 depth: cycle stands with parked cycles at schools
   tag(makeThelaCarts); // Phase 3 depth: vendor carts (thelas) at hospitals and bus stops
   tag(makeMarketParking); // Phase 3 depth: parked two-wheelers at markets and bus stops
+  tag(makeGuardrails); // Phase 3 depth: kerb guardrails at schools, hospitals, bus stops
   tag(makeParking);
 
   makeCatenary();
@@ -2185,6 +2186,74 @@ function makeMarketParking() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityMkPark = count;
+}
+
+function makeGuardrails() {
+  // Phase 3 depth: pedestrian guardrail segments - the classic white/green
+  // Mumbai kerb railings (posts + two horizontal bars) along major roads
+  // outside schools, hospitals and bus stops. Placement is a visual choice,
+  // not a survey of real fencing.
+  const spots = [];
+  for (const p of (DATA.pois2 || [])) if (p[1] === 'school' || p[1] === 'college') spots.push([p[2], p[3], 's']);
+  for (const p of DATA.pois) if (p[1] === 'hospital') spots.push([p[2], p[3], 'h']);
+  for (const p of (DATA.pois2 || [])) if (p[1] === 'hospital') spots.push([p[2], p[3], 'h']);
+  for (const [x, y] of BUSSTOPS) spots.push([x, y, 'b']);
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 2) continue; const pp = makePath(f); if (pp.len >= 50) paths.push({ p: pp, k }); }
+  const r = rng(131), o = {}, pos = [], col = [], nrm = [];
+  const WHITE = [0.88, 0.88, 0.85], GREEN = [0.22, 0.45, 0.26], PAINT = [0.92, 0.78, 0.18];
+  const placed = [];
+  let count = 0;
+  for (const [sx, sy, kind] of spots) {
+    if (count >= 55) break;
+    const take = kind === 'b' ? 0.3 : kind === 'h' ? 0.5 : 0.4;
+    if (r() >= take) continue;
+    const reach = kind === 'b' ? 70 : 150;
+    const cands = [];
+    for (const { p, k } of paths) {
+      for (let st = 0; st < p.len; st += 10) {
+        sampleAt(p, st, o);
+        const d = Math.hypot(o.x - sx, o.y - sy);
+        if (d < reach) cands.push([o.x, o.y, o.dx, o.dy, d, ROAD_W[k]]);
+      }
+    }
+    cands.sort((a, b) => a[4] - b[4]);
+    if (!cands.length) continue;
+    const c = cands[Math.min(cands.length - 1, (r() * Math.min(3, cands.length)) | 0)];
+    const nx = -c[3], ny = c[2];
+    const side = r() < 0.5 ? 1 : -1;
+    const off = (c[5] || 6) / 2 + 0.9;
+    const x = c[0] + nx * side * off, y = c[1] + ny * side * off;
+    if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 30)) continue;
+    placed.push([x, y]);
+    const dx = c[2], dy = c[3]; // run along the road
+    const rx = -dy, ry = dx; // lateral direction toward the road
+    const gY = TERR ? terrainHAt(x, y) : 0;
+    const ccol = r() < 0.7 ? WHITE : (r() < 0.6 ? GREEN : PAINT);
+    const seg = 14 + ((r() * 9) | 0); // railing length in metres, 14-22
+    const nPosts = Math.floor(seg / 1.6);
+    for (let i = 0; i <= nPosts; i++) {
+      const t = (i - nPosts / 2) * 1.6;
+      const px2 = x + dx * t, py2 = y + dy * t;
+      const pY = TERR ? terrainHAt(px2, py2) : gY;
+      vbox(pos, col, nrm, px2, pY + 0.5, -py2, 0.09, 1.0, 0.09, dx, dy, ccol);
+    }
+    for (const h of [0.55, 0.95]) {
+      const midX = x, midY = y;
+      const mY = TERR ? terrainHAt(midX, midY) : gY;
+      vbox(pos, col, nrm, midX, mY + h, -midY, 0.05, 0.07, seg, dx, dy, ccol);
+    }
+    count++;
+  }
+  if (!pos.length) { window.__cityRail = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityRail = count;
 }
 
 // ---------- trains ----------
