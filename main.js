@@ -222,6 +222,7 @@ async function load() {
   tag(makeHawkers);
   tag(makeTapris);
   tag(makeUtilityPoles); // Phase 3 depth: utility poles + overhead cables on main roads
+  tag(makeAtms); // Phase 3 depth: standalone ATM kiosks near marketplaces
   tag(makeParking);
 
   makeCatenary();
@@ -1447,6 +1448,64 @@ function makeUtilityPoles() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityPoles = count;
+}
+
+
+function makeAtms() {
+  // Phase 3 depth: standalone ATM kiosks near marketplaces - a glass booth with
+  // a blue sign band, corner posts and a step, the little machine box every
+  // Mumbai bazaar street carries. Anchored to mapped marketplace POIs; booth
+  // size, sign band and share are visual choices, not a survey.
+  const spots = DATA.pois.filter((p) => p[1] === 'marketplace');
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 3) continue; const p = makePath(f); if (p.len >= 60) paths.push(p); }
+  const r = rng(113), o = {}, pos = [], col = [], nrm = [];
+  const POST = [0.2, 0.22, 0.23], GLASS = [0.13, 0.19, 0.24], BLUE = [0.12, 0.39, 0.69], ROOF = [0.16, 0.18, 0.19], STEP = [0.63, 0.6, 0.56];
+  const placed = [];
+  let count = 0;
+  for (const [, , sx, sy] of spots) {
+    const cands = [];
+    for (const p of paths) {
+      for (let s2 = 0; s2 < p.len; s2 += 14) {
+        sampleAt(p, s2, o);
+        const d = Math.hypot(o.x - sx, o.y - sy);
+        if (d < 180) cands.push([o.x, o.y, o.dx, o.dy, d]);
+      }
+    }
+    cands.sort((a, b) => a[4] - b[4]);
+    const n = Math.min(2, 1 + ((r() * 2) | 0), cands.length);
+    for (let i = 0; i < n; i++) {
+      const c = cands[Math.min(cands.length - 1, (i * 2.3) | 0)];
+      const nx = -c[3], ny = c[2];
+      const side = i % 2 ? 1 : -1;
+      const x = c[0] + nx * side * 6.6, y = c[1] + ny * side * 6.6;
+      if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 28)) continue;
+      placed.push([x, y]);
+      const hx = -nx * side, hy = -ny * side; // face the road
+      const rx = -hy, ry2 = hx; // along the road
+      vbox(pos, col, nrm, x, 0.07, -(y + hy * 0.55), 1.5, 0.14, 0.7, hx, hy, STEP);
+      for (const pu of [-1.05, 1.05]) for (const pv of [-0.72, 0.72]) {
+        vbox(pos, col, nrm, x + rx * pu, 1.2, -(y + hy * pv), 0.09, 2.4, 0.09, hx, hy, POST);
+      }
+      vbox(pos, col, nrm, x, 1.15, -(y + hy * 0.75), 2.1, 1.9, 0.05, hx, hy, GLASS);
+      vbox(pos, col, nrm, x, 1.15, -(y - hy * 0.75), 2.1, 1.9, 0.05, hx, hy, GLASS);
+      vbox(pos, col, nrm, x + rx * 1.05, 1.15, -y, 0.05, 1.9, 1.5, hx, hy, GLASS);
+      vbox(pos, col, nrm, x - rx * 1.05, 1.15, -y, 0.05, 1.9, 1.5, hx, hy, GLASS);
+      vbox(pos, col, nrm, x, 2.2, -(y + hy * 0.72), 2.2, 0.32, 0.06, hx, hy, BLUE);
+      vbox(pos, col, nrm, x, 2.2, -(y - hy * 0.72), 2.2, 0.32, 0.06, hx, hy, BLUE);
+      vbox(pos, col, nrm, x, 2.44, -y, 2.4, 0.1, 1.7, hx, hy, ROOF);
+      count++;
+    }
+  }
+  if (!pos.length) { window.__cityAtm = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityAtm = count;
 }
 
 
