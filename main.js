@@ -238,6 +238,7 @@ async function load() {
   tag(makeRoadSigns); // Phase 3 depth: generic road signs at crossings, schools, hospitals and bends
   tag(makeNewsStands); // Phase 3 depth: roadside newspaper stands at markets and bus stops
   tag(makePostBoxes); // Phase 3 depth: red pillar post boxes at markets and bus stops
+  tag(makeCones); // Phase 3 depth: traffic cones beside buildings under construction
   tag(makeParking);
 
   makeCatenary();
@@ -2636,6 +2637,64 @@ function makePostBoxes() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityPost = count;
+}
+
+function makeCones() {
+  // Phase 3 depth: orange traffic cones on the ground beside buildings under
+  // construction - base plate + tapering stacked body with a white band,
+  // lined up along the longest facade a little way out from the scaffold
+  // line. Pure shapes, no text.
+  const r = rng(143), o = {}, pos = [], col = [], nrm = [];
+  const ORANGE = [0.95, 0.45, 0.08], WHITE = [0.92, 0.92, 0.9];
+  const cell = new Map();
+  for (const [k, , f] of DATA.r) { if (k > 2) continue; const p = makePath(f);
+    for (let s2 = 0; s2 < p.len; s2 += 10) { sampleAt(p, s2, o); const key = Math.floor(o.x / 20) + ',' + Math.floor(o.y / 20); let arr = cell.get(key); if (!arr) { arr = []; cell.set(key, arr); } arr.push([o.x, o.y]); } }
+  const nearRoad = (x, y, rad) => { const cx = Math.floor(x / 20), cy = Math.floor(y / 20), N = Math.ceil(rad / 20), r2 = rad * rad;
+    for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) { const arr = cell.get((cx + i) + ',' + (cy + j)); if (arr) for (const [rx, ry] of arr) { const dx = rx - x, dy = ry - y; if (dx * dx + dy * dy < r2) return true; } } return false; };
+  let cones = 0;
+  for (const b of DATA.b) {
+    if (cones >= 90) break;
+    const [h, , f] = b; const n = f.length / 2; if (n < 3) continue;
+    let a = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    a = Math.abs(a) / 2;
+    if (b[3] !== 4 || h < 5 || h > 18 || a < 90) continue;
+    const ip = interiorPt(f); if (!ip || ip.d < 3) continue;
+    if (r() >= 0.03) continue;
+    if (!nearRoad(ip.x, ip.y, 80)) continue;
+    let best = null;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n;
+      const L = Math.hypot(f[j * 2] - f[i * 2], f[j * 2 + 1] - f[i * 2 + 1]);
+      if (!best || L > best.L) best = { x0: f[i * 2], y0: f[i * 2 + 1], x1: f[j * 2], y1: f[j * 2 + 1], L }; }
+    if (!best || best.L < 8) continue;
+    const ex = (best.x1 - best.x0) / best.L, ey = (best.y1 - best.y0) / best.L;
+    let nx = ey, ny = -ex;
+    const mx = (best.x0 + best.x1) / 2, my = (best.y0 + best.y1) / 2;
+    if (nx * (mx - ip.x) + ny * (my - ip.y) < 0) { nx = -nx; ny = -ny; }
+    const gY = TERR ? terrainHAt(mx, my) : 0;
+    // 3 cones in a short line along the facade, further out than the scaffold
+    const nC = 3, OFF = 1.6;
+    const t0 = 0.3 + r() * 0.3;
+    for (let i = 0; i < nC && cones < 90; i++) {
+      const t = Math.min(0.95, t0 + i * 0.08);
+      const wx = best.x0 + (best.x1 - best.x0) * t + nx * OFF, wy = best.y0 + (best.y1 - best.y0) * t + ny * OFF;
+      vbox(pos, col, nrm, wx, gY + 0.03, -wy, 0.5, 0.06, 0.5, ex, ey, ORANGE);
+      vbox(pos, col, nrm, wx, gY + 0.18, -wy, 0.3, 0.3, 0.3, ex, ey, ORANGE);
+      vbox(pos, col, nrm, wx, gY + 0.42, -wy, 0.22, 0.1, 0.22, ex, ey, WHITE);
+      vbox(pos, col, nrm, wx, gY + 0.55, -wy, 0.16, 0.2, 0.16, ex, ey, ORANGE);
+      vbox(pos, col, nrm, wx, gY + 0.68, -wy, 0.07, 0.08, 0.07, ex, ey, ORANGE);
+      cones++;
+    }
+  }
+  if (!pos.length) { window.__cityCones = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityCones = cones;
 }
 
 // ---------- trains ----------

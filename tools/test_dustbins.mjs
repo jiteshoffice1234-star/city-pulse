@@ -8,7 +8,7 @@ const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 const has = (s, what) => { if (!s.includes(what)) throw new Error('missing: ' + what); };
 
-has(index, 'main.js?v=4.119');
+has(index, 'main.js?v=4.120');
 has(main, 'MBMC-style green street dustbins');                                        // the feature is labelled
 has(main, 'const BIN = [0.16, 0.42, 0.22], BINLID = [0.12, 0.32, 0.17];');            // green body, darker lid
 has(main, 'const r = rng(97);');                                                      // dedicated deterministic stream

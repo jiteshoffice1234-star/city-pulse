@@ -19,5 +19,5 @@ has('bbPush([bbC(-phx, phx, 0.12), bbC(phx, phx, 0.12), bbC(phx, phx, bY0), bbC(
 has('const bSkinC = new THREE.Color([0xd9cfae, 0xb04a3e, 0x3f6ea6][Math.floor(bbSeed * 37) % 3]);', 'faded skin palette');
 has('c.col.push(colr.r, colr.g, colr.b); c.lit.push(0); }', 'all hoarding quads unlit');
 if (!main.includes("city.js?v=4.31'")) throw new Error('main.js not importing city.js 4.30');
-if (!idx.includes('main.js?v=4.119')) throw new Error('index.html not serving main.js v=4.86');
+if (!idx.includes('main.js?v=4.120')) throw new Error('index.html not serving main.js v=4.86');
 console.log('BB_OK');
