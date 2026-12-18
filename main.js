@@ -240,6 +240,7 @@ async function load() {
   tag(makePostBoxes); // Phase 3 depth: red pillar post boxes at markets and bus stops
   tag(makeCones); // Phase 3 depth: traffic cones beside buildings under construction
   tag(makeWaterTanks); // Phase 3 depth: rooftop water tanks on buildings
+  tag(makeDustbins); // Phase 3 depth: dustbin clusters at markets and bus stops
   tag(makeParking);
 
   makeCatenary();
@@ -2735,6 +2736,66 @@ function makeWaterTanks() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityTanks = tanks;
+}
+
+function makeDustbins() {
+  // Phase 3 depth: municipal dustbins beside markets, hospitals and bus
+  // stops - green or blue stacked-box bins with a lighter lid, in small
+  // clusters on the kerb. No text.
+  const spots = [];
+  const KINDS = ['marketplace', 'supermarket', 'mall', 'hospital', 'school', 'bus_station'];
+  for (const p of DATA.pois) if (KINDS.includes(p[1])) spots.push([p[2], p[3]]);
+  for (const p of (DATA.pois2 || [])) if (KINDS.includes(p[1])) spots.push([p[2], p[3]]);
+  for (const [x, y] of BUSSTOPS) spots.push([x, y]);
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 3) continue; const pp = makePath(f); if (pp.len >= 40) paths.push({ p: pp, k }); }
+  const r = rng(147), o = {}, pos = [], col = [], nrm = [];
+  const GREEN = [0.16, 0.42, 0.2], BLUE = [0.16, 0.3, 0.5], LID = [0.75, 0.76, 0.74], DARK = [0.2, 0.2, 0.2];
+  const placed = [];
+  let count = 0;
+  for (const [sx, sy] of spots) {
+    if (count >= 40) break;
+    if (r() >= 0.35) continue;
+    const cands = [];
+    for (const { p, k } of paths) {
+      for (let st = 0; st < p.len; st += 12) {
+        sampleAt(p, st, o);
+        const d = Math.hypot(o.x - sx, o.y - sy);
+        if (d < 100) cands.push([o.x, o.y, o.dx, o.dy, d, ROAD_W[k]]);
+      }
+    }
+    cands.sort((a, b) => a[4] - b[4]);
+    if (!cands.length) continue;
+    const c = cands[Math.min(cands.length - 1, (r() * Math.min(3, cands.length)) | 0)];
+    const nx = -c[3], ny = c[2];
+    const side = r() < 0.5 ? 1 : -1;
+    const off = (c[5] || 6) / 2 + 1.0;
+    const x = c[0] + nx * side * off, y = c[1] + ny * side * off;
+    if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 20)) continue;
+    placed.push([x, y]);
+    const hx = -nx * side, hy = -ny * side;
+    const gY = TERR ? terrainHAt(x, y) : 0;
+    const BIN = r() < 0.6 ? GREEN : BLUE;
+    // cluster of 2-3 bins: dark kerb base, stacked body, shoulder, lighter lid
+    const nB = 2 + (r() < 0.4 ? 1 : 0);
+    for (let i = 0; i < nB; i++) {
+      const bx = x + hx * i * 1.1, by = y + hy * i * 1.1;
+      vbox(pos, col, nrm, bx, gY + 0.05, -by, 0.8, 0.1, 0.8, hx, hy, DARK);
+      vbox(pos, col, nrm, bx, gY + 0.45, -by, 0.66, 0.7, 0.66, hx, hy, BIN);
+      vbox(pos, col, nrm, bx, gY + 0.84, -by, 0.56, 0.14, 0.56, hx, hy, BIN);
+      vbox(pos, col, nrm, bx, gY + 0.95, -by, 0.74, 0.08, 0.74, hx, hy, LID);
+    }
+    count++;
+  }
+  if (!pos.length) { window.__cityDustbins = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityDustbins = count;
 }
 
 // ---------- trains ----------
