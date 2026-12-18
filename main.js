@@ -241,6 +241,7 @@ async function load() {
   tag(makeCones); // Phase 3 depth: traffic cones beside buildings under construction
   tag(makeWaterTanks); // Phase 3 depth: rooftop water tanks on buildings
   tag(makeDustbins); // Phase 3 depth: dustbin clusters at markets and bus stops
+  tag(makeTrafficSignals); // Phase 3 depth: signal poles along main roads
   tag(makeParking);
 
   makeCatenary();
@@ -2815,6 +2816,48 @@ function makeDustbins() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityDustbins = count;
+}
+
+function makeTrafficSignals() {
+  // Phase 3 depth: traffic signal poles along the main roads - grey post with
+  // a horizontal arm reaching over the carriageway and a three-light housing
+  // facing back up the road. Static props for now (Phase 2 adds junction
+  // behaviour); spacing and side are visual choices, not a survey. No text.
+  const r = rng(149), o = {}, pos = [], col = [], nrm = [];
+  const POLE = [0.32, 0.32, 0.34], ARM = [0.3, 0.3, 0.3], BOX = [0.14, 0.14, 0.15];
+  const RED = [0.85, 0.12, 0.1], AMBER = [0.92, 0.6, 0.1], GREEN = [0.12, 0.62, 0.22];
+  let count = 0;
+  for (const [k, , f] of DATA.r) {
+    if (k > 2 || count >= 40) continue;
+    const p = makePath(f);
+    if (p.len < 200) continue;
+    const side = r() < 0.5 ? 1 : -1;
+    for (let s = 120; s < p.len - 40 && count < 40; s += 140) {
+      sampleAt(p, s, o);
+      const nx = -o.dy, ny = o.dx;
+      const x = o.x + nx * side * ((ROAD_W[k] || 6) / 2 + 1.2), y = o.y + ny * side * ((ROAD_W[k] || 6) / 2 + 1.2);
+      // facing back up the road: the housing's light face points toward
+      // oncoming traffic travelling the direction we came from
+      const hx = -o.dx, hy = -o.dy;
+      const gY = TERR ? terrainHAt(x, y) : 0;
+      vbox(pos, col, nrm, x, gY + 2.7, -y, 0.2, 5.4, 0.2, hx, hy, POLE);
+      vbox(pos, col, nrm, x + o.dx * 1.8, gY + 5.1, -(y + o.dy * 1.8), 3.8, 0.12, 0.12, o.dx, o.dy, ARM);
+      vbox(pos, col, nrm, x + o.dx * 3.5, gY + 4.45, -(y + o.dy * 3.5), 0.35, 1.25, 0.42, hx, hy, BOX);
+      vbox(pos, col, nrm, x + o.dx * 3.28, gY + 4.85, -(y + o.dy * 3.28), 0.08, 0.3, 0.3, hx, hy, RED);
+      vbox(pos, col, nrm, x + o.dx * 3.28, gY + 4.45, -(y + o.dy * 3.28), 0.08, 0.3, 0.3, hx, hy, AMBER);
+      vbox(pos, col, nrm, x + o.dx * 3.28, gY + 4.05, -(y + o.dy * 3.28), 0.08, 0.3, 0.3, hx, hy, GREEN);
+      count++;
+    }
+  }
+  if (!pos.length) { window.__citySignal = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__citySignal = count;
 }
 
 // ---------- trains ----------
