@@ -234,6 +234,7 @@ async function load() {
   tag(makeMarketParking); // Phase 3 depth: parked two-wheelers at markets and bus stops
   tag(makeGuardrails); // Phase 3 depth: kerb guardrails at schools, hospitals, bus stops
   tag(makeHandcarts); // Phase 3 depth: wooden handcarts at markets and bus stops
+  tag(makePhoneBooths); // Phase 3 depth: PCO telephone booths at markets and bus stops
   tag(makeParking);
 
   makeCatenary();
@@ -2329,6 +2330,77 @@ function makeHandcarts() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityHcart = count;
+}
+
+function makePhoneBooths() {
+  // Phase 3 depth: telephone / PCO booths - the glass-and-frame call box every
+  // Indian market street once ran on: dark red frame, glass panels, yellow
+  // band, flat roof slab, handset unit on the back wall. No signage text.
+  // Anchored to mapped POIs and bus stops; sizes and shares are visual choices.
+  const spots = [];
+  const KINDS = ['marketplace', 'supermarket', 'mall'];
+  for (const p of DATA.pois) if (KINDS.includes(p[1]) || p[1] === 'hospital') spots.push([p[2], p[3], 'm']);
+  for (const p of (DATA.pois2 || [])) if (KINDS.includes(p[1]) || p[1] === 'hospital') spots.push([p[2], p[3], 'm']);
+  for (const [x, y] of BUSSTOPS) spots.push([x, y, 'b']);
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 3) continue; const pp = makePath(f); if (pp.len >= 40) paths.push({ p: pp, k }); }
+  const r = rng(135), o = {}, pos = [], col = [], nrm = [];
+  const FRAME = [0.55, 0.16, 0.13], GLASS = [0.55, 0.66, 0.68], BAND = [0.9, 0.72, 0.15], ROOF = [0.32, 0.2, 0.17], UNIT = [0.22, 0.22, 0.24];
+  const placed = [];
+  let count = 0;
+  for (const [sx, sy, kind] of spots) {
+    if (count >= 40) break;
+    if (kind === 'm' && r() >= 0.4) continue;
+    const reach = kind === 'm' ? 130 : 65;
+    const cands = [];
+    for (const { p, k } of paths) {
+      for (let st = 0; st < p.len; st += 12) {
+        sampleAt(p, st, o);
+        const d = Math.hypot(o.x - sx, o.y - sy);
+        if (d < reach) cands.push([o.x, o.y, o.dx, o.dy, d, ROAD_W[k]]);
+      }
+    }
+    cands.sort((a, b) => a[4] - b[4]);
+    if (!cands.length) continue;
+    const c = cands[Math.min(cands.length - 1, (r() * Math.min(3, cands.length)) | 0)];
+    const nx = -c[3], ny = c[2];
+    const side = r() < 0.5 ? 1 : -1;
+    const off = (c[5] || 6) / 2 + 1.0;
+    const x = c[0] + nx * side * off, y = c[1] + ny * side * off;
+    if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 25)) continue;
+    placed.push([x, y]);
+    const hx = -nx * side, hy = -ny * side; // face the road
+    const rx = -hy, ry = hx; // lateral
+    const gY = TERR ? terrainHAt(x, y) : 0;
+    // floor slab
+    vbox(pos, col, nrm, x, gY + 0.05, -y, 1.0, 0.1, 1.0, hx, hy, ROOF);
+    // four corner posts (back pair taller -> flat roof with a slight pitch)
+    for (const a of [-0.42, 0.42]) {
+      for (const b of [-0.42, 0.42]) {
+        vbox(pos, col, nrm, x + hx * b + rx * a, gY + 1.05, -(y + hy * b + ry * a), 0.1, 2.1, 0.1, hx, hy, FRAME);
+      }
+    }
+    // glass panels: both sides + back, front open toward the road
+    vbox(pos, col, nrm, x + rx * 0.42, gY + 1.05, -y, 0.05, 1.7, 0.9, hx, hy, GLASS);
+    vbox(pos, col, nrm, x - rx * 0.42, gY + 1.05, -y, 0.05, 1.7, 0.9, hx, hy, GLASS);
+    vbox(pos, col, nrm, x + hx * 0.42, gY + 1.05, -(y + hy * 0.42), 0.95, 1.7, 0.05, hx, hy, GLASS);
+    // yellow band under the roof on the two sides
+    vbox(pos, col, nrm, x + rx * 0.44, gY + 1.95, -y, 0.06, 0.2, 0.9, hx, hy, BAND);
+    vbox(pos, col, nrm, x - rx * 0.44, gY + 1.95, -y, 0.06, 0.2, 0.9, hx, hy, BAND);
+    // flat roof slab + phone unit on the back wall
+    vbox(pos, col, nrm, x, gY + 2.2, -y, 1.2, 0.1, 1.2, hx, hy, ROOF);
+    vbox(pos, col, nrm, x + hx * 0.3, gY + 1.15, -(y + hy * 0.3), 0.34, 0.42, 0.16, hx, hy, UNIT);
+    count++;
+  }
+  if (!pos.length) { window.__cityPco = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityPco = count;
 }
 
 // ---------- trains ----------
