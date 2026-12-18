@@ -20,5 +20,5 @@ has('const chlN = Math.max(2, Math.round(chlLen / 3.2));', 'column spacing ~3.2 
 has('chlPush([chlC(-hx, hx, yb + 0.22), chlC(hx, hx, yb + 0.22), chlC(hx, hx, yb + chlBot), chlC(-hx, hx, yb + chlBot)], [cnx, 0, -cny], chlColC);', 'column outer face with real normal');
 has('c.col.push(colr.r, colr.g, colr.b); c.lit.push(0); }', 'all veranda quads unlit');
 if (!main.includes("city.js?v=4.31'")) throw new Error('main.js not importing city.js 4.29');
-if (!idx.includes('main.js?v=4.118')) throw new Error('index.html not serving main.js v=4.85');
+if (!idx.includes('main.js?v=4.119')) throw new Error('index.html not serving main.js v=4.85');
 console.log('CHAWL_OK');

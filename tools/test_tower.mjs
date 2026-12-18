@@ -15,7 +15,7 @@ check('stats count tower', /tower\.length/.test(main));
 
 const idx = readFileSync('index.html', 'utf8');
 const vm = idx.match(/main\.js\?v=([\d.]+)/);
-check('index version bumped to 4.118', vm && vm[1] === '4.118');
+check('index version bumped to 4.119', vm && vm[1] === '4.119');
 
 console.log(fails === 0 ? 'TOWER_OK' : 'TOWER_FAILS ' + fails);
 process.exit(fails ? 1 : 0);

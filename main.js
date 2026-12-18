@@ -237,6 +237,7 @@ async function load() {
   tag(makePhoneBooths); // Phase 3 depth: PCO telephone booths at markets and bus stops
   tag(makeRoadSigns); // Phase 3 depth: generic road signs at crossings, schools, hospitals and bends
   tag(makeNewsStands); // Phase 3 depth: roadside newspaper stands at markets and bus stops
+  tag(makePostBoxes); // Phase 3 depth: red pillar post boxes at markets and bus stops
   tag(makeParking);
 
   makeCatenary();
@@ -2577,6 +2578,64 @@ function makeNewsStands() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityNews = count;
+}
+
+function makePostBoxes() {
+  // Phase 3 depth: red pillar post boxes near markets, hospitals and bus
+  // stops - rounded silhouette built from stacked boxes: dark plinth, red
+  // body, cap on top, dark slot band on the front face. No text.
+  const spots = [];
+  const KINDS = ['marketplace', 'supermarket', 'mall'];
+  for (const p of DATA.pois) if (KINDS.includes(p[1]) || p[1] === 'hospital') spots.push([p[2], p[3], 'm']);
+  for (const p of (DATA.pois2 || [])) if (KINDS.includes(p[1]) || p[1] === 'hospital') spots.push([p[2], p[3], 'm']);
+  for (const [x, y] of BUSSTOPS) spots.push([x, y, 'b']);
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 3) continue; const pp = makePath(f); if (pp.len >= 40) paths.push({ p: pp, k }); }
+  const r = rng(141), o = {}, pos = [], col = [], nrm = [];
+  const RED = [0.72, 0.12, 0.12], DARK = [0.18, 0.16, 0.16], CAP = [0.62, 0.14, 0.13];
+  const placed = [];
+  let count = 0;
+  for (const [sx, sy, kind] of spots) {
+    if (count >= 30) break;
+    if (kind === 'm' && r() >= 0.3) continue;
+    const reach = kind === 'm' ? 120 : 60;
+    const cands = [];
+    for (const { p, k } of paths) {
+      for (let st = 0; st < p.len; st += 12) {
+        sampleAt(p, st, o);
+        const d = Math.hypot(o.x - sx, o.y - sy);
+        if (d < reach) cands.push([o.x, o.y, o.dx, o.dy, d, ROAD_W[k]]);
+      }
+    }
+    cands.sort((a, b) => a[4] - b[4]);
+    if (!cands.length) continue;
+    const c = cands[Math.min(cands.length - 1, (r() * Math.min(3, cands.length)) | 0)];
+    const nx = -c[3], ny = c[2];
+    const side = r() < 0.5 ? 1 : -1;
+    const off = (c[5] || 6) / 2 + 0.8;
+    const x = c[0] + nx * side * off, y = c[1] + ny * side * off;
+    if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 24)) continue;
+    placed.push([x, y]);
+    const hx = -nx * side, hy = -ny * side;
+    const gY = TERR ? terrainHAt(x, y) : 0;
+    // plinth, body (two stacked boxes to suggest a rounded pillar), cap, slot band
+    vbox(pos, col, nrm, x, gY + 0.08, -y, 0.7, 0.16, 0.7, hx, hy, DARK);
+    vbox(pos, col, nrm, x, gY + 0.6, -y, 0.52, 0.9, 0.52, hx, hy, RED);
+    vbox(pos, col, nrm, x, gY + 1.22, -y, 0.44, 0.36, 0.44, hx, hy, RED);
+    vbox(pos, col, nrm, x, gY + 1.46, -y, 0.56, 0.14, 0.56, hx, hy, CAP);
+    // dark mail slot on the road-facing face, just under the cap
+    vbox(pos, col, nrm, x + hx * 0.2, gY + 1.28, -(y + hy * 0.2), 0.05, 0.05, 0.3, hx, hy, DARK);
+    count++;
+  }
+  if (!pos.length) { window.__cityPost = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityPost = count;
 }
 
 // ---------- trains ----------
