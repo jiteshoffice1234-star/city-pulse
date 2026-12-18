@@ -14,7 +14,7 @@ has('function makePalmGeometryFar()', 'palm far-LOD geometry builder exists');
 has('function makeCanopyTreeGeometry()', 'wide-canopy near-LOD geometry builder exists');
 has('function makeCanopyTreeGeometryFar()', 'wide-canopy far-LOD geometry builder exists');
 has('const archR = rng(87);', 'archetype draw runs on its own rng stream');
-has('u < 0.14 ? 1 : u < 0.32 ? 2 : 0', 'archetype shares: 14% palm, 18% wide canopy, rest default');
+has('u < 0.12 ? 1 : u < 0.26 ? 2 : u < 0.34 ? 3 : 0', 'archetype shares: 12% palm, 14% wide canopy, 8% gulmohar flame, rest default');
 has("nearGeo: treeGeos[a][0], farGeo: treeGeos[a][1]", 'each cell carries its archetype near/far geometry pair');
 has('treeGeoNear = geo; treeGeoFar = makeTreeGeometryFar();', 'default LOD geometries still assigned when trees build');
 has('c.mesh = new THREE.InstancedMesh(c.nearGeo, mat, c.mats.length);', 'cell mesh built on its own near geometry');

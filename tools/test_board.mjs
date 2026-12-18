@@ -24,7 +24,7 @@ check('registered after water taps', /tag\(makeWaterTaps\);[\s\S]*?tag\(makeHoar
 
 const idx = readFileSync('index.html', 'utf8');
 const vm = idx.match(/main\.js\?v=([\d.]+)/);
-check('index version bumped to 4.122', vm && vm[1] === '4.122');
+check('index version bumped to 4.123', vm && vm[1] === '4.123');
 
 console.log(fails === 0 ? 'BOARD_OK' : 'BOARD_FAILS ' + fails);
 process.exit(fails ? 1 : 0);

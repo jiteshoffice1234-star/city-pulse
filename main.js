@@ -940,6 +940,24 @@ function makeCanopyTreeGeometry() {
   paintGeom(c3, 0x3a682e, 1);
   return mergeGeoms([trunk, c1, c2, c3]);
 }
+function makeFlameTreeGeometry() {
+  // Phase 3 vegetation variety: gulmohar (flame tree) - dark trunk, wide
+  // flat-topped canopy in red-orange tints, a couple of lower side clusters.
+  const trunk = new THREE.CylinderGeometry(0.32, 0.48, 2.8, 6); trunk.translate(0, 1.4, 0);
+  paintGeom(trunk, 0x6b4a33, 1);
+  const c1 = new THREE.IcosahedronGeometry(3.1, 0); c1.scale(1.5, 0.5, 1.5); c1.translate(0, 4.2, 0);
+  paintGeom(c1, 0xc7562a, 1);
+  const c2 = new THREE.IcosahedronGeometry(1.7, 0); c2.translate(2.3, 3.2, 0.7);
+  paintGeom(c2, 0xd4692f, 1);
+  const c3 = new THREE.IcosahedronGeometry(1.5, 0); c3.translate(-2.1, 3.4, -0.8);
+  paintGeom(c3, 0xb84a22, 1);
+  return mergeGeoms([trunk, c1, c2, c3]);
+}
+function makeFlameTreeGeometryFar() {
+  const c1 = new THREE.IcosahedronGeometry(3.1, 0); c1.scale(1.5, 0.5, 1.5); c1.translate(0, 4.2, 0);
+  paintGeom(c1, 0xc7562a, 1);
+  return mergeGeoms([c1]);
+}
 function makeCanopyTreeGeometryFar() {
   const c1 = new THREE.IcosahedronGeometry(3.3, 0); c1.scale(1.4, 0.6, 1.4); c1.translate(0, 4.4, 0);
   paintGeom(c1, 0x3f7031, 1);
@@ -956,15 +974,16 @@ function makeTrees() {
   // in list order, matrices buffered per cell), so the look is identical.
   // Phase 3: each tree gets an archetype from its own rng stream (a separate
   // stream, so the existing scale/colour draws and therefore the look of the
-  // default trees are unchanged): 14% palms, 18% wide-canopy rain trees, the
-  // rest the default broadleaf. Cells stay on the same 500 m grid, keyed per
+  // default trees are unchanged): 12% palms, 14% wide-canopy rain trees, 8%
+  // gulmohar flame trees, the rest the default broadleaf. Cells stay on the same 500 m grid, keyed per
   // archetype, and each cell carries its own near/far LOD geometry pair.
   const archR = rng(87);
-  const arch = list.map(() => { const u = archR(); return u < 0.14 ? 1 : u < 0.32 ? 2 : 0; });
+  const arch = list.map(() => { const u = archR(); return u < 0.12 ? 1 : u < 0.26 ? 2 : u < 0.34 ? 3 : 0; });
   const treeGeos = [
     [makeTreeGeometry(), makeTreeGeometryFar()],
     [makePalmGeometry(), makePalmGeometryFar()],
     [makeCanopyTreeGeometry(), makeCanopyTreeGeometryFar()],
+    [makeFlameTreeGeometry(), makeFlameTreeGeometryFar()],
   ];
   const cells = new Map();
   list.forEach(([x, y], i) => {
