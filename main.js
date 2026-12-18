@@ -233,6 +233,7 @@ async function load() {
   tag(makeThelaCarts); // Phase 3 depth: vendor carts (thelas) at hospitals and bus stops
   tag(makeMarketParking); // Phase 3 depth: parked two-wheelers at markets and bus stops
   tag(makeGuardrails); // Phase 3 depth: kerb guardrails at schools, hospitals, bus stops
+  tag(makeHandcarts); // Phase 3 depth: wooden handcarts at markets and bus stops
   tag(makeParking);
 
   makeCatenary();
@@ -2254,6 +2255,80 @@ function makeGuardrails() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityRail = count;
+}
+
+function makeHandcarts() {
+  // Phase 3 depth: wooden handcarts (haath-gaadi) - two big wheels, a plank
+  // deck with side rails and angled handles, sacks or crates stacked on some.
+  // Parked at the kerb near marketplaces and bus stops. Placement is a visual
+  // choice, not a survey.
+  const spots = [];
+  const KINDS = ['marketplace', 'supermarket', 'mall'];
+  for (const p of DATA.pois) if (KINDS.includes(p[1])) spots.push([p[2], p[3], 'm']);
+  for (const p of (DATA.pois2 || [])) if (KINDS.includes(p[1])) spots.push([p[2], p[3], 'm']);
+  for (const [x, y] of BUSSTOPS) spots.push([x, y, 'b']);
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 3) continue; const pp = makePath(f); if (pp.len >= 40) paths.push({ p: pp, k }); }
+  const r = rng(133), o = {}, pos = [], col = [], nrm = [];
+  const WOOD = [0.48, 0.34, 0.19], DARKWOOD = [0.3, 0.21, 0.12], TIRE = [0.13, 0.13, 0.15], HUB = [0.35, 0.35, 0.38];
+  const SACK = [0.62, 0.52, 0.35], SACK2 = [0.55, 0.3, 0.2], CRATE = [0.55, 0.42, 0.26];
+  const placed = [];
+  let count = 0;
+  for (const [sx, sy, kind] of spots) {
+    if (count >= 40) break;
+    if (kind === 'm' && r() >= 0.45) continue;
+    const reach = kind === 'm' ? 120 : 65;
+    const cands = [];
+    for (const { p, k } of paths) {
+      for (let st = 0; st < p.len; st += 12) {
+        sampleAt(p, st, o);
+        const d = Math.hypot(o.x - sx, o.y - sy);
+        if (d < reach) cands.push([o.x, o.y, o.dx, o.dy, d, ROAD_W[k]]);
+      }
+    }
+    cands.sort((a, b) => a[4] - b[4]);
+    if (!cands.length) continue;
+    const c = cands[Math.min(cands.length - 1, (r() * Math.min(3, cands.length)) | 0)];
+    const nx = -c[3], ny = c[2];
+    const side = r() < 0.5 ? 1 : -1;
+    const off = (c[5] || 6) / 2 + 1.1;
+    const x = c[0] + nx * side * off, y = c[1] + ny * side * off;
+    if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 20)) continue;
+    placed.push([x, y]);
+    const hx = -nx * side, hy = -ny * side; // face the road
+    const rx = -hy, ry = hx; // lateral
+    const gY = TERR ? terrainHAt(x, y) : 0;
+    // two big wheels on the axle line
+    for (const s of [-1, 1]) {
+      vbox(pos, col, nrm, x + rx * s * 0.52, gY + 0.34, -(y + ry * s * 0.52), 0.09, 0.68, 0.68, hx, hy, TIRE);
+      vbox(pos, col, nrm, x + rx * s * 0.52, gY + 0.34, -(y + ry * s * 0.52), 0.12, 0.14, 0.14, hx, hy, HUB);
+    }
+    vbox(pos, col, nrm, x, gY + 0.34, -y, 1.14, 0.09, 0.09, hx, hy, TIRE); // axle
+    // deck + side rails
+    vbox(pos, col, nrm, x, gY + 0.64, -y, 1.0, 0.08, 1.55, hx, hy, WOOD);
+    for (const s of [-1, 1]) vbox(pos, col, nrm, x + rx * s * 0.5, gY + 0.76, -(y + ry * s * 0.5), 0.06, 0.1, 1.5, hx, hy, DARKWOOD);
+    // two angled handles reaching back onto the kerb
+    for (const s of [-1, 1]) vbox(pos, col, nrm, x - hx * 0.6 + rx * s * 0.4, gY + 0.82, -(y - hy * 0.6 + ry * s * 0.4), 0.05, 0.05, 0.75, hx, hy, WOOD);
+    // cargo: sacks or crates on some carts
+    const load = r();
+    if (load < 0.4) {
+      vbox(pos, col, nrm, x, gY + 0.9, -y, 0.55, 0.34, 0.5, hx, hy, SACK);
+      vbox(pos, col, nrm, x, gY + 1.16, -y, 0.4, 0.22, 0.4, hx, hy, SACK2);
+    } else if (load < 0.7) {
+      vbox(pos, col, nrm, x, gY + 0.92, -y, 0.6, 0.36, 0.45, hx, hy, CRATE);
+      vbox(pos, col, nrm, x + rx * 0.1, gY + 1.2, -(y + ry * 0.1), 0.45, 0.28, 0.4, hx, hy, SACK);
+    }
+    count++;
+  }
+  if (!pos.length) { window.__cityHcart = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityHcart = count;
 }
 
 // ---------- trains ----------
