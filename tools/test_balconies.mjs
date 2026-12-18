@@ -15,5 +15,5 @@ has('roofCells.balc = mkRoofCells(balc.slice(0, isTouch ? 3500 : 9000), balcGeo,
 has('d.scale.set(w / 2.6, 1, 1); d.rotation.set(0, ry, 0);', 'width scaled, yaw aligned to the facade');
 if (!src.includes('roofCells.lines, roofCells.cloth, roofCells.balc, roofCells.walls, roofCells.acs, roofCells.can, roofCells.clut, roofCells.dish, roofCells.shut, roofCells.tower, roofCells.kit.A')) throw new Error('balconies missing from frame-loop culling');
 if (!src.includes('roofCells.lines.length + roofCells.cloth.length + roofCells.balc.length + roofCells.walls.length + roofCells.acs.length + roofCells.can.length + roofCells.clut.length + roofCells.dish.length + roofCells.shut.length + roofCells.tower.length + roofCells.kit.A.length')) throw new Error('balconies missing from stats');
-if (!idx.includes('main.js?v=4.120')) throw new Error('index.html not serving main.js v=4.79');
+if (!idx.includes('main.js?v=4.121')) throw new Error('index.html not serving main.js v=4.79');
 console.log('BALCONIES_OK');

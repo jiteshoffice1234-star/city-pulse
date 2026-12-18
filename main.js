@@ -239,6 +239,7 @@ async function load() {
   tag(makeNewsStands); // Phase 3 depth: roadside newspaper stands at markets and bus stops
   tag(makePostBoxes); // Phase 3 depth: red pillar post boxes at markets and bus stops
   tag(makeCones); // Phase 3 depth: traffic cones beside buildings under construction
+  tag(makeWaterTanks); // Phase 3 depth: rooftop water tanks on buildings
   tag(makeParking);
 
   makeCatenary();
@@ -2695,6 +2696,45 @@ function makeCones() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityCones = cones;
+}
+
+function makeWaterTanks() {
+  // Phase 3 depth: plastic water tanks on flat building roofs - the black
+  // round Sintex-style tanks every Bhayander rooftop carries. Rounded body
+  // approximated with stacked boxes: wide base, body, shoulder, lid. No text.
+  const r = rng(145), pos = [], col = [], nrm = [];
+  const TANK = [0.08, 0.1, 0.12], LID = [0.16, 0.18, 0.2];
+  let tanks = 0;
+  for (const b of DATA.b) {
+    if (tanks >= 80) break;
+    const [h, , f] = b; const n = f.length / 2; if (n < 3) continue;
+    let a = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    a = Math.abs(a) / 2;
+    if (b[3] === 4 || h < 5 || a < 60) continue;
+    const ip = interiorPt(f); if (!ip || ip.d < 2) continue;
+    if (r() >= 0.06) continue;
+    const gY = TERR ? terrainHAt(ip.x, ip.y) : 0;
+    const top = gY + h;
+    const nT = r() < 0.25 ? 2 : 1;
+    for (let i = 0; i < nT; i++) {
+      const tx = ip.x + 2.2 * (i === 0 ? 1 : -0.8), ty = ip.y + (i === 0 ? 1.4 : -1.2);
+      vbox(pos, col, nrm, tx, top + 0.06, -ty, 0.78, 0.12, 0.78, 1, 0, TANK);
+      vbox(pos, col, nrm, tx, top + 0.4, -ty, 0.66, 0.56, 0.66, 1, 0, TANK);
+      vbox(pos, col, nrm, tx, top + 0.82, -ty, 0.56, 0.28, 0.56, 1, 0, TANK);
+      vbox(pos, col, nrm, tx, top + 1.0, -ty, 0.72, 0.1, 0.72, 1, 0, LID);
+      tanks++;
+    }
+  }
+  if (!pos.length) { window.__cityTanks = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityTanks = tanks;
 }
 
 // ---------- trains ----------
