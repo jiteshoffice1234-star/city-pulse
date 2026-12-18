@@ -236,6 +236,7 @@ async function load() {
   tag(makeHandcarts); // Phase 3 depth: wooden handcarts at markets and bus stops
   tag(makePhoneBooths); // Phase 3 depth: PCO telephone booths at markets and bus stops
   tag(makeRoadSigns); // Phase 3 depth: generic road signs at crossings, schools, hospitals and bends
+  tag(makeNewsStands); // Phase 3 depth: roadside newspaper stands at markets and bus stops
   tag(makeParking);
 
   makeCatenary();
@@ -2498,6 +2499,84 @@ function makeRoadSigns() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__citySigns = placed.length;
+}
+
+function makeNewsStands() {
+  // Phase 3 depth: roadside newspaper stands - four posts, blue tarpaulin
+  // roof, wooden deck with bundled stacks of paper in rows. No text.
+  // Anchored to market POIs and bus stops; sizes and shares are visual choices.
+  const spots = [];
+  const KINDS = ['marketplace', 'supermarket', 'mall'];
+  for (const p of DATA.pois) if (KINDS.includes(p[1])) spots.push([p[2], p[3], 'm']);
+  for (const p of (DATA.pois2 || [])) if (KINDS.includes(p[1])) spots.push([p[2], p[3], 'm']);
+  for (const [x, y] of BUSSTOPS) spots.push([x, y, 'b']);
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 3) continue; const pp = makePath(f); if (pp.len >= 40) paths.push({ p: pp, k }); }
+  const r = rng(139), o = {}, pos = [], col = [], nrm = [];
+  const TARP = [0.16, 0.3, 0.48], POST = [0.4, 0.28, 0.18], DECK = [0.55, 0.4, 0.25], PAPER = [0.88, 0.86, 0.8], BAND = [0.25, 0.25, 0.28];
+  const placed = [];
+  let count = 0;
+  for (const [sx, sy, kind] of spots) {
+    if (count >= 36) break;
+    if (kind === 'm' && r() >= 0.45) continue;
+    const reach = kind === 'm' ? 130 : 60;
+    const cands = [];
+    for (const { p, k } of paths) {
+      for (let st = 0; st < p.len; st += 12) {
+        sampleAt(p, st, o);
+        const d = Math.hypot(o.x - sx, o.y - sy);
+        if (d < reach) cands.push([o.x, o.y, o.dx, o.dy, d, ROAD_W[k]]);
+      }
+    }
+    cands.sort((a, b) => a[4] - b[4]);
+    if (!cands.length) continue;
+    const c = cands[Math.min(cands.length - 1, (r() * Math.min(3, cands.length)) | 0)];
+    const nx = -c[3], ny = c[2];
+    const side = r() < 0.5 ? 1 : -1;
+    const off = (c[5] || 6) / 2 + 1.0;
+    const x = c[0] + nx * side * off, y = c[1] + ny * side * off;
+    if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 22)) continue;
+    placed.push([x, y]);
+    const hx = -nx * side, hy = -ny * side; // face the road
+    const rx = -hy, ry = hx;
+    const gY = TERR ? terrainHAt(x, y) : 0;
+    // four posts + tarpaulin roof slab
+    for (const a of [-0.9, 0.9]) {
+      for (const b of [-0.55, 0.55]) {
+        vbox(pos, col, nrm, x + hx * b + rx * a, gY + 1.05, -(y + hy * b + ry * a), 0.08, 2.1, 0.08, hx, hy, POST);
+      }
+    }
+    vbox(pos, col, nrm, x, gY + 2.15, -y, 2.0, 0.07, 1.3, hx, hy, TARP);
+    // wooden deck counter at 0.9 m
+    vbox(pos, col, nrm, x, gY + 0.9, -y, 2.0, 0.06, 1.0, hx, hy, DECK);
+    // front skirt so the counter looks solid
+    vbox(pos, col, nrm, x + hx * 0.5, gY + 0.45, -(y + hy * 0.5), 0.05, 0.85, 0.95, hx, hy, DECK);
+    // paper bundle rows on the deck: 3 rows along the table, each a flat
+    // light slab with a dark band; 2-3 bundles per row
+    for (let row = 0; row < 3; row++) {
+      const nB = 2 + (r() * 2 | 0);
+      for (let bI = 0; bI < nB; bI++) {
+        const lx = (bI - (nB - 1) / 2) * 0.28;
+        const hgt = 0.1 + r() * 0.14;
+        vbox(pos, col, nrm, x + hx * (-0.35 + row * 0.35) + rx * lx, gY + 0.93 + hgt / 2, -(y + hy * (-0.35 + row * 0.35) + ry * lx), 0.22, hgt, 0.3, hx, hy, PAPER);
+        vbox(pos, col, nrm, x + hx * (-0.35 + row * 0.35) + rx * lx, gY + 0.93 + hgt * 0.75, -(y + hy * (-0.35 + row * 0.35) + ry * lx), 0.23, hgt * 0.22, 0.31, hx, hy, BAND);
+      }
+    }
+    // a taller pile on the counter corner
+    if (r() < 0.6) {
+      vbox(pos, col, nrm, x - hx * 0.65 + rx * 0.6, gY + 1.12, -(y - hy * 0.65 + ry * 0.6), 0.3, 0.42, 0.36, hx, hy, PAPER);
+    }
+    count++;
+  }
+  if (!pos.length) { window.__cityNews = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityNews = count;
 }
 
 // ---------- trains ----------

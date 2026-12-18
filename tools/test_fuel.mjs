@@ -20,7 +20,7 @@ check('registered after park props', /tag\(makeParkProps\);[\s\S]*?tag\(makePetr
 
 const idx = readFileSync('index.html', 'utf8');
 const vm = idx.match(/main\.js\?v=([\d.]+)/);
-check('index version bumped to 4.117', vm && vm[1] === '4.117');
+check('index version bumped to 4.118', vm && vm[1] === '4.118');
 
 console.log(fails === 0 ? 'FUEL_OK' : 'FUEL_FAILS ' + fails);
 process.exit(fails ? 1 : 0);
