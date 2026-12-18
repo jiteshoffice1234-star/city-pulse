@@ -8,7 +8,7 @@ const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 const has = (s, what) => { if (!s.includes(what)) throw new Error('missing: ' + what); };
 
-has(index, 'main.js?v=4.116');
+has(index, 'main.js?v=4.117');
 has(main, 'const r = rng(77), rac = rng(91), rp = rng(93), rt = rng(95)');           // dedicated clutter stream
 has(main, 'rooftop terrace clutter');                                                // the push site is labelled
 has(main, 'h >= 2.5 && h <= 12 && rt() < 0.42');                                     // eligibility: low-rise roofs, deterministic share

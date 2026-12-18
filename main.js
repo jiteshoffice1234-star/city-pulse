@@ -235,6 +235,7 @@ async function load() {
   tag(makeGuardrails); // Phase 3 depth: kerb guardrails at schools, hospitals, bus stops
   tag(makeHandcarts); // Phase 3 depth: wooden handcarts at markets and bus stops
   tag(makePhoneBooths); // Phase 3 depth: PCO telephone booths at markets and bus stops
+  tag(makeRoadSigns); // Phase 3 depth: generic road signs at crossings, schools, hospitals and bends
   tag(makeParking);
 
   makeCatenary();
@@ -2401,6 +2402,102 @@ function makePhoneBooths() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityPco = count;
+}
+
+function makeRoadSigns() {
+  // Phase 3 depth: generic road signage, shapes only (no text):
+  //  - red octagonal stop boards on a pole at every level-crossing approach,
+  //  - warning triangles (stacked-box silhouette) on poles near schools,
+  //    colleges and hospitals,
+  //  - chevron boards on the outside of sharp bends on k<=3 roads.
+  // Left side of travel for every approach (India drives on the left).
+  const r = rng(137), o = {}, pos = [], col = [], nrm = [];
+  const RED = [0.72, 0.14, 0.13], WHITE = [0.92, 0.92, 0.9], YELLOW = [0.93, 0.74, 0.14], DARK = [0.16, 0.16, 0.17], GRAY = [0.55, 0.56, 0.58];
+  const hAt = TERR ? terrainHAt : null;
+  const placed = [];
+  const free = (x, y, d) => !placed.some(([px, py]) => Math.hypot(px - x, py - y) < d);
+  // sign helper: pole + plate + inner plate, plate facing along (ax, ay)
+  function sign(x, y, ax, ay, w0, w1, kind) {
+    if (!free(x, y, 14)) return;
+    placed.push([x, y]);
+    const gY = hAt ? hAt(x, y) : 0;
+    const nx = -ay, ny = ax; // lateral axis (width direction of the plate)
+    vbox(pos, col, nrm, x, gY + 1.25, -y, 0.12, 2.5, 0.12, nx, ny, GRAY);
+    if (kind === 'stop') {
+      // octagonal silhouette approximated: wide plate + clipped corners, red with white core
+      vbox(pos, col, nrm, x, gY + 2.25, -y, w0, 0.62, 0.06, nx, ny, RED);
+      vbox(pos, col, nrm, x, gY + 2.25, -y, w1, 0.4, 0.075, nx, ny, WHITE);
+    } else if (kind === 'warn') {
+      // triangle via stacked boxes, yellow with dark rim
+      vbox(pos, col, nrm, x, gY + 2.6, -y, w0, 0.09, 0.06, nx, ny, DARK);
+      vbox(pos, col, nrm, x, gY + 2.45, -y, w0 * 0.72, 0.11, 0.075, nx, ny, YELLOW);
+      vbox(pos, col, nrm, x, gY + 2.32, -y, w0 * 0.44, 0.12, 0.075, nx, ny, YELLOW);
+      vbox(pos, col, nrm, x, gY + 2.19, -y, w0 * 0.16, 0.12, 0.075, nx, ny, YELLOW);
+    } else {
+      // chevron: yellow plate with two dark bars angled in sequence
+      vbox(pos, col, nrm, x, gY + 2.2, -y, w0, 0.55, 0.06, nx, ny, YELLOW);
+      vbox(pos, col, nrm, x + nx * w0 * 0.16, gY + 2.2, -y, w0 * 0.5, 0.14, 0.08, nx, ny, DARK);
+      vbox(pos, col, nrm, x - nx * w0 * 0.18, gY + 2.28, -y, w0 * 0.5, 0.14, 0.08, nx, ny, DARK);
+    }
+  }
+  // 1. level-crossing approach stop boards, 20 m out, left side of travel
+  for (const [x, y, ra, oa, cls, roadW] of XINGS) {
+    const dx = Math.cos(oa), dy = Math.sin(oa);
+    const nx = -dy, ny = dx;
+    const off = (roadW || 6) / 2 + 1.2;
+    for (const s of [1, -1]) {
+      // travel direction toward the crossing is -s*(dx,dy); its left normal is (nx,ny)*s
+      const bx = x + dx * s * 20 + nx * s * off, by = y + dy * s * 20 + ny * s * off;
+      sign(bx, by, -dx * s, -dy * s, 0.85, 0.5, 'stop');
+    }
+  }
+  // 2. warning triangles near schools, colleges and hospitals
+  const warns = [];
+  for (const p of DATA.pois2 || []) if (p[1] === 'school' || p[1] === 'college') warns.push([p[2], p[3]]);
+  for (const p of DATA.pois) if (p[1] === 'hospital') warns.push([p[2], p[3]]);
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 3) continue; const pp = makePath(f); if (pp.len >= 40) paths.push({ p: pp, k }); }
+  for (const [wx, wy] of warns) {
+    let best = null;
+    for (const { p } of paths) {
+      for (let st = 0; st < p.len; st += 15) {
+        sampleAt(p, st, o);
+        const d = Math.hypot(o.x - wx, o.y - wy);
+        if (d < 120 && (!best || d < best.d)) best = { x: o.x, y: o.y, dx: o.dx, dy: o.dy, d, w: ROAD_W[p.k] };
+      }
+    }
+    if (!best) continue;
+    const nx = -best.dy, ny = best.dx;
+    const off = (best.w || 6) / 2 + 1.2;
+    sign(best.x + nx * off, best.y + ny * off, best.dx, best.dy, 0.8, 0, 'warn');
+  }
+  // 3. chevron boards on the outside of sharp bends (heading change > 0.35 rad)
+  let bends = 0;
+  for (const { p, k } of paths) {
+    if (bends >= 14) break;
+    let pdx = p.dx, pdy = p.dy;
+    for (let st = 18; st < p.len - 18; st += 12) {
+      sampleAt(p, st, o);
+      if (Math.abs(Math.atan2(o.dy, o.dx) - Math.atan2(pdy, pdx)) > 0.35) {
+        const nx = -o.dy, ny = o.dx;
+        const turn = Math.atan2(o.dy, o.dx) > Math.atan2(pdy, pdx) ? 1 : -1;
+        const off = (ROAD_W[k] || 6) / 2 + 1.2;
+        sign(o.x + nx * turn * off, o.y + ny * turn * off, -o.dx, -o.dy, 0.9, 0, 'chev');
+        bends++;
+        pdx = o.dx; pdy = o.dy;
+        if (bends >= 14) break;
+      } else { pdx = o.dx; pdy = o.dy; }
+    }
+  }
+  if (!pos.length) { window.__citySigns = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__citySigns = placed.length;
 }
 
 // ---------- trains ----------

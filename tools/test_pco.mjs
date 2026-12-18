@@ -6,7 +6,7 @@ const checks = [];
 let fails = 0;
 function check(name, ok) { checks.push(name); if (!ok) fails++; console.log((ok ? 'PASS' : 'FAIL') + ' ' + name); }
 
-check('index version bumped to 4.116', ver && ver[1] === '4.116');
+check('index version bumped to 4.117', ver && ver[1] === '4.117');
 
 const i0 = src.indexOf('function makePhoneBooths() {');
 const i1 = src.indexOf('// ---------- trains ----------');
