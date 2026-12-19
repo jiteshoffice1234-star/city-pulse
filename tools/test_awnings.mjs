@@ -21,5 +21,5 @@ const envs = readFileSync(new URL('../env.js', import.meta.url), 'utf8');
 if (!envs.includes('city.js?v=4.31')) throw new Error('env.js not importing city.js 4.25');
 const liv = readFileSync(new URL('../living_city.js', import.meta.url), 'utf8');
 if (!liv.includes('city.js?v=4.31')) throw new Error('living_city.js not importing city.js 4.25');
-if (!idx.includes('main.js?v=4.128')) throw new Error('index.html not serving main.js v=4.80');
+if (!idx.includes('main.js?v=4.129')) throw new Error('index.html not serving main.js v=4.80');
 console.log('AWNINGS_OK');

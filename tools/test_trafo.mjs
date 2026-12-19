@@ -6,10 +6,11 @@ const checks = [];
 let fails = 0;
 function check(name, ok) { checks.push(name); if (!ok) fails++; console.log((ok ? 'PASS' : 'FAIL') + ' ' + name); }
 
-check('index version bumped to 4.128', ver && ver[1] === '4.128');
+check('index version bumped to 4.129', ver && ver[1] === '4.129');
 
 const i0 = src.indexOf('function makeTransformers() {');
-const i1 = src.indexOf('// ---------- trains ----------');
+let i1 = src.indexOf('function makeClotheslines() {');
+if (i1 < 0) i1 = src.indexOf('// ---------- trains ----------');
 const body = src.slice(i0, i1);
 check('makeTransformers defined', i0 >= 0);
 check('anchored to lightRows poles, every 9th from index 2', body.includes('i = 2; i < lightRows.length; i += 9'));

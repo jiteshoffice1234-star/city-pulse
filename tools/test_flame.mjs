@@ -7,7 +7,7 @@ const checks = [];
 let fails = 0;
 function check(name, ok) { checks.push(name); if (!ok) fails++; console.log((ok ? 'PASS' : 'FAIL') + ' ' + name); }
 
-check('index version bumped to 4.128', ver && ver[1] === '4.128');
+check('index version bumped to 4.129', ver && ver[1] === '4.129');
 check('makeFlameTreeGeometry defined', src.includes('function makeFlameTreeGeometry()'));
 check('makeFlameTreeGeometryFar defined', src.includes('function makeFlameTreeGeometryFar()'));
 check('red-orange canopy palette', src.includes('0xc7562a') && src.includes('0xd4692f') && src.includes('0xb84a22'));

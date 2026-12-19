@@ -245,6 +245,7 @@ async function load() {
   tag(makeManholes); // Phase 3 depth: RCC manhole covers + kerb drain slabs
   tag(makeCricket); // Phase 3 depth: gully-cricket pitches in mapped parks
   tag(makeTransformers); // Phase 3 depth: pole-mounted distribution transformers
+  tag(makeClotheslines); // Phase 3 depth: clotheslines on facades
   tag(makeParking);
 
   makeCatenary();
@@ -3018,7 +3019,64 @@ function makeTransformers() {
   window.__cityTrafo = count;
 }
 
+function makeClotheslines() {
+  // Phase 3 depth: clotheslines with drying clothes strung off building
+  // facades - a taut dark line 0.4 m off the wall with a row of hanging
+  // garments below it, on the lower floors of mapped buildings. Anchored to
+  // the same facade-edge math makeWindowLights uses (outward normal fixed for
+  // either winding). Take rate, floor choice and garment colours are visual
+  // choices, not a survey. No text, no logos.
+  const r = rng(159), o = {};
+  const pos = [], col = [], nrm = [];
+  const LINE = [0.16, 0.17, 0.19];
+  const CLOTH = [[0.9, 0.88, 0.8], [0.76, 0.8, 0.86], [0.82, 0.24, 0.2], [0.9, 0.55, 0.15], [0.2, 0.44, 0.68], [0.48, 0.66, 0.34], [0.7, 0.65, 0.5]];
+  let lines = 0;
+  for (const [h, , f, ty] of DATA.b) {
+    if (lines >= 90) break;
+    if (h < 3.2 || ty === 4) continue;
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 3) continue;
+      if (r() > 0.22) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const ux = dx / L, uy = dy / L;
+      const t = 0.3 + r() * 0.4;
+      const mx = xi + dx * t + nx * 0.42, my = yi + dy * t + ny * 0.42;
+      const baseY = TERR && terrainHAt ? terrainHAt(mx, my) : 0;
+      const ly = baseY + 2.5 + (r() < 0.3 && h > 6.2 ? 3 : 0);
+      // the line itself
+      vbox(pos, col, nrm, mx, ly, -my, L * 0.62, 0.02, 0.02, ux, uy, LINE);
+      // garments hanging below it
+      const ng = 3 + ((r() * 4) | 0);
+      for (let g2 = 0; g2 < ng; g2++) {
+        const gt = (g2 + 0.5) / ng - 0.5 + (r() - 0.5) * 0.04;
+        const gx = mx + ux * gt * L * 0.62, gy2 = my + uy * gt * L * 0.62;
+        const c = CLOTH[(r() * CLOTH.length) | 0];
+        vbox(pos, col, nrm, gx, ly - 0.32, -gy2, 0.05, 0.55, 0.38 + r() * 0.12, ux, uy, c);
+      }
+      lines++;
+      if (lines >= 90) break;
+    }
+  }
+  if (!pos.length) { window.__cityClothes = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; m.castShadow = true; scene.add(m);
+  window.__cityClothes = lines;
+}
+
 // ---------- trains ----------
+
 
 
 
