@@ -23,7 +23,7 @@ check('registered after petrol pumps', /tag\(makePetrolPumps\);[\s\S]*?tag\(make
 
 const idx = readFileSync('index.html', 'utf8');
 const vm = idx.match(/main\.js\?v=([\d.]+)/);
-check('index version bumped to 4.131', vm && vm[1] === '4.131');
+check('index version bumped to 4.132', vm && vm[1] === '4.132');
 
 console.log(fails === 0 ? 'SITE_OK' : 'SITE_FAILS ' + fails);
 process.exit(fails ? 1 : 0);

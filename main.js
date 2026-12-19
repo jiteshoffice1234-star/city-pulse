@@ -248,6 +248,7 @@ async function load() {
   tag(makeClotheslines); // Phase 3 depth: clotheslines on facades
   tag(makeTempos); // Phase 3 depth: parked goods tempos at markets
   tag(makeWaterTankers); // Phase 3 depth: water tankers beside construction sites
+  tag(makeVines); // Phase 3 depth: climbing creepers on facades
   tag(makeParking);
 
   makeCatenary();
@@ -3245,6 +3246,63 @@ function makeWaterTankers() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityTankers = count;
+}
+
+function makeVines() {
+  // Phase 3 depth, vegetation variety: climbing creepers on building
+  // facades - a thin dark stem hugging the wall with leafy green clusters
+  // staggered up the lower floors. Anchored to the same facade-edge math
+  // makeClotheslines uses (outward normal fixed for either winding). Take
+  // rate, climb height and leaf counts are visual choices, not a survey.
+  // No text, no logos.
+  const r = rng(165), o = {};
+  const pos = [], col = [], nrm = [];
+  const STEM = [0.22, 0.34, 0.16];
+  const LEAF = [[0.24, 0.48, 0.18], [0.3, 0.56, 0.2], [0.38, 0.62, 0.22], [0.28, 0.52, 0.26]];
+  let vines = 0;
+  for (const [h, , f, ty] of DATA.b) {
+    if (vines >= 120) break;
+    if (h < 3.2 || ty === 4) continue;
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 3) continue;
+      if (r() > 0.12) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const ux = dx / L, uy = dy / L;
+      const t = 0.2 + r() * 0.6;
+      const mx = xi + dx * t + nx * 0.18, my = yi + dy * t + ny * 0.18;
+      const baseY = TERR && terrainHAt ? terrainHAt(mx, my) : 0;
+      const top = Math.min(h - 0.6, 1.6 + r() * 3.2);
+      if (top < 1.2) continue;
+      // the stem hugging the wall
+      vbox(pos, col, nrm, mx, baseY + top / 2, -my, 0.04, top, 0.04, ux, uy, STEM);
+      // leafy clusters staggered up the climb
+      const nl = 3 + ((r() * 4) | 0);
+      for (let l2 = 0; l2 < nl; l2++) {
+        const ly = baseY + 0.4 + (l2 + 0.5) * (top - 0.4) / nl;
+        const lw = 0.35 + r() * 0.5;
+        const lt = (r() - 0.5) * 0.5;
+        const c = LEAF[(r() * LEAF.length) | 0];
+        vbox(pos, col, nrm, mx + ux * lt, ly, -(my + uy * lt), lw, 0.16 + r() * 0.1, 0.12, ux, uy, c);
+      }
+      vines++;
+    }
+  }
+  if (!pos.length) { window.__cityVines = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; m.castShadow = true; scene.add(m);
+  window.__cityVines = vines;
 }
 
 // ---------- trains ----------
