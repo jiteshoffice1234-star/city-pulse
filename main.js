@@ -250,6 +250,7 @@ async function load() {
   tag(makeWaterTankers); // Phase 3 depth: water tankers beside construction sites
   tag(makeVines); // Phase 3 depth: climbing creepers on facades
   tag(makeBarbers); // Phase 3 depth: street-side barber stalls
+  tag(makeTailors); // Phase 3 depth: tailor stalls with cloth bolts
   tag(makeParking);
 
   makeCatenary();
@@ -3368,6 +3369,74 @@ function makeBarbers() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 6; m.castShadow = true; scene.add(m);
   window.__cityBarbers = stalls;
+}
+
+function makeTailors() {
+  // Phase 3 depth: street-side tailor stalls against building walls - a tin
+  // back panel with side walls, a rack of cloth bolts, a sewing machine on
+  // its table and a stool. The one-man darzi shops that sit under every
+  // arcade in Bhayander. Anchored to the same facade-edge math
+  // makeClotheslines uses (outward normal fixed for either winding), sitting
+  // on the pavement side of the wall. Take rate and palette are visual
+  // choices, not a survey. No text, no logos.
+  const r = rng(169), o = {};
+  const pos = [], col = [], nrm = [];
+  const TIN = [0.34, 0.42, 0.36], PLAT = [0.42, 0.42, 0.44], WOOD = [0.45, 0.32, 0.18];
+  const MACH = [0.2, 0.21, 0.23], METAL = [0.3, 0.32, 0.34], STOOL = [0.4, 0.16, 0.14];
+  const CLOTH = [[0.75, 0.25, 0.2], [0.2, 0.4, 0.6], [0.85, 0.75, 0.4], [0.35, 0.55, 0.3], [0.6, 0.6, 0.62], [0.5, 0.25, 0.45]];
+  let stalls = 0;
+  for (const [h, , f, ty] of DATA.b) {
+    if (stalls >= 22) break;
+    if (h < 3 || ty === 4) continue;
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 5) continue;
+      if (r() > 0.015) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const ux = dx / L, uy = dy / L;
+      const t = 0.25 + r() * 0.5;
+      const mx = xi + dx * t + nx * 0.85, my = yi + dy * t + ny * 0.85;
+      const gY = TERR && terrainHAt ? terrainHAt(mx, my) : 0;
+      const P = (l, w, dpt, cy, sx, sy, sz, c) => vbox(pos, col, nrm, mx + ux * l, cy, -(my + uy * l), sx, sy, sz, ux, uy, c);
+      // platform and tin enclosure against the wall
+      P(0, 0, 0, gY + 0.06, 1.8, 0.12, 1.4, PLAT);
+      P(0, 0, 0, gY + 1.1, 1.8, 2.1, 0.07, TIN); // back panel on the wall
+      P(-0.88, 0.07, 0, gY + 1.1, 0.07, 2.1, 1.35, TIN); // side wall
+      P(0.88, 0.07, 0, gY + 1.1, 0.07, 2.1, 1.35, TIN); // side wall
+      P(0, 0, 0.66, gY + 1.95, 1.8, 0.06, 0.4, TIN); // lintel
+      // cloth-bolt rack along one side wall: frame + bolts in six colours
+      P(-0.6, 0.55, 0, gY + 1.3, 0.06, 2.3, 0.06, METAL); // rack post
+      P(-0.6, 0.55, 0.5, gY + 1.3, 0.06, 2.3, 0.06, METAL); // rack post
+      for (let sh = 0; sh < 2; sh++) P(-0.6, 0.55, 0.25, gY + 0.55 + sh * 0.55, 0.05, 0.05, 0.55, METAL);
+      for (let b2 = 0; b2 < 5; b2++) { const c = CLOTH[(r() * CLOTH.length) | 0]; P(-0.6, 0.55, 0.25 + (b2 % 2) * 0.1 - 0.05, gY + 0.68 + ((b2 / 2) | 0) * 0.55, 0.14, 0.14, 0.85, c); }
+      // sewing machine on its table
+      P(0.35, 0.35, 0, gY + 0.78, 0.7, 0.06, 0.45, WOOD); // table top
+      for (const lx of [0.08, 0.62]) for (const ly of [0.18, 0.52]) P(lx, ly, 0, gY + 0.4, 0.05, 0.72, 0.05, WOOD); // table legs
+      P(0.5, 0.35, 0, gY + 0.9, 0.22, 0.14, 0.34, MACH); // machine body
+      P(0.38, 0.35, 0, gY + 1.02, 0.1, 0.16, 0.1, MACH); // machine arm
+      P(0.42, 0.35, 0, gY + 1.13, 0.04, 0.06, 0.04, METAL); // needle bar
+      // stool and a hanging measure tape (thin strip)
+      P(0.05, 0.95, 0, gY + 0.32, 0.32, 0.06, 0.32, STOOL);
+      for (const lx of [-0.08, 0.18]) for (const ly of [0.82, 1.08]) P(lx, ly, 0, gY + 0.16, 0.04, 0.3, 0.04, STOOL);
+      P(-0.3, 0.06, 0.2, gY + 1.5, 0.02, 0.5, 0.02, CLOTH[2]); // tape strip
+      stalls++;
+    }
+  }
+  if (!pos.length) { window.__cityTailors = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; m.castShadow = true; scene.add(m);
+  window.__cityTailors = stalls;
 }
 
 // ---------- trains ----------
