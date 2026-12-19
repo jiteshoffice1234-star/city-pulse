@@ -251,6 +251,7 @@ async function load() {
   tag(makeVines); // Phase 3 depth: climbing creepers on facades
   tag(makeBarbers); // Phase 3 depth: street-side barber stalls
   tag(makeTailors); // Phase 3 depth: tailor stalls with cloth bolts
+  tag(makePunctureStalls); // Phase 3 depth: puncture-repair stalls
   tag(makeParking);
 
   makeCatenary();
@@ -3437,6 +3438,76 @@ function makeTailors() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 6; m.castShadow = true; scene.add(m);
   window.__cityTailors = stalls;
+}
+
+function makePunctureStalls() {
+  // Phase 3 depth: roadside puncture-repair stalls against building walls -
+  // a stack of worn tyres, a blue water tub, an air compressor and a wooden
+  // work bench with loose wheels. The puncher-wala shops that sit beside
+  // every garage strip in Bhayander. Anchored to the same facade-edge math
+  // makeClotheslines uses (outward normal fixed for either winding), sitting
+  // on the pavement side of the wall. Take rate and layout are visual
+  // choices, not a survey. No text, no logos, no branded signage.
+  const r = rng(171), o = {};
+  const pos = [], col = [], nrm = [];
+  const TIN = [0.36, 0.4, 0.37], PLAT = [0.42, 0.42, 0.44], WOOD = [0.4, 0.28, 0.15];
+  const TYRE = [0.13, 0.13, 0.14], TUB = [0.2, 0.4, 0.65], COMP = [0.5, 0.18, 0.16], METAL = [0.35, 0.36, 0.38];
+  let stalls = 0;
+  for (const [h, , f, ty] of DATA.b) {
+    if (stalls >= 16) break;
+    if (h < 3 || ty === 4) continue;
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 6) continue;
+      if (r() > 0.01) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const ux = dx / L, uy = dy / L;
+      const t = 0.25 + r() * 0.5;
+      const mx = xi + dx * t + nx * 0.85, my = yi + dy * t + ny * 0.85;
+      const gY = TERR && terrainHAt ? terrainHAt(mx, my) : 0;
+      const P = (l, w, dpt, cy, sx, sy, sz, c) => vbox(pos, col, nrm, mx + ux * l, cy, -(my + uy * l), sx, sy, sz, ux, uy, c);
+      // platform, tin back panel and open side walls
+      P(0, 0, 0, gY + 0.06, 2.2, 0.12, 1.6, PLAT);
+      P(0, 0, 0, gY + 1.0, 2.2, 1.9, 0.07, TIN); // back panel on the wall
+      P(-1.06, 0.07, 0, gY + 1.0, 0.07, 1.9, 1.55, TIN); // side wall
+      P(1.06, 0.07, 0, gY + 1.0, 0.07, 1.9, 1.55, TIN); // side wall
+      P(0, 0, 0.76, gY + 1.8, 2.2, 0.06, 0.4, TIN); // lintel
+      // tyre stack: three worn tyres plus one on top, slightly askew
+      for (let t2 = 0; t2 < 3; t2++) P(-0.7, 0.3, 0, gY + 0.12 + t2 * 0.14, 0.85, 0.13, 0.85, TYRE);
+      P(-0.64, 0.24, 0, gY + 0.54, 0.72, 0.13, 0.72, TYRE);
+      // second loose tyre leaning against the wall
+      P(1.25, 0.55, 0.05, gY + 0.45, 0.8, 0.13, 0.55, TYRE);
+      // blue water tub (dip tank)
+      P(0.2, -0.3, 0, gY + 0.3, 0.6, 0.5, 0.55, TUB);
+      // compressor with its upright tank and hose loop
+      P(0.85, -0.35, 0, gY + 0.28, 0.35, 0.5, 0.3, COMP);
+      P(0.85, -0.35, 0, gY + 0.62, 0.16, 0.2, 0.16, METAL); // tank dome
+      P(0.6, -0.15, 0, gY + 0.9, 0.03, 0.03, 0.5, METAL); // hose
+      // work bench with two loose wheels
+      P(-0.2, 0.5, 0.1, gY + 0.72, 1.1, 0.06, 0.4, WOOD);
+      for (const lx of [-0.6, 0.2]) for (const ly of [0.15, 0.85]) P(lx, ly, 0.1, gY + 0.36, 0.05, 0.68, 0.05, WOOD);
+      P(-0.45, 0.4, 0.15, gY + 0.84, 0.3, 0.12, 0.3, TYRE);
+      P(0.0, 0.55, 0.2, gY + 0.85, 0.26, 0.12, 0.26, TYRE);
+      // tools tray
+      P(-0.2, 0.5, 0.1, gY + 0.79, 0.35, 0.05, 0.2, METAL);
+      stalls++;
+    }
+  }
+  if (!pos.length) { window.__cityPuncture = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; m.castShadow = true; scene.add(m);
+  window.__cityPuncture = stalls;
 }
 
 // ---------- trains ----------
