@@ -252,6 +252,7 @@ async function load() {
   tag(makeBarbers); // Phase 3 depth: street-side barber stalls
   tag(makeTailors); // Phase 3 depth: tailor stalls with cloth bolts
   tag(makePunctureStalls); // Phase 3 depth: puncture-repair stalls
+  tag(makeLaundryCarts); // Phase 3 depth: laundry press carts
   tag(makeParking);
 
   makeCatenary();
@@ -3508,6 +3509,73 @@ function makePunctureStalls() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 6; m.castShadow = true; scene.add(m);
   window.__cityPuncture = stalls;
+}
+
+function makeLaundryCarts() {
+  // Phase 3 depth: street laundry-press carts against building walls - a
+  // wooden counter with a cast-iron press, a stack of folded bundles, a
+  // charcoal iron and a hanging shirt line. The press-wala carts that sit
+  // under awnings across Bhayander. Anchored to the same facade-edge math
+  // makeClotheslines uses (outward normal fixed for either winding), sitting
+  // on the pavement side of the wall. Take rate and layout are visual
+  // choices, not a survey. No text, no logos.
+  const r = rng(173), o = {};
+  const pos = [], col = [], nrm = [];
+  const WOOD = [0.42, 0.3, 0.16], IRON = [0.22, 0.22, 0.24], METAL = [0.34, 0.35, 0.37];
+  const TIN = [0.38, 0.4, 0.38], PLAT = [0.42, 0.42, 0.44], CHAR = [0.15, 0.14, 0.13];
+  const BUND = [[0.75, 0.7, 0.65], [0.6, 0.62, 0.64], [0.3, 0.45, 0.6], [0.75, 0.5, 0.3], [0.5, 0.55, 0.5]];
+  let stalls = 0;
+  for (const [h, , f, ty] of DATA.b) {
+    if (stalls >= 18) break;
+    if (h < 3 || ty === 4) continue;
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 5) continue;
+      if (r() > 0.012) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const ux = dx / L, uy = dy / L;
+      const t = 0.25 + r() * 0.5;
+      const mx = xi + dx * t + nx * 0.85, my = yi + dy * t + ny * 0.85;
+      const gY = TERR && terrainHAt ? terrainHAt(mx, my) : 0;
+      const P = (l, w, dpt, cy, sx, sy, sz, c) => vbox(pos, col, nrm, mx + ux * l, cy, -(my + uy * l), sx, sy, sz, ux, uy, c);
+      // platform and tin hood on two thin posts
+      P(0, 0, 0, gY + 0.06, 1.7, 0.12, 1.3, PLAT);
+      P(0, 0, 0.55, gY + 2.05, 1.7, 0.05, 0.8, TIN); // hood
+      P(-0.7, 0.5, 0.55, gY + 1.05, 0.05, 2.0, 0.05, METAL); // hood post
+      P(0.7, 0.5, 0.55, gY + 1.05, 0.05, 2.0, 0.05, METAL); // hood post
+      // counter with a cast-iron press: lower slab, arm, handle knob
+      P(0, 0.35, 0, gY + 0.72, 1.4, 0.07, 0.6, WOOD); // counter top
+      for (const lx of [-0.62, 0.62]) for (const ly of [0.0, 0.7]) P(lx, ly, 0, gY + 0.38, 0.05, 0.7, 0.05, WOOD); // legs
+      P(0, 0.35, 0, gY + 0.88, 0.7, 0.06, 0.5, IRON); // press lower plate
+      P(0, 0.35, -0.05, gY + 1.18, 0.7, 0.06, 0.5, IRON); // press upper plate (raised)
+      P(-0.28, 0.28, -0.05, gY + 1.34, 0.05, 0.24, 0.05, IRON); // press arm
+      P(-0.34, 0.28, -0.05, gY + 1.45, 0.14, 0.07, 0.07, CHAR); // handle knob
+      // stacked folded bundles beside the press
+      for (let b = 0; b < 4; b++) { const c = BUND[(r() * BUND.length) | 0]; P(0.62, 0.35, 0, gY + 0.85 + b * 0.11, 0.4, 0.1, 0.32, c); }
+      // charcoal iron resting on the counter
+      P(-0.55, 0.15, 0, gY + 0.8, 0.16, 0.14, 0.22, CHAR);
+      P(-0.55, 0.15, 0, gY + 0.89, 0.05, 0.1, 0.14, IRON); // handle
+      // hanging shirts on a rod across the hood
+      P(0, 0.5, 0.5, gY + 1.85, 1.5, 0.03, 0.03, METAL);
+      for (let s2 = 0; s2 < 3; s2++) { const c = BUND[(r() * BUND.length) | 0]; P(-0.45 + s2 * 0.45, 0.5, 0.5, gY + 1.6, 0.35, 0.5, 0.05, c); }
+      stalls++;
+    }
+  }
+  if (!pos.length) { window.__cityLaundry = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; m.castShadow = true; scene.add(m);
+  window.__cityLaundry = stalls;
 }
 
 // ---------- trains ----------
