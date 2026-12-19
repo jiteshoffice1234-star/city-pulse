@@ -244,6 +244,7 @@ async function load() {
   tag(makeTrafficSignals); // Phase 3 depth: signal poles along main roads
   tag(makeManholes); // Phase 3 depth: RCC manhole covers + kerb drain slabs
   tag(makeCricket); // Phase 3 depth: gully-cricket pitches in mapped parks
+  tag(makeTransformers); // Phase 3 depth: pole-mounted distribution transformers
   tag(makeParking);
 
   makeCatenary();
@@ -2978,7 +2979,47 @@ function makeCricket() {
   window.__cityCricket = count;
 }
 
+function makeTransformers() {
+  // Phase 3 depth: distribution transformers on street-light poles - the green
+  // finned box with ceramic insulators and a cable stub that hangs at eye
+  // height on utility poles across Bhayander. Attached to existing lightRows
+  // poles (every 9th, capped), so no new poles appear and nothing needs its
+  // own clearance check. Take pattern is a visual choice, not a survey.
+  if (!lightRows.length) { window.__cityTrafo = 0; return; }
+  const pos = [], col = [], nrm = [];
+  const BODY = [0.42, 0.48, 0.4], FIN = [0.3, 0.36, 0.29], INS = [0.85, 0.8, 0.66], WIRE = [0.08, 0.08, 0.09];
+  let count = 0;
+  for (let i = 2; i < lightRows.length; i += 9) {
+    if (count >= 26) break;
+    const [ , , px, h, pz] = lightRows[i];
+    const gY = TERR && terrainHAt ? terrainHAt(px, -pz) : 0;
+    const cy = gY + Math.min(2.4, h * 0.34);
+    const ax = Math.cos(i * 0.7), az = Math.sin(i * 0.7); // hang it beside the pole
+    const bx = px + ax * 0.42, bz = pz + az * 0.42;
+    vbox(pos, col, nrm, bx, cy, bz, 0.85, 1.05, 0.55, ax, az, BODY);
+    for (let f2 = -1; f2 <= 1; f2++) {
+      vbox(pos, col, nrm, bx + az * 0.3, cy + f2 * 0.3, bz - ax * 0.3, 0.06, 0.55, 0.06, ax, az, FIN);
+      vbox(pos, col, nrm, bx - az * 0.3, cy + f2 * 0.3, bz + ax * 0.3, 0.06, 0.55, 0.06, ax, az, FIN);
+    }
+    for (const io of [-0.2, 0.2]) {
+      vbox(pos, col, nrm, bx + ax * io, cy + 0.62, bz + az * io, 0.1, 0.22, 0.1, ax, az, INS);
+    }
+    vbox(pos, col, nrm, bx - ax * 0.3, cy + 0.5, bz - az * 0.3, 0.28, 0.1, 0.28, ax, az, WIRE);
+    count++;
+  }
+  if (!pos.length) { window.__cityTrafo = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; scene.add(m); // with the light poles: no shadow cast
+  window.__cityTrafo = count;
+}
+
 // ---------- trains ----------
+
 
 
 const trains = [];
