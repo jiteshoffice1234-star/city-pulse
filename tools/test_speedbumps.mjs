@@ -10,5 +10,5 @@ has('for (const s of [1, -1]) {', 'both road approaches');
 has('bx = x + dx * s * 12', '12 m out from the crossing centre');
 has('segW = span / nSeg', 'segments span the road');
 const html = readFileSync('index.html', 'utf8');
-if (!html.includes('main.js?v=4.125')) throw new Error('version pin stale');
+if (!html.includes('main.js?v=4.126')) throw new Error('version pin stale');
 console.log('SPEEDBUMPS_OK');

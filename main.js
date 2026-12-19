@@ -242,6 +242,7 @@ async function load() {
   tag(makeWaterTanks); // Phase 3 depth: rooftop water tanks on buildings
   tag(makeDustbins); // Phase 3 depth: dustbin clusters at markets and bus stops
   tag(makeTrafficSignals); // Phase 3 depth: signal poles along main roads
+  tag(makeManholes); // Phase 3 depth: RCC manhole covers + kerb drain slabs
   tag(makeParking);
 
   makeCatenary();
@@ -2867,7 +2868,52 @@ function makeTrafficSignals() {
   window.__citySignal = count;
 }
 
+function makeManholes() {
+  // Phase 3 depth: RCC manhole covers mid-road and kerb drain-cover slabs along
+  // the smaller roads - square slabs with a lighter inner panel, dark slit
+  // strips on the drain covers. Generic street furniture, no text.
+  const r = rng(151), o = {}, pos = [], col = [], nrm = [];
+  const DARK = [0.2, 0.2, 0.21], PANEL = [0.32, 0.32, 0.33], SLAB = [0.5, 0.5, 0.49], SLIT = [0.15, 0.15, 0.16];
+  let count = 0;
+  for (const [k, , f] of DATA.r) {
+    if (k > 3 || count >= 60) continue;
+    const p = makePath(f);
+    for (let s = 30; s < p.len - 30 && count < 60; s += 55) {
+      if (r() > 0.45) continue;
+      sampleAt(p, s, o);
+      const nx = -o.dy, ny = o.dx;
+      const halfW = (ROAD_W[k] || 5) / 2 - 1.2;
+      if (halfW < 0.6) continue;
+      const off = (r() * 2 - 1) * halfW;
+      const x = o.x + nx * off, y = o.y + ny * off;
+      const gY = TERR ? terrainHAt(x, y) : 0;
+      vbox(pos, col, nrm, x, gY + 0.045, -y, 0.78, 0.05, 0.78, nx, ny, DARK);
+      vbox(pos, col, nrm, x, gY + 0.062, -y, 0.52, 0.05, 0.52, nx, ny, PANEL);
+      count++;
+      if (r() < 0.25 && count < 60) {
+        const kOff = halfW - 0.35;
+        const kx = o.x + nx * kOff, ky = o.y + ny * kOff;
+        const kY = TERR ? terrainHAt(kx, ky) : 0;
+        vbox(pos, col, nrm, kx, kY + 0.04, -ky, 1.8, 0.05, 0.55, o.dx, o.dy, SLAB);
+        vbox(pos, col, nrm, kx, kY + 0.055, -ky, 1.55, 0.03, 0.14, o.dx, o.dy, SLIT);
+        vbox(pos, col, nrm, kx, kY + 0.055, -ky, 1.55, 0.03, 0.14, o.dx, o.dy, SLIT);
+        count++;
+      }
+    }
+  }
+  if (!pos.length) { window.__cityManhole = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; scene.add(m);
+  window.__cityManhole = count;
+}
+
 // ---------- trains ----------
+
 const trains = [];
 function makeTrains() {
   const lines = DATA.tl.slice(0, 3).map(makePath);
