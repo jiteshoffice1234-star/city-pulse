@@ -247,6 +247,7 @@ async function load() {
   tag(makeTransformers); // Phase 3 depth: pole-mounted distribution transformers
   tag(makeClotheslines); // Phase 3 depth: clotheslines on facades
   tag(makeTempos); // Phase 3 depth: parked goods tempos at markets
+  tag(makeWaterTankers); // Phase 3 depth: water tankers beside construction sites
   tag(makeParking);
 
   makeCatenary();
@@ -3160,6 +3161,90 @@ function makeTempos() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 7; m.castShadow = true; scene.add(m);
   window.__cityTempos = count;
+}
+
+function makeWaterTankers() {
+  // Phase 3 depth: water tanker trucks parked beside construction sites -
+  // the steel bowser that feeds every masonry crew in Bhayander. Chassis,
+  // cab, cylindrical tank with end caps and hatch, rear ladder, six wheels.
+  // Generic silhouette, no branding, no text. Shares the construction-site
+  // building criteria so it parks where the scaffolding is.
+  const r = rng(163), o = {}, pos = [], col = [], nrm = [];
+  const cell = new Map();
+  for (const [k, , f] of DATA.r) { if (k > 2) continue; const p = makePath(f);
+    for (let s2 = 0; s2 < p.len; s2 += 10) { sampleAt(p, s2, o); const key = Math.floor(o.x / 20) + ',' + Math.floor(o.y / 20); let arr = cell.get(key); if (!arr) { arr = []; cell.set(key, arr); } arr.push([o.x, o.y]); } }
+  const nearRoad = (x, y, rad) => { const cx = Math.floor(x / 20), cy = Math.floor(y / 20), N = Math.ceil(rad / 20), r2 = rad * rad;
+    for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) { const arr = cell.get((cx + i) + ',' + (cy + j)); if (arr) for (const [rx, ry] of arr) { const dx2 = rx - x, dy2 = ry - y; if (dx2 * dx2 + dy2 * dy2 < r2) return true; } } return false; };
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 2) continue; const pp = makePath(f); if (pp.len >= 40) paths.push({ p: pp, k }); }
+  const DARK = [0.16, 0.17, 0.18], TIRE = [0.1, 0.1, 0.12], CAB = [0.85, 0.5, 0.12];
+  const GLASS = [0.5, 0.58, 0.6], LAD = [0.35, 0.37, 0.4], LIGHT = [0.92, 0.88, 0.6];
+  const put = (x, y, zoff, cy, sx, sy, sz, dx, dy, c) => vbox(pos, col, nrm, x + dx * zoff, cy, -(y + dy * zoff), sx, sy, sz, dx, dy, c);
+  const tPieces = [];
+  const tBody = new THREE.CylinderGeometry(0.95, 0.95, 3.6, 10).rotateX(Math.PI / 2); paintGeom(tBody, 0xe2e6ea); tPieces.push(tBody);
+  for (const zz of [1.75, -1.75]) { const cap = new THREE.CylinderGeometry(0.97, 0.97, 0.16, 10).rotateX(Math.PI / 2).translate(0, 0, zz); paintGeom(cap, 0x2e5a8a); tPieces.push(cap); }
+  const hatch = new THREE.CylinderGeometry(0.22, 0.22, 0.18, 8).translate(0, 0.98, 0.6); paintGeom(hatch, 0x2e5a8a); tPieces.push(hatch);
+  const tankerGeo = mergeGeoms(tPieces), tankerMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const placed = [];
+  let count = 0;
+  for (const b of DATA.b) {
+    if (count >= 16) break;
+    const [h, , f] = b; const n = f.length / 2; if (n < 3) continue;
+    let a = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    a = Math.abs(a) / 2;
+    if (b[3] === 4 || h < 5 || h > 18 || a < 90) continue;
+    const ip = interiorPt(f); if (!ip || ip.d < 3) continue;
+    if (!nearRoad(ip.x, ip.y, 90)) continue;
+    if (r() >= 0.015) continue;
+    if (r() >= 0.25) continue;
+    let best = null;
+    for (const { p, k } of paths) {
+      for (let st = 0; st < p.len; st += 12) {
+        sampleAt(p, st, o);
+        const d = Math.hypot(o.x - ip.x, o.y - ip.y);
+        if (d < 90 && (!best || d < best[4])) best = [o.x, o.y, o.dx, o.dy, d, ROAD_W[k]];
+      }
+    }
+    if (!best) continue;
+    const nx = -best[3], ny = best[2];
+    const side = r() < 0.5 ? 1 : -1;
+    const off = (best[5] || 8) / 2 + 1.8;
+    const x = best[0] + nx * side * off, y = best[1] + ny * side * off;
+    if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 45)) continue;
+    placed.push([x, y]);
+    let dx = best[2], dy = best[3];
+    if (r() < 0.5) { dx = -dx; dy = -dy; }
+    const rx = -dy, ry2 = dx;
+    const gY = TERR ? terrainHAt(x, y) : 0;
+    const P = (l, zoff, cy, sx2, sy2, sz2, c) => put(x + rx * l, y + ry2 * l, zoff, cy, sx2, sy2, sz2, dx, dy, c);
+    P(0, 0, gY + 0.55, 1.6, 0.2, 6.2, DARK); // chassis
+    P(0, 2.35, gY + 1.05, 1.8, 1.1, 1.6, CAB); // cab
+    P(0, 3.12, gY + 1.3, 1.6, 0.45, 0.05, GLASS); // windshield
+    P(0, 3.2, gY + 0.45, 1.7, 0.2, 0.08, DARK); // bumper
+    for (const s of [-0.62, 0.62]) P(s, 3.2, gY + 0.65, 0.16, 0.12, 0.06, LIGHT); // headlights
+    P(0, 1.1, gY + 0.95, 1.3, 0.5, 0.25, DARK); // tank cradle front
+    P(0, -1.1, gY + 0.95, 1.3, 0.5, 0.25, DARK); // tank cradle rear
+    for (const s of [0.62, 0.78]) P(s, -1.9, gY + 1.5, 0.06, 1.9, 0.06, LAD); // ladder rails
+    for (let i2 = 0; i2 < 4; i2++) P(0.7, -1.9, gY + 0.75 + i2 * 0.42, 0.16, 0.05, 0.05, LAD); // rungs
+    P(-0.5, -2.15, gY + 0.5, 0.08, 0.35, 0.08, DARK); // hose stub
+    for (const s of [-0.78, 0.78]) for (const wz of [2.2, -1.1, -1.9]) P(s, wz, gY + 0.4, 0.22, 0.8, 0.8, TIRE);
+    const tm = new THREE.Mesh(tankerGeo, tankerMat);
+    tm.position.set(x, gY + 1.62, -y);
+    tm.rotation.y = Math.atan2(dx, -dy);
+    tm.castShadow = true; tm.renderOrder = 7;
+    scene.add(tm);
+    count++;
+  }
+  if (!pos.length) { window.__cityTankers = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityTankers = count;
 }
 
 // ---------- trains ----------
