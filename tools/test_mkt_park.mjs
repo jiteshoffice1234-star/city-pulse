@@ -6,7 +6,7 @@ const checks = [];
 let fails = 0;
 function check(name, ok) { checks.push(name); if (!ok) fails++; console.log((ok ? 'PASS' : 'FAIL') + ' ' + name); }
 
-check('index version bumped to 4.124', ver && ver[1] === '4.124');
+check('index version bumped to 4.125', ver && ver[1] === '4.125');
 
 const i0 = src.indexOf('function makeMarketParking() {');
 const i1 = src.indexOf('// ---------- trains ----------');

@@ -1,5 +1,5 @@
 import * as THREE from './three.module.js?v=4.22';
-import { createLivingCity } from './living_city.js?v=4.85';
+import { createLivingCity } from './living_city.js?v=4.86';
 import { GLTFLoader } from './GLTFLoader.js?v=4.22';
 import { OrbitControls } from './OrbitControls.js?v=4.22';
 import { buildBuildings, makeBuildingMaterial, flatPolys, buildRoads, buildPoles, buildLines, makePath, sampleAt, rng, CH, ROAD_W, makeGroundMaterial, loadSatellite, bakeAO, treePositions, makeTreeGeometry, boatPositions, makeBoatGeometry, mergeGeoms, paintGeom } from './city.js?v=4.31';
@@ -2824,6 +2824,10 @@ function makeTrafficSignals() {
   // facing back up the road. Static props for now (Phase 2 adds junction
   // behaviour); spacing and side are visual choices, not a survey. No text.
   const r = rng(149), o = {}, pos = [], col = [], nrm = [];
+  // dedupe against the living city's animated junction signals: never place a
+  // static pole within 30 m of a junction signal, so the same crossing never
+  // carries two signal heads side by side
+  const JP = (typeof livingCity !== 'undefined' && livingCity && livingCity.junctionPts) ? livingCity.junctionPts() : [];
   const POLE = [0.32, 0.32, 0.34], ARM = [0.3, 0.3, 0.3], BOX = [0.14, 0.14, 0.15];
   const RED = [0.85, 0.12, 0.1], AMBER = [0.92, 0.6, 0.1], GREEN = [0.12, 0.62, 0.22];
   let count = 0;
@@ -2836,6 +2840,9 @@ function makeTrafficSignals() {
       sampleAt(p, s, o);
       const nx = -o.dy, ny = o.dx;
       const x = o.x + nx * side * ((ROAD_W[k] || 6) / 2 + 1.2), y = o.y + ny * side * ((ROAD_W[k] || 6) / 2 + 1.2);
+      let nearJunction = false;
+      for (let ji = 0; ji < JP.length; ji++) { const dx2 = x - JP[ji].x, dy2 = y - JP[ji].y; if (dx2 * dx2 + dy2 * dy2 < 900) { nearJunction = true; break; } }
+      if (nearJunction) continue;
       // facing back up the road: the housing's light face points toward
       // oncoming traffic travelling the direction we came from
       const hx = -o.dx, hy = -o.dy;

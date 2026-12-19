@@ -6,7 +6,7 @@ const checks = [];
 let fails = 0;
 function check(name, ok) { checks.push(name); if (!ok) fails++; console.log((ok ? 'PASS' : 'FAIL') + ' ' + name); }
 
-check('index version bumped to 4.124', ver && ver[1] === '4.124');
+check('index version bumped to 4.125', ver && ver[1] === '4.125');
 
 const i0 = src.indexOf('function makeTrafficSignals() {');
 const i1 = src.indexOf('// ---------- trains ----------');
@@ -38,6 +38,7 @@ function makePath() { return { len: 400 }; }
 function sampleAt(p, st, o) { o.x = 0; o.y = 0; o.dx = 1; o.dy = 0; }
 const ROAD_W = { 1: 7, 2: 6 };
 const DATA = { r: [[1, null, [0, 0, 10, 0]], [2, null, [0, 0, 10, 0]]] };
+let livingCity = null;
 `;
 const wrapped = threeStub + body + '\nmakeTrafficSignals(); console.log("SIGNAL_COUNT " + window.__citySignal + " BOXES " + boxes);';
 const tmp = '/tmp/signal_dbg.mjs';
