@@ -243,6 +243,7 @@ async function load() {
   tag(makeDustbins); // Phase 3 depth: dustbin clusters at markets and bus stops
   tag(makeTrafficSignals); // Phase 3 depth: signal poles along main roads
   tag(makeManholes); // Phase 3 depth: RCC manhole covers + kerb drain slabs
+  tag(makeCricket); // Phase 3 depth: gully-cricket pitches in mapped parks
   tag(makeParking);
 
   makeCatenary();
@@ -2912,7 +2913,73 @@ function makeManholes() {
   window.__cityManhole = count;
 }
 
+function makeCricket() {
+  // Phase 3 depth: gully-cricket pitches inside the mapped parks - a worn tan
+  // pitch strip with wooden stumps and bails at one or both ends, plus a
+  // taped-ball looking dark sphere resting near the crease. Anchored to mapped
+  // park POIs (nearby duplicates collapse into one park); take rate, yaw and
+  // offsets are visual choices, not a survey. Positions stay clear of the
+  // mapped roads. No text, no logos.
+  const centers = [];
+  for (const [, , sx, sy] of DATA.pois.filter((p) => p[1] === 'park')) {
+    if (centers.some(([cx, cy]) => Math.hypot(cx - sx, cy - sy) < 60)) continue;
+    centers.push([sx, sy]);
+  }
+  const r = rng(153), o = {}, pos = [], col = [], nrm = [];
+  const TAN = [0.62, 0.52, 0.38], WOOD = [0.78, 0.66, 0.45], DARKWOOD = [0.45, 0.33, 0.2], BALL = [0.16, 0.17, 0.18];
+  const roadPts = [];
+  for (const [k, , f] of DATA.r) {
+    if (k > 3) continue;
+    const p = makePath(f);
+    for (let s2 = 0; s2 < p.len; s2 += 6) { sampleAt(p, s2, o); roadPts.push([o.x, o.y]); }
+  }
+  const clear = (x, y, d) => roadPts.every(([rx, ry]) => Math.hypot(rx - x, ry - y) >= d);
+  const hAt = (x, y) => (TERR && terrainHAt ? terrainHAt(x, y) : 0);
+  let count = 0;
+  for (const [sx, sy] of centers) {
+    if (r() > 0.4 || count >= 14) continue;
+    for (let t = 0; t < 8; t++) {
+      const a = r() * 6.28, R = 6 + r() * 8;
+      const px = sx + Math.cos(a) * R, py = sy + Math.sin(a) * R;
+      if (!clear(px, py, 6.5)) continue;
+      if (!clear(px + Math.cos(a) * 4, py + Math.sin(a) * 4, 6)) continue;
+      const yaw = r() * 6.28, fx = Math.cos(yaw), fy = Math.sin(yaw), nx = -fy, ny = fx;
+      const y0 = hAt(px, py);
+      // worn pitch strip down the middle
+      vbox(pos, col, nrm, px, y0 + 0.03, -py, 7, 0.04, 1.35, fx, fy, TAN);
+      // stumps at both ends: three pale stumps + two dark bails each
+      for (const endS of [1, -1]) {
+        if (endS === -1 && r() < 0.45) continue;
+        const ex = px + fx * endS * 3.3, ey = py + fy * endS * 3.3;
+        for (const lo of [-0.1, 0, 0.1]) {
+          const wx = ex + nx * lo, wy = ey + ny * lo;
+          vbox(pos, col, nrm, wx, y0 + 0.38, -wy, 0.07, 0.76, 0.07, fx, fy, WOOD);
+        }
+        for (const bo of [-0.05, 0.05]) {
+          const wx = ex + nx * bo, wy = ey + ny * bo;
+          vbox(pos, col, nrm, wx, y0 + 0.79, -wy, 0.1, 0.03, 0.03, fx, fy, DARKWOOD);
+        }
+      }
+      // taped ball resting a little off the pitch
+      const bx = px + nx * (1.4 + r() * 0.8), by = py + ny * (1.4 + r() * 0.8);
+      vbox(pos, col, nrm, bx, y0 + 0.075, -by, 0.15, 0.15, 0.15, fx, fy, BALL);
+      count++;
+      break;
+    }
+  }
+  if (!pos.length) { window.__cityCricket = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; m.castShadow = true; scene.add(m);
+  window.__cityCricket = count;
+}
+
 // ---------- trains ----------
+
 
 const trains = [];
 function makeTrains() {
