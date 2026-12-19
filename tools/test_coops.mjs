@@ -7,7 +7,7 @@ const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 const has = (s, what) => { if (!s.includes(what)) throw new Error('missing: ' + what); };
 
-has(index, 'main.js?v=4.129');
+has(index, 'main.js?v=4.130');
 has(main, 'Pg = [], AC = [], CAN = [], CLT = [], DISH = [], TWR = [], SHUT = [];');                                                  // coop list in makeRoofProps
 has(main, 'rooftop pigeon coops');                                      // the push site is labelled
 has(main, 'h >= 4 && h <= 15 && a > 60 && r() < 0.09');                 // eligibility: mid-rise terraces, deterministic share

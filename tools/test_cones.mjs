@@ -6,7 +6,7 @@ const checks = [];
 let fails = 0;
 function check(name, ok) { checks.push(name); if (!ok) fails++; console.log((ok ? 'PASS' : 'FAIL') + ' ' + name); }
 
-check('index version bumped to 4.129', ver && ver[1] === '4.129');
+check('index version bumped to 4.130', ver && ver[1] === '4.130');
 
 const i0 = src.indexOf('function makeCones() {');
 const i1 = src.indexOf('// ---------- trains ----------');

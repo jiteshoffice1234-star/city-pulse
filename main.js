@@ -246,6 +246,7 @@ async function load() {
   tag(makeCricket); // Phase 3 depth: gully-cricket pitches in mapped parks
   tag(makeTransformers); // Phase 3 depth: pole-mounted distribution transformers
   tag(makeClotheslines); // Phase 3 depth: clotheslines on facades
+  tag(makeTempos); // Phase 3 depth: parked goods tempos at markets
   tag(makeParking);
 
   makeCatenary();
@@ -3073,6 +3074,92 @@ function makeClotheslines() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 6; m.castShadow = true; scene.add(m);
   window.__cityClothes = lines;
+}
+
+function makeTempos() {
+  // Phase 3 depth: parked goods tempos (Tata Ace-style mini trucks) at the
+  // kerb near marketplaces, malls and bus stops - the delivery workhorse of
+  // every Bhayander market lane. Generic silhouette, no branding, no text.
+  const spots = [];
+  const KINDS = ['marketplace', 'mall', 'supermarket'];
+  for (const p of DATA.pois) if (KINDS.includes(p[1])) spots.push([p[2], p[3], 'm']);
+  for (const p of (DATA.pois2 || [])) if (KINDS.includes(p[1])) spots.push([p[2], p[3], 'm']);
+  for (const [x, y] of BUSSTOPS) spots.push([x, y, 'b']);
+  const paths = [];
+  for (const [k, , f] of DATA.r) { if (k > 3) continue; const pp = makePath(f); if (pp.len >= 40) paths.push({ p: pp, k }); }
+  const r = rng(161), o = {}, pos = [], col = [], nrm = [];
+  const CAB = [[0.9, 0.9, 0.87], [0.87, 0.6, 0.12], [0.72, 0.16, 0.14], [0.2, 0.36, 0.6]];
+  const CARGO = [[0.15, 0.45, 0.42], [0.72, 0.16, 0.14], [0.2, 0.36, 0.6], [0.28, 0.48, 0.24]];
+  const DARK = [0.16, 0.17, 0.18], TIRE = [0.1, 0.1, 0.12], WOOD = [0.45, 0.33, 0.2];
+  const GLASS = [0.5, 0.58, 0.6], TARP = [0.28, 0.38, 0.55], SACK = [0.6, 0.5, 0.34], LIGHT = [0.92, 0.88, 0.6];
+  const put = (x, y, zoff, cy, sx, sy, sz, dx, dy, c) => vbox(pos, col, nrm, x + dx * zoff, cy, -(y + dy * zoff), sx, sy, sz, dx, dy, c);
+  const placed = [];
+  let count = 0;
+  for (const [sx, sy, kind] of spots) {
+    if (count >= 22) break;
+    if (kind === 'm' ? r() >= 0.5 : r() >= 0.3) continue;
+    const reach = kind === 'm' ? 120 : 70;
+    const cands = [];
+    for (const { p, k } of paths) {
+      for (let st = 0; st < p.len; st += 14) {
+        sampleAt(p, st, o);
+        const d = Math.hypot(o.x - sx, o.y - sy);
+        if (d < reach) cands.push([o.x, o.y, o.dx, o.dy, d, ROAD_W[k]]);
+      }
+    }
+    cands.sort((a, b) => a[4] - b[4]);
+    if (!cands.length) continue;
+    const c = cands[Math.min(cands.length - 1, (r() * Math.min(3, cands.length)) | 0)];
+    const nx = -c[3], ny = c[2];
+    const side = r() < 0.5 ? 1 : -1;
+    const off = (c[5] || 6) / 2 + 1.5;
+    const x = c[0] + nx * side * off, y = c[1] + ny * side * off;
+    if (placed.some(([px, py]) => Math.hypot(px - x, py - y) < 30)) continue;
+    placed.push([x, y]);
+    let dx = c[2], dy = c[3];
+    if (r() < 0.5) { dx = -dx; dy = -dy; }
+    const rx = -dy, ry2 = dx;
+    const gY = TERR ? terrainHAt(x, y) : 0;
+    const cab = CAB[(r() * CAB.length) | 0], cargo = CARGO[(r() * CARGO.length) | 0];
+    const P = (l, zoff, cy, sx2, sy2, sz2, c) => put(x + rx * l, y + ry2 * l, zoff, cy, sx2, sy2, sz2, dx, dy, c);
+    // chassis + cargo deck
+    P(0, 0, gY + 0.5, 1.55, 0.16, 4.2, DARK);
+    P(0, -0.85, gY + 0.72, 1.68, 0.1, 2.7, WOOD);
+    // cargo walls: three slats per side, corner posts, tailgate
+    for (const s of [-0.84, 0.84]) {
+      for (let i = 0; i < 3; i++) P(s, -0.85, gY + 1.0 + i * 0.38, 0.05, 0.3, 2.7, cargo);
+      for (const pz of [-2.1, 0.45]) P(s, pz, gY + 1.35, 0.07, 1.25, 0.08, DARK);
+    }
+    P(0, -2.2, gY + 1.3, 1.75, 1.1, 0.07, cargo);
+    // cab, windshield, side windows, bumper, headlights
+    P(0, 1.45, gY + 1.05, 1.7, 1.05, 1.5, cab);
+    P(0, 2.2, gY + 1.3, 1.42, 0.5, 0.05, GLASS);
+    for (const s of [-0.86, 0.86]) P(s, 1.45, gY + 1.35, 0.05, 0.4, 0.8, GLASS);
+    P(0, 2.3, gY + 0.42, 1.6, 0.2, 0.08, DARK);
+    for (const s of [-0.6, 0.6]) P(s, 2.3, gY + 0.62, 0.16, 0.12, 0.06, LIGHT);
+    // tarpaulin roof on half; sacks or crates in the open bed otherwise
+    const tarped = r() < 0.5;
+    if (tarped) P(0, -0.85, gY + 1.95, 1.78, 0.07, 2.75, TARP);
+    else {
+      const n = 2 + ((r() * 2) | 0);
+      for (let i = 0; i < n; i++) P((r() - 0.5) * 0.5, -1.55 + i * 0.75, gY + 1.05, 0.5, 0.55, 0.7, SACK);
+    }
+    // wheels: two front, two rear
+    for (const s of [-0.78, 0.78]) {
+      P(s, 1.55, gY + 0.33, 0.2, 0.66, 0.66, TIRE);
+      P(s, -1.55, gY + 0.33, 0.2, 0.66, 0.66, TIRE);
+    }
+    count++;
+  }
+  if (!pos.length) { window.__cityTempos = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 7; m.castShadow = true; scene.add(m);
+  window.__cityTempos = count;
 }
 
 // ---------- trains ----------

@@ -13,5 +13,5 @@ has('const hcCnt = Math.min(26, Math.floor((hcSpan - 2 * hcPad) / hcStep));', 'b
 has('const hcCol = roof.clone().multiplyScalar(hcI % 2 ? 1.0 : 0.8);', 'alternating band brightness over the roof colour');
 has('c.nor.push(0, 1, 0); c.col.push(hcCol.r, hcCol.g, hcCol.b); c.lit.push(0);', 'up-facing bands, non-lit');
 if (!main.includes("city.js?v=4.31'")) throw new Error('main.js not importing city.js 4.28');
-if (!idx.includes('main.js?v=4.129')) throw new Error('index.html not serving main.js v=4.84');
+if (!idx.includes('main.js?v=4.130')) throw new Error('index.html not serving main.js v=4.84');
 console.log('HUTCORR_OK');
