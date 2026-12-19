@@ -249,6 +249,7 @@ async function load() {
   tag(makeTempos); // Phase 3 depth: parked goods tempos at markets
   tag(makeWaterTankers); // Phase 3 depth: water tankers beside construction sites
   tag(makeVines); // Phase 3 depth: climbing creepers on facades
+  tag(makeBarbers); // Phase 3 depth: street-side barber stalls
   tag(makeParking);
 
   makeCatenary();
@@ -3303,6 +3304,70 @@ function makeVines() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 6; m.castShadow = true; scene.add(m);
   window.__cityVines = vines;
+}
+
+function makeBarbers() {
+  // Phase 3 depth: street-side barber stalls against building walls - a tin
+  // back panel with side walls, striped awning, mirror, chair and a shelf of
+  // bottles. The one-chair salons that dot every Bhayander street. Anchored
+  // to the same facade-edge math makeClotheslines uses (outward normal fixed
+  // for either winding), sitting on the pavement side of the wall. Take rate
+  // and palette are visual choices, not a survey. No text, no logos.
+  const r = rng(167), o = {};
+  const pos = [], col = [], nrm = [];
+  const TIN = [0.25, 0.38, 0.58], TIN2 = [0.55, 0.24, 0.2], PLAT = [0.42, 0.42, 0.44];
+  const MIR = [0.72, 0.78, 0.82], CHAIR = [0.45, 0.14, 0.12], SHELF = [0.8, 0.8, 0.78];
+  const AWN = [0.85, 0.82, 0.75], BOTTLE = [0.85, 0.5, 0.2], BOTTLE2 = [0.2, 0.5, 0.3];
+  let stalls = 0;
+  for (const [h, , f, ty] of DATA.b) {
+    if (stalls >= 25) break;
+    if (h < 3 || ty === 4) continue;
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 5) continue;
+      if (r() > 0.02) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const ux = dx / L, uy = dy / L;
+      const t = 0.25 + r() * 0.5;
+      const mx = xi + dx * t + nx * 0.85, my = yi + dy * t + ny * 0.85;
+      const gY = TERR && terrainHAt ? terrainHAt(mx, my) : 0;
+      const tin = r() < 0.55 ? TIN : TIN2;
+      const P = (l, w, dpt, cy, sx, sy, sz, c) => vbox(pos, col, nrm, mx + ux * l, cy, -(my + uy * l), sx, sy, sz, ux, uy, c);
+      // platform and tin enclosure against the wall
+      P(0, 0, 0, gY + 0.06, 1.9, 0.12, 1.5, PLAT);
+      P(0, 0, 0, gY + 1.15, 1.9, 2.2, 0.07, tin); // back panel on the wall
+      P(-0.92, 0.07, 0, gY + 1.15, 0.07, 2.2, 1.45, tin); // side wall
+      P(0.92, 0.07, 0, gY + 1.15, 0.07, 2.2, 1.45, tin); // side wall
+      P(0, 0, 0.72, gY + 2.0, 1.9, 0.07, 0.5, tin); // lintel
+      P(0, 0, 1.05, gY + 2.32, 2.1, 0.07, 1.5, AWN); // awning, slight forward lean
+      // mirror on the back panel
+      P(0, 0.06, 0, gY + 1.45, 0.75, 0.95, 0.04, MIR);
+      // chair: seat, backrest, legs
+      P(0.35, 0, 0.45, gY + 0.48, 0.55, 0.1, 0.5, CHAIR);
+      P(0.35, 0, 0.68, gY + 0.85, 0.5, 0.6, 0.08, CHAIR);
+      for (const lx of [0.18, 0.52]) for (const ly of [0.28, 0.62]) P(lx, ly, 0, gY + 0.24, 0.05, 0.35, 0.05, CHAIR);
+      // shelf with bottles beside the mirror
+      P(-0.65, 0.07, 0, gY + 1.05, 0.4, 0.04, 0.3, SHELF);
+      P(-0.65, 0.07, 0, gY + 1.2, 0.09, 0.26, 0.09, BOTTLE);
+      P(-0.5, 0.07, 0, gY + 1.18, 0.09, 0.22, 0.09, BOTTLE2);
+      stalls++;
+    }
+  }
+  if (!pos.length) { window.__cityBarbers = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; m.castShadow = true; scene.add(m);
+  window.__cityBarbers = stalls;
 }
 
 // ---------- trains ----------

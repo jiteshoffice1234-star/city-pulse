@@ -16,5 +16,5 @@ has('roofCells.walls = mkRoofCells(walls.slice(0, isTouch ? 3500 : 9000), wallGe
 has('col.set(WALLC[cidx]); }, true);', 'per-instance plaster colour');
 if (!main.includes('roofCells.balc, roofCells.walls, roofCells.acs, roofCells.can, roofCells.clut, roofCells.dish, roofCells.shut, roofCells.tower, roofCells.kit.A')) throw new Error('walls missing from the frame-loop cull list');
 if (!main.includes('roofCells.walls.length + roofCells.acs.length + roofCells.can.length + roofCells.clut.length + roofCells.dish.length + roofCells.shut.length + roofCells.tower.length + roofCells.kit.A.length')) throw new Error('walls missing from stats');
-if (!idx.includes('main.js?v=4.132')) throw new Error('index.html not serving main.js v=4.81');
+if (!idx.includes('main.js?v=4.133')) throw new Error('index.html not serving main.js v=4.81');
 console.log('WALLS_OK');

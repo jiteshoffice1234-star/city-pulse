@@ -17,7 +17,7 @@ check('registered after utility poles', /tag\(makeUtilityPoles\);[\s\S]*?tag\(ma
 
 const idx = readFileSync('index.html', 'utf8');
 const vm = idx.match(/main\.js\?v=([\d.]+)/);
-check('index version bumped to 4.132', vm && vm[1] === '4.132');
+check('index version bumped to 4.133', vm && vm[1] === '4.133');
 
 console.log(fails === 0 ? 'ATM_OK' : 'ATM_FAILS ' + fails);
 process.exit(fails ? 1 : 0);
