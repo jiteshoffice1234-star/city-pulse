@@ -234,6 +234,7 @@ async function load() {
   tag(makeFlowerStalls); // Phase 3 depth: flower-garland stalls near temples
   tag(makeCycleRepairStalls); // Phase 3 depth: cycle-repair stalls
   tag(makeMilkBooths); // Phase 3 depth: milk booths
+  tag(makeBhuttaCarts); // Phase 3 depth: roasted bhutta carts
   tag(makeHoardings); // Phase 3 depth: rooftop billboards + street-pole boards
   tag(makeCycleStands); // Phase 3 depth: cycle stands with parked cycles at schools
   tag(makeThelaCarts); // Phase 3 depth: vendor carts (thelas) at hospitals and bus stops
@@ -4131,6 +4132,68 @@ function makeMilkBooths() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 6; m.castShadow = true; scene.add(m);
   window.__cityMilk = booths;
+}
+
+function makeBhuttaCarts() {
+  // Phase 3 depth: roadside roasted bhutta (corn) carts - a charcoal grill
+  // box with corn cobs roasting, a small spice tin and a cloth-covered stool,
+  // the monsoon-evening snack cart every Mumbai street corner knows. Same
+  // facade-edge anchoring makeClotheslines uses (outward normal fixed for
+  // either winding), sitting on the pavement side of the wall. Take rate and
+  // layout are visual choices, not a survey. No text, no logos, no glow.
+  const r = rng(193), o = {};
+  const pos = [], col = [], nrm = [];
+  const WOOD = [0.42, 0.3, 0.16], METAL = [0.4, 0.42, 0.44], GRILL = [0.18, 0.18, 0.2];
+  const COAL = [0.12, 0.1, 0.1], CORN = [0.85, 0.65, 0.2], TIN = [0.6, 0.62, 0.65];
+  const CLOTH = [0.7, 0.25, 0.2], DARK = [0.2, 0.2, 0.22];
+  let carts = 0;
+  for (const [h, , f, ty] of DATA.b) {
+    if (carts >= 10) break;
+    if (h < 3 || ty === 4) continue;
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 5) continue;
+      if (r() > 0.004) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const ux = dx / L, uy = dy / L;
+      const t = 0.3 + r() * 0.4;
+      const mx = xi + dx * t + nx * 0.9, my = yi + dy * t + ny * 0.9;
+      const gY = TERR && terrainHAt ? terrainHAt(mx, my) : 0;
+      const P = (l, w, dpt, cy, sx, sy, sz, c) =>
+        vbox(pos, col, nrm, mx + ux * l, cy, -(my + uy * l), sx, sy, sz, ux, uy, c);
+      // charcoal grill on a metal stand
+      P(0, 0, 0, gY + 0.85, 0.9, 0.45, 0.1, GRILL);
+      P(0, 0, 0, gY + 0.78, 0.8, 0.1, 0.35, COAL);
+      for (const lx of [-0.4, 0.4]) for (const lz of [-0.1, 0.1]) P(lx, lz, 0, gY + 0.4, 0.05, 0.05, 0.8, METAL);
+      // corn cobs roasting on the grill
+      for (let c2 = 0; c2 < 4; c2++) P(-0.3 + c2 * 0.2, 0.05, 0, gY + 0.93, 0.07, 0.07, 0.22, CORN);
+      // spice tin and a salt shaker beside the grill
+      P(0.65, 0, 0, gY + 1.0, 0.14, 0.14, 0.08, TIN);
+      P(0.75, 0, 0, gY + 0.98, 0.06, 0.06, 0.1, METAL);
+      // cloth-covered stool
+      P(-0.75, 0.25, 0, gY + 0.45, 0.4, 0.4, 0.06, CLOTH);
+      P(-0.75, 0.25, 0, gY + 0.22, 0.06, 0.06, 0.44, DARK);
+      P(-0.75, 0.25, 0, gY + 0.03, 0.3, 0.3, 0.05, METAL);
+      // small charred husk pile on the ground
+      P(0.3, 0.55, 0, gY + 0.05, 0.25, 0.04, 0.3, COAL);
+      carts++;
+    }
+  }
+  if (!pos.length) { window.__cityBhutta = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; m.castShadow = true; scene.add(m);
+  window.__cityBhutta = carts;
 }
 
 // ---------- trains ----------
