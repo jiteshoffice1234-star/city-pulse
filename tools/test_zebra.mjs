@@ -15,6 +15,6 @@ has('best.x + best.dx * sgn * 7', 'crossing 7 m from the shelter');
 has('i % 2 ? WORN : WHITE', 'worn stripe alternation');
 has('(hAt0 ? hAt0(sx, sy) : 0) + 0.03', 'terrain-following stripe height');
 has('window.__cityZebra = placed', 'placed count exposed');
-if (!idx.includes('v=4.136')) { console.error('MISSING index version 4.99'); bad++; }
+if (!idx.includes('v=4.137')) { console.error('MISSING index version 4.99'); bad++; }
 if (bad) { console.error('SWEEP ' + (11 - bad) + '/11'); process.exit(1); }
 console.log('ZEBRA_OK SWEEP 11/11');

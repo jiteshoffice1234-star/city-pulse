@@ -253,6 +253,7 @@ async function load() {
   tag(makeTailors); // Phase 3 depth: tailor stalls with cloth bolts
   tag(makePunctureStalls); // Phase 3 depth: puncture-repair stalls
   tag(makeLaundryCarts); // Phase 3 depth: laundry press carts
+  tag(makeJuiceCarts); // Phase 3 depth: sugarcane juice carts
   tag(makeParking);
 
   makeCatenary();
@@ -3576,6 +3577,76 @@ function makeLaundryCarts() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 6; m.castShadow = true; scene.add(m);
   window.__cityLaundry = stalls;
+}
+
+function makeJuiceCarts() {
+  // Phase 3 depth: roadside sugarcane-juice carts against building walls -
+  // a wheeled cart with a striped awning, a roller press, a cane basket and
+  // a stack of glasses. The ganne-ka-ras thelas that park under every
+  // arcade in Bhayander. Anchored to the same facade-edge math
+  // makeClotheslines uses (outward normal fixed for either winding), sitting
+  // on the pavement side of the wall. Take rate and layout are visual
+  // choices, not a survey. No text, no logos, no brand colours.
+  const r = rng(175), o = {};
+  const pos = [], col = [], nrm = [];
+  const WOOD = [0.45, 0.32, 0.18], METAL = [0.34, 0.35, 0.37], DARK = [0.16, 0.16, 0.18];
+  const CANE = [0.55, 0.7, 0.25], GLASS = [0.75, 0.78, 0.8], WHEEL = [0.12, 0.12, 0.13];
+  const AWN = [[0.75, 0.3, 0.25], [0.85, 0.85, 0.82], [0.25, 0.45, 0.65]];
+  let carts = 0;
+  for (const [h, , f, ty] of DATA.b) {
+    if (carts >= 20) break;
+    if (h < 3 || ty === 4) continue;
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 5) continue;
+      if (r() > 0.015) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const ux = dx / L, uy = dy / L;
+      const t = 0.25 + r() * 0.5;
+      const mx = xi + dx * t + nx * 0.95, my = yi + dy * t + ny * 0.95;
+      const gY = TERR && terrainHAt ? terrainHAt(mx, my) : 0;
+      const P = (l, w, dpt, cy, sx, sy, sz, c) => vbox(pos, col, nrm, mx + ux * l, cy, -(my + uy * l), sx, sy, sz, ux, uy, c);
+      // cart body on two axles with four wheels
+      P(0, 0, 0, gY + 0.72, 1.8, 0.18, 1.0, WOOD); // deck
+      for (const lx of [-0.7, 0.7]) { // sides
+        P(lx, 0.5, 0, gY + 0.92, 0.1, 0.4, 1.0, WOOD);
+        P(lx, -0.5, 0, gY + 0.92, 0.1, 0.4, 1.0, WOOD);
+      }
+      P(0, 0, 0, gY + 0.92, 1.8, 0.4, 0.1, WOOD); // back panel toward wall
+      for (const wx of [-0.55, 0.55]) for (const wy of [-0.42, 0.42]) { P(wx, wy, 0, gY + 0.28, 0.56, 0.56, 0.08, WHEEL); }
+      P(-0.75, 0, 0.6, gY + 0.6, 0.25, 0.25, 0.9, METAL); // handle bar toward street
+      // striped awning on two poles
+      P(-0.8, 0.45, 0.45, gY + 1.6, 0.05, 1.6, 0.05, METAL);
+      P(0.8, 0.45, 0.45, gY + 1.6, 0.05, 1.6, 0.05, METAL);
+      for (let a = 0; a < 5; a++) P(-0.8 + a * 0.4, 0.45, 0.45, gY + 2.3, 0.4, 0.04, 0.85, AWN[a % AWN.length]);
+      // roller press machine on the deck
+      P(0.35, 0.1, 0, gY + 0.85, 0.4, 0.3, 0.45, METAL);
+      P(0.3, 0.1, 0.06, gY + 1.02, 0.06, 0.1, 0.35, DARK); // roller 1
+      P(0.42, 0.1, 0.06, gY + 1.02, 0.06, 0.1, 0.35, DARK); // roller 2
+      P(0.35, 0.1, 0, gY + 1.2, 0.1, 0.2, 0.1, METAL); // crank
+      // cane basket with upright stalks
+      P(-0.5, 0.1, 0, gY + 0.9, 0.5, 0.35, 0.4, WOOD);
+      for (let c2 = 0; c2 < 6; c2++) P(-0.62 + c2 * 0.05, 0.1 + (c2 % 2) * 0.1 - 0.05, 0, gY + 1.15, 0.04, 0.8, 0.04, CANE);
+      // stacked glasses beside the press
+      for (let g2 = 0; g2 < 3; g2++) P(0.75, -0.25, 0, gY + 0.85 + g2 * 0.1, 0.14, 0.1, 0.14, GLASS);
+      carts++;
+    }
+  }
+  if (!pos.length) { window.__cityJuice = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; m.castShadow = true; scene.add(m);
+  window.__cityJuice = carts;
 }
 
 // ---------- trains ----------
