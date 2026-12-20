@@ -233,6 +233,7 @@ async function load() {
   tag(makeCobblerStalls); // Phase 3 depth: cobbler (mochi) stalls
   tag(makeFlowerStalls); // Phase 3 depth: flower-garland stalls near temples
   tag(makeCycleRepairStalls); // Phase 3 depth: cycle-repair stalls
+  tag(makeMilkBooths); // Phase 3 depth: milk booths
   tag(makeHoardings); // Phase 3 depth: rooftop billboards + street-pole boards
   tag(makeCycleStands); // Phase 3 depth: cycle stands with parked cycles at schools
   tag(makeThelaCarts); // Phase 3 depth: vendor carts (thelas) at hospitals and bus stops
@@ -4065,6 +4066,71 @@ function makeCycleRepairStalls() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 6; m.castShadow = true; scene.add(m);
   window.__cityCycleRep = stalls;
+}
+
+function makeMilkBooths() {
+  // Phase 3 depth: roadside milk (doodh) booths against building walls - a
+  // small kiosk counter with a tin awning, stacked steel milk cans, a crate
+  // and an umbrella, the morning milk stop every Mumbai lane carries. Same
+  // facade-edge anchoring makeClotheslines uses (outward normal fixed for
+  // either winding), sitting on the pavement side of the wall. Take rate and
+  // layout are visual choices, not a survey. No text, no logos.
+  const r = rng(191), o = {};
+  const pos = [], col = [], nrm = [];
+  const WOOD = [0.42, 0.3, 0.16], METAL = [0.4, 0.42, 0.44], STEEL = [0.82, 0.83, 0.85];
+  const AWNING = [0.16, 0.3, 0.45], CRATE = [0.55, 0.2, 0.15], DARK = [0.2, 0.2, 0.22];
+  const MILK = [0.92, 0.92, 0.9];
+  let booths = 0;
+  for (const [h, , f, ty] of DATA.b) {
+    if (booths >= 12) break;
+    if (h < 3 || ty === 4) continue;
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 5) continue;
+      if (r() > 0.005) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const ux = dx / L, uy = dy / L;
+      const t = 0.3 + r() * 0.4;
+      const mx = xi + dx * t + nx * 0.9, my = yi + dy * t + ny * 0.9;
+      const gY = TERR && terrainHAt ? terrainHAt(mx, my) : 0;
+      const P = (l, w, dpt, cy, sx, sy, sz, c) =>
+        vbox(pos, col, nrm, mx + ux * l, cy, -(my + uy * l), sx, sy, sz, ux, uy, c);
+      // kiosk: back wall panel + counter top and shelf
+      P(0, 0.15, 0, gY + 1.0, 1.3, 0.12, 1.9, AWNING);
+      P(0, 0, 0, gY + 0.9, 1.1, 0.5, 0.07, WOOD);
+      for (const lx of [-0.5, 0.5]) P(lx, 0, 0, gY + 0.45, 0.06, 0.5, 0.9, METAL);
+      // lower shelf with milk packets/bottles (white rows)
+      P(0, 0.2, 0, gY + 0.45, 0.95, 0.3, 0.04, MILK);
+      // tin awning over the counter
+      P(0, 0, 0, gY + 1.55, 1.5, 0.05, 0.9, METAL);
+      for (const px of [-0.7, 0.7]) P(px, 0, 0, gY + 1.2, 0.05, 0.75, 0.05, METAL);
+      // stacked steel milk cans beside the counter
+      for (let cI = 0; cI < 3; cI++) {
+        const cy = gY + 0.22 + cI * 0.36;
+        P(1.05, 0.1, 0, cy, 0.3, 0.3, 0.34, STEEL);
+        P(1.05, 0.1, 0, cy + 0.2, 0.24, 0.24, 0.04, DARK);
+      }
+      // crate and a plastic bag on the ground
+      P(-1.0, 0.55, 0, gY + 0.14, 0.4, 0.26, 0.28, CRATE);
+      P(0.45, 0.7, 0, gY + 0.12, 0.24, 0.22, 0.24, MILK);
+      booths++;
+    }
+  }
+  if (!pos.length) { window.__cityMilk = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; m.castShadow = true; scene.add(m);
+  window.__cityMilk = booths;
 }
 
 // ---------- trains ----------
