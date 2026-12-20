@@ -4891,5 +4891,6 @@ load().then(() => {
   const m = hash.get('mode') || 'explore';
   if (m === 'drone') { setMode('drone'); } else if (m === 'fly') { camera.position.set(-300, 220, -2300); camera.lookAt(-242, 0, -1500); setMode('fly'); } else { setMode('explore'); if (s) flyTo(s[2] + 200, s[3] + 100, 1500); }
   document.body.dataset.ready = '1';
-}).catch((e) => { errors.push('load:' + e.message); console.error('Could not finish loading City Pulse data', e); document.body.dataset.ready = 'error'; });
+  const boot = document.getElementById('cp-boot'); if (boot) { boot.classList.add('cp-hide'); setTimeout(() => boot.remove(), 600); } // Uiverse boot loader out
+}).catch((e) => { errors.push('load:' + e.message); console.error('Could not finish loading City Pulse data', e); document.body.dataset.ready = 'error'; const bm = document.getElementById('cp-bootmsg'); if (bm) bm.textContent = 'Could not load the city. Refresh to retry.'; });
 loop();

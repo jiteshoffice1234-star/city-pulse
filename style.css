@@ -146,3 +146,19 @@ select{background:rgba(5,12,22,.72)}
  #credit{font-size:9px;line-height:1.3}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* From Uiverse.io by Vosoone - https://uiverse.io/Vosoone/smooth-penguin-53 */
+/* MIT License, Copyright (c) Vosoone (Vosoone) */
+#cp-boot{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#0b1220;transition:opacity .5s ease}
+#cp-boot.cp-hide{opacity:0;pointer-events:none}
+.cp-main{display:flex;justify-content:center;align-items:center;height:100%;width:100%;position:absolute;inset:0}
+.cp-loader{width:min(86vw,560px)}
+#cp-bootmsg{position:relative;z-index:1;transform:translateY(150px)}
+.cp-trace-bg{stroke:#333;stroke-width:1.8;fill:none}
+.cp-trace-flow{stroke-width:1.8;fill:none;stroke-dasharray:40 400;stroke-dashoffset:438;filter:drop-shadow(0 0 6px currentColor);animation:cpFlow 3s cubic-bezier(0.5,0,0.9,1) infinite}
+.cp-yellow{stroke:#ffea00;color:#ffea00}
+.cp-blue{stroke:#00ccff;color:#00ccff}
+.cp-green{stroke:#00ff15;color:#00ff15}
+.cp-purple{stroke:#9900ff;color:#9900ff}
+.cp-red{stroke:#ff3300;color:#ff3300}
+@keyframes cpFlow{to{stroke-dashoffset:0}}
