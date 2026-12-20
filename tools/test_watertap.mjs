@@ -22,7 +22,7 @@ check('registered after construction sites', /tag\(makeConstructionSites\);[\s\S
 
 const idx = readFileSync('index.html', 'utf8');
 const vm = idx.match(/main\.js\?v=([\d.]+)/);
-check('index version bumped to 4.142', vm && vm[1] === '4.142');
+check('index version bumped to 4.143', vm && vm[1] === '4.143');
 
 console.log(fails === 0 ? 'WATERTAP_OK' : 'WATERTAP_FAILS ' + fails);
 process.exit(fails ? 1 : 0);

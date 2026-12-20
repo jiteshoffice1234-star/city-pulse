@@ -232,6 +232,7 @@ async function load() {
   tag(makePaanStalls); // Phase 3 depth: paan (beeda) stalls
   tag(makeCobblerStalls); // Phase 3 depth: cobbler (mochi) stalls
   tag(makeFlowerStalls); // Phase 3 depth: flower-garland stalls near temples
+  tag(makeCycleRepairStalls); // Phase 3 depth: cycle-repair stalls
   tag(makeHoardings); // Phase 3 depth: rooftop billboards + street-pole boards
   tag(makeCycleStands); // Phase 3 depth: cycle stands with parked cycles at schools
   tag(makeThelaCarts); // Phase 3 depth: vendor carts (thelas) at hospitals and bus stops
@@ -3998,6 +3999,72 @@ function makeFlowerStalls() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 6; m.castShadow = true; scene.add(m);
   window.__cityFlower = stalls;
+}
+
+function makeCycleRepairStalls() {
+  // Phase 3 depth: roadside cycle-repair stalls against building walls - a
+  // work bench with a spanner rack and a hand pump, a spare wheel ring on the
+  // wall, inner tubes hanging and a bucket, the little cycle mechanic every
+  // Mumbai lane leans on. Same facade-edge anchoring makeClotheslines uses
+  // (outward normal fixed for either winding), sitting on the pavement side
+  // of the wall. Take rate and layout are visual choices, not a survey.
+  // No text, no logos.
+  const r = rng(189), o = {};
+  const pos = [], col = [], nrm = [];
+  const WOOD = [0.42, 0.3, 0.16], METAL = [0.4, 0.42, 0.44], RUBBER = [0.14, 0.14, 0.16];
+  const RIM = [0.7, 0.7, 0.72], BUCKET = [0.55, 0.2, 0.15], DARK = [0.2, 0.2, 0.22];
+  let stalls = 0;
+  for (const [h, , f, ty] of DATA.b) {
+    if (stalls >= 14) break;
+    if (h < 3 || ty === 4) continue;
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 5) continue;
+      if (r() > 0.006) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const ux = dx / L, uy = dy / L;
+      const t = 0.3 + r() * 0.4;
+      const mx = xi + dx * t + nx * 0.9, my = yi + dy * t + ny * 0.9;
+      const gY = TERR && terrainHAt ? terrainHAt(mx, my) : 0;
+      const P = (l, w, dpt, cy, sx, sy, sz, c) =>
+        vbox(pos, col, nrm, mx + ux * l, cy, -(my + uy * l), sx, sy, sz, ux, uy, c);
+      // work bench with metal legs
+      P(0, 0, 0, gY + 0.85, 1.4, 0.6, 0.07, WOOD);
+      for (const lx of [-0.6, 0.6]) P(lx, 0, 0, gY + 0.42, 0.06, 0.5, 0.8, METAL);
+      // spanner rack and tools on the bench
+      for (let s2 = 0; s2 < 4; s2++) P(-0.5 + s2 * 0.13, 0, 0, gY + 0.93, 0.05, 0.04, 0.02, METAL);
+      // spare wheel ring hung on the wall (rim ring in small boxes)
+      for (let a3 = 0; a3 < 10; a3++) {
+        const ang = a3 * Math.PI / 5;
+        P(-0.6 + Math.cos(ang) * 0.3, 0.12 + Math.sin(ang) * 0.1, 0, gY + 1.5 + Math.sin(ang) * 0.08, 0.08, 0.08, 0.08, RIM);
+      }
+      // inner tubes hanging below the wheel
+      for (const tl of [-0.55, -0.25]) P(tl, 0.08, 0, gY + 1.0, 0.12, 0.05, 0.34, RUBBER);
+      // hand pump beside the bench
+      P(0.6, 0.15, 0, gY + 0.5, 0.09, 0.09, 0.95, DARK);
+      P(0.6, 0.15, 0, gY + 1.05, 0.16, 0.05, 0.06, METAL);
+      // stool and a bucket on the ground
+      P(0.9, 0.35, 0, gY + 0.38, 0.38, 0.38, 0.06, WOOD);
+      P(0.9, 0.35, 0, gY + 0.18, 0.3, 0.3, 0.05, METAL);
+      P(-0.85, 0.4, 0, gY + 0.16, 0.3, 0.3, 0.3, BUCKET);
+      stalls++;
+    }
+  }
+  if (!pos.length) { window.__cityCycleRep = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; m.castShadow = true; scene.add(m);
+  window.__cityCycleRep = stalls;
 }
 
 // ---------- trains ----------

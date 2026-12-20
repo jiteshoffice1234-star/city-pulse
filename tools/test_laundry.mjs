@@ -6,7 +6,7 @@ const checks = [];
 let fails = 0;
 function check(name, ok) { checks.push(name); if (!ok) fails++; console.log((ok ? 'PASS' : 'FAIL') + ' ' + name); }
 
-check('index version bumped to 4.142', ver && ver[1] === '4.142');
+check('index version bumped to 4.143', ver && ver[1] === '4.143');
 
 const i0 = src.indexOf('function makeLaundryCarts() {');
 const i1 = src.indexOf('// ---------- trains ----------');
