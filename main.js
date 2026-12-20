@@ -230,6 +230,7 @@ async function load() {
   tag(makeWaterTaps); // Phase 3 depth: public water taps near temples, markets, parks
   tag(makeCoconutCarts); // Phase 3 depth: coconut-water carts
   tag(makePaanStalls); // Phase 3 depth: paan (beeda) stalls
+  tag(makeCobblerStalls); // Phase 3 depth: cobbler (mochi) stalls
   tag(makeHoardings); // Phase 3 depth: rooftop billboards + street-pole boards
   tag(makeCycleStands); // Phase 3 depth: cycle stands with parked cycles at schools
   tag(makeThelaCarts); // Phase 3 depth: vendor carts (thelas) at hospitals and bus stops
@@ -3853,6 +3854,70 @@ function makePaanStalls() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 6; m.castShadow = true; scene.add(m);
   window.__cityPaan = stalls;
+}
+
+function makeCobblerStalls() {
+  // Phase 3 depth: roadside cobbler (mochi) stalls against building walls - a
+  // low work stool with shoe lasts and sandals, a line of hanging shoes, a
+  // slanted tin shade on two posts and a tin of polish, the corner shoe-
+  // repair spot on every Bhayander footpath. Same facade-edge anchoring
+  // makeClotheslines uses (outward normal fixed for either winding), sitting
+  // on the pavement side of the wall. Take rate and layout are visual
+  // choices, not a survey. No text, no logos.
+  const r = rng(185), o = {};
+  const pos = [], col = [], nrm = [];
+  const WOOD = [0.42, 0.3, 0.16], TIN = [0.5, 0.52, 0.55], LEATHER = [0.45, 0.3, 0.18];
+  const SHOE = [0.25, 0.2, 0.17], SANDAL = [0.62, 0.45, 0.28], POLISH = [0.15, 0.15, 0.18];
+  let stalls = 0;
+  for (const [h, , f, ty] of DATA.b) {
+    if (stalls >= 14) break;
+    if (h < 3 || ty === 4) continue;
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 5) continue;
+      if (r() > 0.007) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const ux = dx / L, uy = dy / L;
+      const t = 0.3 + r() * 0.4;
+      const mx = xi + dx * t + nx * 0.9, my = yi + dy * t + ny * 0.9;
+      const gY = TERR && terrainHAt ? terrainHAt(mx, my) : 0;
+      const P = (l, w, dpt, cy, sx, sy, sz, c) =>
+        vbox(pos, col, nrm, mx + ux * l, cy, -(my + uy * l), sx, sy, sz, ux, uy, c);
+      // low work stool on four legs
+      P(0, 0, 0, gY + 0.42, 1.1, 0.6, 0.07, WOOD);
+      for (const lx of [-0.45, 0.45]) for (const ly of [-0.22, 0.22]) P(lx, ly, 0, gY + 0.2, 0.06, 0.06, 0.36, WOOD);
+      // shoe lasts and a half-repaired shoe on the work surface
+      for (let l2 = 0; l2 < 3; l2++) P(-0.3 + l2 * 0.28, -0.1, 0, gY + 0.55, 0.1, 0.07, 0.16, SHOE);
+      P(0.25, 0.12, 0, gY + 0.55, 0.2, 0.08, 0.07, LEATHER);
+      // sandals on the pavement in front of the stool
+      for (const sl of [-0.2, 0.2]) P(0.3, 0.45 + sl * 0.5, 0, gY + 0.05, 0.24, 0.09, 0.03, SANDAL);
+      // line above the stool with two hanging shoes
+      P(0, 0.28, 0, gY + 1.55, 0.9, 0.02, 0.02, POLISH);
+      for (const hl of [-0.3, 0.1]) P(hl, 0.28, 0, gY + 1.4, 0.09, 0.05, 0.13, SHOE);
+      // slanted tin shade on two posts against the wall
+      for (const lx of [-0.5, 0.5]) P(lx, 0.3, 0, gY + 0.8, 0.05, 0.05, 1.6, TIN);
+      P(0, 0.25, 0, gY + 1.75, 1.5, 0.05, 0.5, TIN);
+      // polish tin and a brush on the stool
+      P(-0.45, 0.15, 0, gY + 0.5, 0.08, 0.08, 0.06, POLISH);
+      P(-0.3, 0.15, 0, gY + 0.49, 0.14, 0.05, 0.04, WOOD);
+      stalls++;
+    }
+  }
+  if (!pos.length) { window.__cityCobbler = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; m.castShadow = true; scene.add(m);
+  window.__cityCobbler = stalls;
 }
 
 // ---------- trains ----------
