@@ -229,6 +229,7 @@ async function load() {
   tag(makeConstructionSites); // Phase 3 depth: construction sites - scaffold, net, material piles
   tag(makeWaterTaps); // Phase 3 depth: public water taps near temples, markets, parks
   tag(makeCoconutCarts); // Phase 3 depth: coconut-water carts
+  tag(makePaanStalls); // Phase 3 depth: paan (beeda) stalls
   tag(makeHoardings); // Phase 3 depth: rooftop billboards + street-pole boards
   tag(makeCycleStands); // Phase 3 depth: cycle stands with parked cycles at schools
   tag(makeThelaCarts); // Phase 3 depth: vendor carts (thelas) at hospitals and bus stops
@@ -3786,6 +3787,72 @@ function makeCoconutCarts() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 6; m.castShadow = true; scene.add(m);
   window.__cityCoconut = carts;
+}
+
+function makePaanStalls() {
+  // Phase 3 depth: roadside paan (beeda) stalls against building walls - a
+  // wooden counter with a glass display cabinet of paans, a strip of hanging
+  // snack packets, a jar and a small stool, the little red-light kiosk on
+  // every Mumbai footpath. Same facade-edge anchoring makeClotheslines uses
+  // (outward normal fixed for either winding), sitting on the pavement side
+  // of the wall. Take rate and layout are visual choices, not a survey.
+  // No text, no logos.
+  const r = rng(183), o = {};
+  const pos = [], col = [], nrm = [];
+  const WOOD = [0.45, 0.32, 0.16], METAL = [0.35, 0.36, 0.38], GLASS = [0.72, 0.86, 0.9];
+  const RED = [0.75, 0.15, 0.15], GREEN = [0.2, 0.5, 0.2], PK1 = [0.85, 0.55, 0.1];
+  const PK2 = [0.6, 0.2, 0.5], PK3 = [0.2, 0.5, 0.7];
+  let stalls = 0;
+  for (const [h, , f, ty] of DATA.b) {
+    if (stalls >= 16) break;
+    if (h < 3 || ty === 4) continue;
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 5) continue;
+      if (r() > 0.008) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const ux = dx / L, uy = dy / L;
+      const t = 0.3 + r() * 0.4;
+      const mx = xi + dx * t + nx * 0.9, my = yi + dy * t + ny * 0.9;
+      const gY = TERR && terrainHAt ? terrainHAt(mx, my) : 0;
+      const P = (l, w, dpt, cy, sx, sy, sz, c) =>
+        vbox(pos, col, nrm, mx + ux * l, cy, -(my + uy * l), sx, sy, sz, ux, uy, c);
+      // counter base with a metal top slab
+      P(0, 0, 0, gY + 0.55, 1.4, 0.6, 1.0, WOOD);
+      P(0, 0, 0, gY + 1.1, 1.5, 0.7, 0.06, METAL);
+      // glass display cabinet with a metal frame cap
+      P(0, 0.05, 0, gY + 1.55, 1.3, 0.5, 0.8, GLASS);
+      P(0, 0.05, 0, gY + 1.99, 1.4, 0.6, 0.08, METAL);
+      // rows of paans inside the cabinet, red and green alternating
+      for (let p2 = 0; p2 < 8; p2++) {
+        const pc = p2 % 2 ? GREEN : RED;
+        P(-0.45 + (p2 % 4) * 0.3, 0.05, 0, gY + 1.4 + ((p2 / 4) | 0) * 0.3, 0.12, 0.08, 0.16, pc);
+      }
+      // strip of snack packets hanging off the cabinet's street side
+      const PK = [PK1, PK2, PK3];
+      for (let s2 = 0; s2 < 4; s2++) P(-0.55 + s2 * 0.34, 0.32, 0, gY + 1.32, 0.1, 0.16, 0.04, PK[s2 % 3]);
+      // jar on the counter and a small stool beside
+      P(0.55, 0, 0, gY + 1.25, 0.12, 0.12, 0.26, GLASS);
+      P(0.95, 0.25, 0, gY + 0.42, 0.4, 0.4, 0.07, WOOD);
+      for (const lx of [-0.15, 0.15]) for (const ly of [0.1, 0.4]) P(0.95 + lx, 0.25 + (ly - 0.25), 0, gY + 0.2, 0.05, 0.05, 0.35, WOOD);
+      stalls++;
+    }
+  }
+  if (!pos.length) { window.__cityPaan = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; m.castShadow = true; scene.add(m);
+  window.__cityPaan = stalls;
 }
 
 // ---------- trains ----------
