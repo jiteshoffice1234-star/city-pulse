@@ -21,7 +21,7 @@ check('registered after ATMs', /tag\(makeAtms\);[\s\S]*?tag\(makeParkProps\);/.t
 
 const idx = readFileSync('index.html', 'utf8');
 const vm = idx.match(/main\.js\?v=([\d.]+)/);
-check('index version bumped to 4.138', vm && vm[1] === '4.138');
+check('index version bumped to 4.139', vm && vm[1] === '4.139');
 
 console.log(fails === 0 ? 'PARK_OK' : 'PARK_FAILS ' + fails);
 process.exit(fails ? 1 : 0);

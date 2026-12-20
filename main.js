@@ -228,6 +228,7 @@ async function load() {
   tag(makePetrolPumps); // Phase 3 depth: petrol stations at mapped fuel POIs
   tag(makeConstructionSites); // Phase 3 depth: construction sites - scaffold, net, material piles
   tag(makeWaterTaps); // Phase 3 depth: public water taps near temples, markets, parks
+  tag(makeCoconutCarts); // Phase 3 depth: coconut-water carts
   tag(makeHoardings); // Phase 3 depth: rooftop billboards + street-pole boards
   tag(makeCycleStands); // Phase 3 depth: cycle stands with parked cycles at schools
   tag(makeThelaCarts); // Phase 3 depth: vendor carts (thelas) at hospitals and bus stops
@@ -3714,6 +3715,77 @@ function makeWelderStalls() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 6; m.castShadow = true; scene.add(m);
   window.__cityWelder = stalls;
+}
+
+function makeCoconutCarts() {
+  // Phase 3 depth: roadside coconut-water carts against building walls - a
+  // wheeled handcart with a striped canvas canopy, a green mound of young
+  // coconuts, a cane basket of husks, a straw canister and a chopping knife
+  // on the counter. The corner nariyal-pani sellers on every main road in
+  // Bhayander. Anchored to the same facade-edge math makeClotheslines uses
+  // (outward normal fixed for either winding), sitting on the pavement side
+  // of the wall. Take rate and layout are visual choices, not a survey.
+  // No text, no logos.
+  const r = rng(181), o = {};
+  const pos = [], col = [], nrm = [];
+  const COCO = [0.25, 0.45, 0.2], CANOPY = [0.85, 0.4, 0.15], WOOD = [0.45, 0.32, 0.16];
+  const METAL = [0.4, 0.42, 0.44], BASKET = [0.72, 0.58, 0.35], KNIFE = [0.75, 0.75, 0.78];
+  const STRAW = [0.78, 0.66, 0.3], DARK = [0.2, 0.2, 0.22], WHEEL = [0.15, 0.15, 0.17];
+  let carts = 0;
+  for (const [h, , f, ty] of DATA.b) {
+    if (carts >= 12) break;
+    if (h < 3 || ty === 4) continue;
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 5) continue;
+      if (r() > 0.006) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const ux = dx / L, uy = dy / L;
+      const t = 0.3 + r() * 0.4;
+      const mx = xi + dx * t + nx * 0.9, my = yi + dy * t + ny * 0.9;
+      const gY = TERR && terrainHAt ? terrainHAt(mx, my) : 0;
+      const P = (l, w, dpt, cy, sx, sy, sz, c) => vbox(pos, col, nrm, mx + ux * l, cy, -(my + uy * l), sx, sy, sz, ux, uy, c);
+      // cart body with a top counter and two wheels
+      P(0, 0, 0, gY + 0.55, 2.0, 0.5, 0.9, WOOD);
+      P(0, 0, 0, gY + 0.86, 2.0, 0.06, 1.0, METAL); // counter
+      for (const ly of [-0.55, 0.55]) P(0, ly, 0, gY + 0.45, 0.06, 0.9, 0.06, METAL);
+      P(-0.6, 0, 0, gY + 0.45, 0.55, 0.55, 0.08, WHEEL);
+      P(-0.6, 0, 0, gY + 0.78, 0.06, 0.06, 0.06, METAL); // axle hub
+      // striped canopy on four posts
+      for (const lx of [-0.9, 0.9]) for (const ly of [-0.4, 0.4]) P(lx, ly, 0, gY + 1.05, 0.05, 0.7, 0.05, METAL);
+      P(0, 0, 0, gY + 1.45, 2.2, 0.04, 1.0, CANOPY);
+      P(0, 0, 0, gY + 1.42, 2.2, 0.1, 0.06, CANOPY);
+      // mound of young coconuts and a husk basket on the counter
+      for (let c2 = 0; c2 < 9; c2++) {
+        const cl = -0.6 + (c2 % 3) * 0.18, cw = -0.15 + ((c2 / 3) | 0) * 0.15;
+        P(cl, cw, 0, gY + 0.95 + ((c2 / 9) | 0) * 0.14, 0.14, 0.16, 0.14, COCO);
+      }
+      P(0.75, -0.25, 0, gY + 1.0, 0.32, 0.26, 0.3, BASKET);
+      for (let h2 = 0; h2 < 3; h2++) P(0.75, -0.25 + r() * 0.1, 0, gY + 1.16, 0.14, 0.1, 0.14, COCO);
+      // straw canister and the chopping knife on the counter
+      P(0.75, 0.3, 0, gY + 1.0, 0.16, 0.26, 0.16, STRAW);
+      P(0.3, 0.35, 0.05, gY + 0.9, 0.3, 0.03, 0.05, KNIFE);
+      P(0.2, 0.35, 0, gY + 0.94, 0.06, 0.08, 0.06, WOOD);
+      // stacking ring of glasses under the counter
+      for (let g2 = 0; g2 < 3; g2++) P(-0.3, 0, 0, gY + 0.28 + g2 * 0.05, 0.14, 0.04, 0.14, STRAW);
+      carts++;
+    }
+  }
+  if (!pos.length) { window.__cityCoconut = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; m.castShadow = true; scene.add(m);
+  window.__cityCoconut = carts;
 }
 
 // ---------- trains ----------
