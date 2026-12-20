@@ -231,6 +231,7 @@ async function load() {
   tag(makeCoconutCarts); // Phase 3 depth: coconut-water carts
   tag(makePaanStalls); // Phase 3 depth: paan (beeda) stalls
   tag(makeCobblerStalls); // Phase 3 depth: cobbler (mochi) stalls
+  tag(makeFlowerStalls); // Phase 3 depth: flower-garland stalls near temples
   tag(makeHoardings); // Phase 3 depth: rooftop billboards + street-pole boards
   tag(makeCycleStands); // Phase 3 depth: cycle stands with parked cycles at schools
   tag(makeThelaCarts); // Phase 3 depth: vendor carts (thelas) at hospitals and bus stops
@@ -3918,6 +3919,85 @@ function makeCobblerStalls() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 6; m.castShadow = true; scene.add(m);
   window.__cityCobbler = stalls;
+}
+
+function makeFlowerStalls() {
+  // Phase 3 depth: roadside flower-garland stalls near temples - a wooden
+  // frame stall with hanging marigold garlands, garland coils on a shelf and
+  // flower baskets at the base, the little phool-wallah cart beside every
+  // Mumbai temple gate. Anchored to the same facade-edge math
+  // makeClotheslines uses (outward normal fixed for either winding), only on
+  // edges within 90 m of a mapped worship POI. Take rate and layout are
+  // visual choices, not a survey. No text, no logos.
+  const worship = [];
+  for (const p of DATA.pois) if (p[1] === 'place_of_worship') worship.push([p[2], p[3]]);
+  for (const p of (DATA.pois2 || [])) if (p[1] === 'temple' || p[1] === 'worship') worship.push([p[2], p[3]]);
+  const r = rng(187), o = {};
+  const pos = [], col = [], nrm = [];
+  const WOOD = [0.42, 0.3, 0.16], MARIG = [0.9, 0.55, 0.1], MARIG2 = [0.95, 0.75, 0.15];
+  const JASM = [0.92, 0.92, 0.88], BASKET = [0.6, 0.45, 0.3], CLOTH = [0.75, 0.3, 0.35];
+  const PINK = [0.85, 0.4, 0.6];
+  let stalls = 0;
+  for (const [h, , f, ty] of DATA.b) {
+    if (stalls >= 10) break;
+    if (h < 3 || ty === 4) continue;
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 5) continue;
+      const t = 0.3 + r() * 0.4;
+      const mx = xi + dx * t + (dy / L * sgn) * 0.9, my = yi + dy * t + (-dx / L * sgn) * 0.9;
+      let near = false;
+      for (const [wx, wy] of worship) { if (Math.hypot(wx - mx, wy - my) < 90) { near = true; break; } }
+      if (!near) continue;
+      if (r() > 0.03) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const ux = dx / L, uy = dy / L;
+      const gY = TERR && terrainHAt ? terrainHAt(mx, my) : 0;
+      const P = (l, w, dpt, cy, sx, sy, sz, c) =>
+        vbox(pos, col, nrm, mx + ux * l, cy, -(my + uy * l), sx, sy, sz, ux, uy, c);
+      // wooden frame: two side posts and a top crossbar
+      for (const lx of [-0.6, 0.6]) P(lx, 0.15, 0, gY + 1.1, 0.07, 0.07, 2.2, WOOD);
+      P(0, 0.15, 0, gY + 2.15, 1.35, 0.06, 0.08, WOOD);
+      // slanted cloth awning over the frame
+      P(0, 0.25, 0, gY + 2.35, 1.5, 0.05, 0.9, CLOTH);
+      // hanging marigold garlands from the crossbar, jasmine between
+      for (let s2 = 0; s2 < 4; s2++) {
+        const gc = s2 % 2 ? JASM : (s2 === 1 ? PINK : MARIG);
+        for (let b2 = 0; b2 < 4; b2++) P(-0.45 + s2 * 0.3, 0.2, 0, gY + 1.85 - b2 * 0.28, 0.09, 0.09, 0.2, gc);
+      }
+      // garland coils on a shelf against the wall
+      P(-0.35, 0.1, 0, gY + 1.0, 0.9, 0.35, 0.05, WOOD);
+      for (let c2 = 0; c2 < 2; c2++) {
+        const cl = -0.15 + c2 * 0.45;
+        for (let a3 = 0; a3 < 6; a3++) {
+          const ang = a3 * Math.PI / 3;
+          P(cl + Math.cos(ang) * 0.14, 0.1 + Math.sin(ang) * 0.14, 0, gY + 1.12, 0.1, 0.1, 0.09, a3 % 2 ? MARIG2 : MARIG);
+        }
+      }
+      // two flower baskets at the base
+      P(-0.35, 0.55, 0, gY + 0.25, 0.4, 0.3, 0.3, BASKET);
+      P(0.35, 0.55, 0, gY + 0.25, 0.4, 0.3, 0.3, BASKET);
+      for (const bl of [-0.35, 0.35]) {
+        for (let f2 = 0; f2 < 5; f2++) P(bl - 0.14 + f2 * 0.07, 0.55, 0, gY + 0.44, 0.06, 0.06, 0.06, f2 % 2 ? MARIG : PINK);
+      }
+      stalls++;
+    }
+  }
+  if (!pos.length) { window.__cityFlower = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; m.castShadow = true; scene.add(m);
+  window.__cityFlower = stalls;
 }
 
 // ---------- trains ----------
