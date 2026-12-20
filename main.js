@@ -254,6 +254,7 @@ async function load() {
   tag(makePunctureStalls); // Phase 3 depth: puncture-repair stalls
   tag(makeLaundryCarts); // Phase 3 depth: laundry press carts
   tag(makeJuiceCarts); // Phase 3 depth: sugarcane juice carts
+  tag(makeWelderStalls); // Phase 3 depth: welding and fabrication stalls
   tag(makeParking);
 
   makeCatenary();
@@ -3647,6 +3648,72 @@ function makeJuiceCarts() {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.renderOrder = 6; m.castShadow = true; scene.add(m);
   window.__cityJuice = carts;
+}
+
+function makeWelderStalls() {
+  // Phase 3 depth: roadside welding and fabrication stalls against building
+  // walls - a frame shop with blue welding screens hanging on a rod, gas
+  // cylinders, a work bench with angle-grinder cut-offs and a scrap pile of
+  // metal offcuts. The fabrication holes that fix shutters and grilles on
+  // every market street in Bhayander. Anchored to the same facade-edge math
+  // makeClotheslines uses (outward normal fixed for either winding), sitting
+  // on the pavement side of the wall. Take rate and layout are visual
+  // choices, not a survey. No text, no logos, no sparks at rest.
+  const r = rng(177), o = {};
+  const pos = [], col = [], nrm = [];
+  const SCREEN = [0.2, 0.3, 0.45], METAL = [0.36, 0.37, 0.39], DARK = [0.2, 0.2, 0.22];
+  const WOOD = [0.38, 0.27, 0.14], PLAT = [0.42, 0.42, 0.44], CYL = [0.3, 0.42, 0.3];
+  const RUST = [0.45, 0.3, 0.2], SCRAP = [0.42, 0.44, 0.46];
+  let stalls = 0;
+  for (const [h, , f, ty] of DATA.b) {
+    if (stalls >= 14) break;
+    if (h < 3 || ty === 4) continue;
+    const n = f.length / 2; if (n < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += f[i * 2] * f[j * 2 + 1] - f[j * 2] * f[i * 2 + 1]; }
+    const sgn = a2 >= 0 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const xi = f[i * 2], yi = f[i * 2 + 1], dx = f[j * 2] - xi, dy = f[j * 2 + 1] - yi;
+      const L = Math.hypot(dx, dy) || 1;
+      if (L < 6) continue;
+      if (r() > 0.008) continue;
+      const nx = dy / L * sgn, ny = -dx / L * sgn;
+      const ux = dx / L, uy = dy / L;
+      const t = 0.25 + r() * 0.5;
+      const mx = xi + dx * t + nx * 0.9, my = yi + dy * t + ny * 0.9;
+      const gY = TERR && terrainHAt ? terrainHAt(mx, my) : 0;
+      const P = (l, w, dpt, cy, sx, sy, sz, c) => vbox(pos, col, nrm, mx + ux * l, cy, -(my + uy * l), sx, sy, sz, ux, uy, c);
+      // platform and a steel A-frame against the wall
+      P(0, 0, 0, gY + 0.06, 2.4, 0.12, 1.7, PLAT);
+      for (const lx of [-1.05, 1.05]) { P(lx, 0.6, 0, gY + 1.1, 0.06, 2.2, 0.06, METAL); P(lx, -0.6, 0, gY + 1.1, 0.06, 2.2, 0.06, METAL); }
+      P(0, 0.6, 0, gY + 2.15, 2.3, 0.06, 0.06, METAL); // top bar
+      // blue welding screens hanging from the rod
+      for (let s2 = 0; s2 < 3; s2++) P(-0.7 + s2 * 0.7, 0.55, 0, gY + 1.7, 0.5, 0.85, 0.02, SCREEN);
+      // gas cylinders standing in the corner
+      P(1.2, -0.4, 0, gY + 0.55, 0.22, 1.0, 0.22, CYL);
+      P(1.2, -0.15, 0, gY + 0.5, 0.2, 0.9, 0.2, RUST);
+      // work bench with a vice and cut-off angle pieces
+      P(-0.3, 0.5, 0, gY + 0.75, 1.0, 0.06, 0.45, WOOD);
+      for (const lx of [-0.72, 0.12]) for (const ly of [0.2, 0.8]) P(lx, ly, 0, gY + 0.38, 0.05, 0.72, 0.05, WOOD);
+      P(-0.5, 0.65, 0, gY + 0.88, 0.12, 0.16, 0.12, DARK); // vice
+      P(0.05, 0.55, 0.1, gY + 0.86, 0.45, 0.04, 0.04, SCRAP); // angle strip
+      // scrap pile of offcuts on the street side
+      for (let s3 = 0; s3 < 5; s3++) { const c = [SCRAP, METAL, RUST][(r() * 3) | 0]; P(1.15 - r() * 0.5, -0.75 + r() * 0.3, 0, gY + 0.08 + s3 * 0.03, 0.35, 0.05, 0.25, c); }
+      // coil of welding cable (flat ring of thin boxes)
+      for (let c2 = 0; c2 < 8; c2++) { const ang = c2 * Math.PI / 4; P(-0.95 + Math.cos(ang) * 0.25, -0.2 + Math.sin(ang) * 0.2, 0, gY + 0.14, 0.1, 0.05, 0.1, DARK); }
+      stalls++;
+    }
+  }
+  if (!pos.length) { window.__cityWelder = 0; return; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.renderOrder = 6; m.castShadow = true; scene.add(m);
+  window.__cityWelder = stalls;
 }
 
 // ---------- trains ----------

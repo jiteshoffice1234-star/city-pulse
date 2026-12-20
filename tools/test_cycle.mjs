@@ -24,7 +24,7 @@ check('registered after hoardings', /tag\(makeHoardings\);[\s\S]*?tag\(makeCycle
 
 const idx = readFileSync('index.html', 'utf8');
 const vm = idx.match(/main\.js\?v=([\d.]+)/);
-check('index version bumped to 4.137', vm && vm[1] === '4.137');
+check('index version bumped to 4.138', vm && vm[1] === '4.138');
 
 console.log(fails === 0 ? 'CYCLE_OK' : 'CYCLE_FAILS ' + fails);
 process.exit(fails ? 1 : 0);
